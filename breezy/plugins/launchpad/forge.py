@@ -23,6 +23,7 @@ import tempfile
 from ... import branch as _mod_branch
 from ... import controldir, errors, urlutils
 from ...forge import (
+    MERGE_METHOD_MERGE,
     AutoMergeUnsupported,
     Forge,
     LabelsUnsupported,
@@ -216,19 +217,32 @@ class LaunchpadMergeProposal(MergeProposal):
     def get_merged_at(self):
         return self._mp.date_merged
 
-    def merge(self, commit_message=None, auto=False):
+    def merge(
+        self,
+        commit_message=None,
+        auto=False,
+        method=MERGE_METHOD_MERGE,
+        remove_source_branch=False,
+    ):
         if auto:
             raise AutoMergeUnsupported(self)
+        if method != MERGE_METHOD_MERGE:
+            raise NotImplementedError("merge method {} unsupported".format(method))
+        if remove_source_branch and not self._mp.source_branch:
+            raise NotImplementedError(
+                "removing source branch of a Git merge proposal is not supported"
+            )
         target_branch = _mod_branch.Branch.open(self.get_target_branch_url())
         source_branch = _mod_branch.Branch.open(self.get_source_branch_url())
         # TODO(jelmer): Ideally this would use a memorytree, but merge doesn't
         # support that yet.
         # tree = target_branch.create_memorytree()
         with tempfile.TemporaryDirectory() as tmpdir:
-            tree = target_branch.create_checkout(
-                to_location=tmpdir, lightweight=True)
+            tree = target_branch.create_checkout(to_location=tmpdir, lightweight=True)
             tree.merge_from_branch(source_branch)
             tree.commit(commit_message or self._mp.commit_message)
+        if remove_source_branch:
+            self._mp.source_branch.lp_delete()
 
     def post_comment(self, body):
         self._mp.createComment(content=body)
