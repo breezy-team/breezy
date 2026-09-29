@@ -47,6 +47,7 @@ from ...forge import (
     ReviewVerdict,
     SourceNotDerivedFromTarget,
     UnsupportedForge,
+    api_base_url,
     check_review,
     determine_title,
     under_path_prefix,
@@ -2406,10 +2407,10 @@ class GitLab(Forge):
             by checking for the X-Gitlab-Feature-Category header.
         """
         try:
-            (host, project) = parse_gitlab_url(url)
+            (_host, project) = parse_gitlab_url(url)
         except NotGitLabUrl as e:
             raise UnsupportedForge(url) from e
-        base_url = _https_url(host)
+        base_url = api_base_url(url)
         transport = get_transport(base_url, possible_transports=possible_transports)
         credentials = get_credentials_by_url(transport.base)
         if credentials is not None:

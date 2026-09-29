@@ -950,6 +950,19 @@ def determine_title(description):
         return firstline[:i]
 
 
+def api_base_url(url):
+    """Return the base URL of a forge's web API for a project URL.
+
+    The path is dropped, so an instance served under a subpath is not found.
+    """
+    (scheme, _user, _password, host, port, _path) = urlutils.parse_url(url)
+    if scheme not in ("http", "https"):
+        scheme, port = "https", None
+    if port == (443 if scheme == "https" else 80):
+        port = None
+    return str(urlutils.URL(scheme, None, None, host, port, "/"))
+
+
 def get_forge(branch, possible_forges=None):
     """Find the forge for a branch.
 

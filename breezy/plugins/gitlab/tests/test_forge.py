@@ -1189,3 +1189,20 @@ class HttpsUrlTests(TestCaseInTempDir):
         store_gitlab_token("local", "https://[::1]", "token")
         credentials = get_credentials_by_url(_https_url("::1"))
         self.assertEqual("token", credentials["private_token"])
+
+
+class ProbeFromUrlTests(TestCaseInTempDir):
+    def test_scheme_and_port_preserved(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                body = b'{"username": "jelmer"}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        store_gitlab_token("local", server.get_url(), "sekrit")
+        forge = GitLab.probe_from_url(server.get_url() + "jelmer/example")
+        self.assertEqual(server.get_url(), forge.base_url)
