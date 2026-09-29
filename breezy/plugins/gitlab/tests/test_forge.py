@@ -35,6 +35,7 @@ from breezy.forge import (
     ReviewOutcome,
     ReviewVerdict,
     ThreadReply,
+    UnsupportedForge,
 )
 from breezy.git.mapping import default_mapping
 from breezy.tests import TestCase, TestCaseInTempDir
@@ -44,6 +45,7 @@ from ..forge import (
     GitLab,
     GitLabConflict,
     GitLabError,
+    GitLabLoginMissing,
     GitLabMergeProposal,
     NotGitLabUrl,
     NotMergeRequestUrl,
@@ -1316,3 +1318,52 @@ class MergeTests(TestCase):
             }
         )
         self.assertRaises(GitLabConflict, mp.merge, expected_revision=HEAD_REVISION)
+
+
+class ProbeFromUrlTests(TestCaseInTempDir):
+    def _start_server(self, status, headers=()):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                body = b'{"username": "jelmer"}'
+                self.send_response(status)
+                for name, value in headers:
+                    self.send_header(name, value)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        return server.get_url()
+
+    def test_stored_login(self):
+        url = self._start_server(200)
+        store_gitlab_token("local", url, "sekrit")
+        forge = GitLab.probe_from_url(url + "jelmer/example")
+        self.assertEqual(url, forge.base_url)
+        self.assertEqual("jelmer", forge.get_current_user())
+
+    def test_login_missing(self):
+        for status in (200, 401):
+            with self.subTest(status=status):
+                url = self._start_server(
+                    status, [("X-Gitlab-Feature-Category", "groups_and_projects")]
+                )
+                e = self.assertRaises(
+                    GitLabLoginMissing, GitLab.probe_from_url, url + "jelmer/example"
+                )
+                self.assertEqual(url, e.forge)
+
+    def test_not_gitlab(self):
+        header = [("X-Gitlab-Feature-Category", "groups_and_projects")]
+        for status, headers in [(200, []), (301, []), (404, header)]:
+            with self.subTest(status=status, headers=headers):
+                url = self._start_server(status, headers)
+                self.assertRaises(
+                    UnsupportedForge, GitLab.probe_from_url, url + "jelmer/example"
+                )
+
+    def test_unsupported_scheme(self):
+        self.assertRaises(
+            UnsupportedForge, GitLab.probe_from_url, "ftp://gitlab.example.com/a/b"
+        )

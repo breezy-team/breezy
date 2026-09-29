@@ -878,11 +878,19 @@ class Gitea(Forge):
             GiteaLoginMissing: If the URL is on a Gitea host without credentials.
         """
         try:
-            (host, _project) = parse_gitea_url(url)
+            parse_gitea_url(url)
         except NotGiteaUrl as e:
             raise UnsupportedForge(url) from e
+        (scheme, _user, _password, host, port, _path) = urlutils.parse_url(url)
+        if scheme == "git+ssh":
+            # An SSH URL does not say where the web interface is, so assume
+            # HTTPS on the default port.
+            scheme, port = "https", None
+        if (scheme, port) in (("http", 80), ("https", 443)):
+            port = None
         transport = get_transport(
-            f"https://{host}", possible_transports=possible_transports
+            str(urlutils.URL(scheme, None, None, host, port, "/")),
+            possible_transports=possible_transports,
         )
         credentials = get_credentials_by_url(transport.base)
         if credentials is not None:
