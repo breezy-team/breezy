@@ -228,6 +228,9 @@ brz 3.3.26
  * ``brz ignored`` accepts an optional PATH argument to restrict the
    listing to ignored files below that path.
    (#674192, Jelmer Vernooĳ)
+ * ``brz forges`` and ``brz my-merge-proposals`` now skip a forge whose
+   library is not installed, such as Launchpad without launchpadlib,
+   instead of failing. (Zainab Mehmut)
 
 brz 3.3.25
 ##########
