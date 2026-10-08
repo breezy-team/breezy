@@ -697,6 +697,10 @@ brz 3.3.27
    the (URL, status) tuples are flattened to strings before matching.
    (#1096121, Jelmer Vernooĳ)
 
+ * ``brz forges`` and ``brz my-merge-proposals`` now skip a forge whose
+   library is not installed, such as Launchpad without launchpadlib,
+   instead of failing. (Zainab Mehmut)
+
  * ``brz pull -d DIR :parent`` (and ``:push``, ``:submit``, etc.) now
    resolves the alias against the branch at ``DIR`` rather than the
    current working directory.  Same applies to ``brz push -d DIR``.
