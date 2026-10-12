@@ -411,6 +411,10 @@ brz 3.3.27
    ``launchpad-login`` when they fall back.
    (#346677, Jelmer Vernooĳ)
 
+ * propose: ``brz forges`` and ``brz my-proposals`` skip a forge that
+   cannot be reached and exit with 1 at the end, instead of stopping.
+   ``brz forges`` also skips one that needs a login. (Zainab Mehmut)
+
  * ``LockContention`` now replaces the raw
    ``[Errno 11] Resource temporarily unavailable`` that fcntl returns
    with a hint pointing at ``brz break-lock``.  (#317731,
