@@ -300,6 +300,11 @@ brz 3.3.27
    forge. The unmerged log is read from the local branch, and left out
    when local history is missing. (Zainab Mehmut)
 
+ * propose: ``brz forges`` and ``brz my-proposals`` skip a forge that
+   cannot be reached and exit with code 3 at the end, instead of
+   stopping there. ``brz forges`` also skips a forge that needs a login.
+   (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
