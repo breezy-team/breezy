@@ -237,6 +237,11 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * git, bzr: Decline an hgweb URL that answers the probes with
+   ``400 method not found``, so the Mercurial prober gets a turn.
+   ``brz branch`` stopped with ``UnexpectedHttpStatus`` before this.
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
