@@ -1121,6 +1121,11 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git, bzr: Decline an hgweb URL that answers the probes with
+   ``400 method not found``, so the Mercurial prober gets a turn.
+   ``brz branch`` stopped with ``UnexpectedHttpStatus`` before this.
+   (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
