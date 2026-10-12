@@ -281,6 +281,11 @@ brz 3.3.27
    was still open and mapped for indexing.
    (Zainab Mehmut)
 
+ * git, bzr: Decline an hgweb URL that answers the probes with
+   ``400 method not found``, so the Mercurial prober gets a turn.
+   ``brz branch`` stopped with ``UnexpectedHttpStatus`` before this.
+   (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
