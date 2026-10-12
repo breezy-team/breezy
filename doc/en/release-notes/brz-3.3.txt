@@ -472,6 +472,11 @@ brz 3.3.27
    outside it are ignored".
    (#346195, Jelmer Vernooĳ)
 
+ * gitlab: Keep a URL on ``MergeProposalExists`` when updating a merge
+   request runs into an existing one. The source branch URL can be
+   ``None`` when the source fork is gone, so the error read "A merge
+   proposal already exists: None." (Zainab Mehmut)
+
  * When Breezy falls back to reading configuration from the legacy
    ``~/.bazaar`` directory, emit a one-shot warning suggesting the
    user migrate to ``~/.config/breezy`` and rename ``bazaar.conf`` to
