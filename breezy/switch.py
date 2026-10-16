@@ -135,7 +135,7 @@ def display_revno(branch: Branch, revision_id: revision.RevisionID) -> str:
     """
     try:
         return str(branch.revision_id_to_revno(revision_id))
-    except errors.NoSuchRevision:
+    except (errors.NoSuchRevision, errors.GhostRevisionsHaveNoRevno):
         return revision_id.decode("utf-8")
 
 
