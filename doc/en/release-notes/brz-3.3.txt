@@ -305,6 +305,11 @@ brz 3.3.27
    stopping there. ``brz forges`` also skips a forge that needs a login.
    (Zainab Mehmut)
 
+ * Cope with a branch that has no revision count, such as a shallow git
+   clone, in ``-r -N``, ``-r last:N``, ``brz annotate``, ``brz uncommit``,
+   ``brz replay -r``, ``brz revision-info``, ``brz info`` and
+   ``brz switch``. (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
