@@ -372,6 +372,11 @@ brz 3.3.27
    against ``github.com`` point to GitHub's SSH key settings and suggest
    using the ``git`` SSH username.
 
+ * github: ``brz github-login`` now asks for a personal access token and
+   stores it, and no longer takes a user name. It asked for a password and
+   called the OAuth authorizations API, which GitHub removed in 2020.
+   (Zainab Mehmut)
+
  * ``brz serve --port 0`` now works on macOS, where
    ``getaddrinfo(host, 0, ...)`` raises ``gaierror``.  The service is
    passed as ``None`` so the kernel picks a transient port.
