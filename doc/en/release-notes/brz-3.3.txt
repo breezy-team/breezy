@@ -290,6 +290,11 @@ brz 3.3.27
    or the GitHub plugin's token, are no longer sent when an HTTP
    redirect points to another scheme, host or port. (Zainab Mehmut)
 
+ * github: ``brz github-login`` now asks for a personal access token and
+   stores it, and no longer takes a user name. It asked for a password and
+   called the OAuth authorizations API, which GitHub removed in 2020.
+   (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
