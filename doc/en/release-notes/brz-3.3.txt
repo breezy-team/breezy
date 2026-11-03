@@ -237,6 +237,10 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * git: Creating or opening a git working tree on Windows no longer
+   fails with ``PermissionDenied`` on the ``.git`` directory.
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
