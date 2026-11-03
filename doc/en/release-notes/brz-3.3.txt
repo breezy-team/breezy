@@ -511,6 +511,9 @@ brz 3.3.27
    still open. It is now closed first.
    (Zainab Mehmut)
 
+ * git: Open a working tree whose ``.git`` directory cannot be read.
+   (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
