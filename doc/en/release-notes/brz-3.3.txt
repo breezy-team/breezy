@@ -262,6 +262,10 @@ brz 3.3.27
    still open. It is now closed first.
    (Zainab Mehmut)
 
+ * git: Creating or opening a git working tree on Windows no longer
+   fails with ``PermissionDenied`` on the ``.git`` directory.
+   (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
