@@ -18,6 +18,7 @@ import json
 from datetime import datetime
 
 from breezy.errors import (
+    PermissionDenied,
     RedirectRequested,
     TooManyRedirections,
     UnexpectedHttpStatus,
@@ -95,6 +96,10 @@ class FakeResponse:
 
     def getheader(self, name):
         return self.headers.get(name)
+
+    @property
+    def text(self):
+        return self.data.decode()
 
 
 class FakeTransport:
@@ -435,3 +440,14 @@ class HttpsUrlTests(TestCaseInTempDir):
         store_gitlab_token("local", "https://[::1]", "token")
         credentials = get_credentials_by_url(_https_url("::1"))
         self.assertEqual("token", credentials["private_token"])
+
+
+class PermissionDeniedTests(TestCase):
+    def test_get_merge_request(self):
+        url = "https://gitlab.example.com/api/v4/projects/foo%2Fbar/merge_requests/1"
+        body = b'{"message": "403 Forbidden"}'
+        gl = GitLab(FakeTransport({url: FakeResponse(403, body)}), "token")
+        e = self.assertRaises(PermissionDenied, gl._get_merge_request, "foo/bar", 1)
+        self.assertEqual(
+            'Permission denied: "' + url + '": {"message": "403 Forbidden"}', str(e)
+        )
