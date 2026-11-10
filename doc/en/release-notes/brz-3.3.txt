@@ -553,6 +553,11 @@ brz 3.3.27
    ``brz replay -r``, ``brz revision-info``, ``brz info`` and
    ``brz switch``. (Zainab Mehmut)
 
+ * http: a proxy URL without a port, such as
+   ``http://proxy.example.com`` in ``https_proxy``, was reached on port
+   443 for HTTPS URLs. An ``http://`` proxy URL without a port now uses
+   port 80. (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
