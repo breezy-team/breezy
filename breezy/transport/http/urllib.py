@@ -890,10 +890,25 @@ class HTTPRedirectHandler(urllib.request.HTTPRedirectHandler):
         origin_req_host = req.origin_req_host
 
         if code in (301, 302, 303, 307, 308):
+            headers = req.headers
+            old, new = urlparse(req.get_full_url()), urlparse(newurl)
+            if (old.scheme, old.netloc) != (new.scheme, new.netloc):
+                # Credentials are only meant for the server they were sent to
+                headers = {
+                    name: value
+                    for name, value in headers.items()
+                    if name.lower()
+                    not in (
+                        "authorization",
+                        "proxy-authorization",
+                        "cookie",
+                        "private-token",
+                    )
+                }
             return Request(
                 req.get_method(),
                 newurl,
-                headers=req.headers,
+                headers=headers,
                 origin_req_host=origin_req_host,
                 unverifiable=True,
                 # TODO: It will be nice to be able to
