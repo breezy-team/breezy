@@ -350,6 +350,11 @@ brz 3.3.27
    ``host:path`` resolve to ``ssh://...`` URLs (the long-standing
    rsync/scp shortcut). (#337456, Jelmer Vernooĳ)
 
+ * http: An IPv6 address such as ``https://[::1]/`` can now be reached
+   through an HTTPS proxy. Its certificate was checked against ``[``, so
+   it failed with ``Hostname mismatch, certificate is not valid for
+   '['``. (Zainab Mehmut)
+
  * ``brz branch --hardlink`` now falls back to copying with a one-line
    warning when the filesystem doesn't support hard links (common on
    Windows / FAT / across mount points), instead of crashing.
