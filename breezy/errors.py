@@ -547,7 +547,7 @@ class NotBranchError(BzrError):
     Raised when an operation expects a branch but the location does not contain one.
     """
 
-    _fmt = 'Not a branch: "%(path)s"%(detail)s.'
+    _fmt = 'Not a branch: "%(path)s": %(detail)s.'
 
     def __init__(
         self,
@@ -569,7 +569,7 @@ class NotBranchError(BzrError):
         # with non-ASCII characters show up as readable text rather
         # than ``%D0%A2...`` percent-escapes.
         self.path = urlutils.unescape_for_display(path, osutils.get_terminal_encoding())
-        self.detail = ": " + detail if detail is not None else detail
+        self.detail = detail
         self.controldir = controldir
 
     def __repr__(self) -> str:
@@ -580,6 +580,10 @@ class NotBranchError(BzrError):
         # GZ 2017-06-08: Not the best place to lazy fill detail in.
         if self.detail is None:
             self.detail = self._get_detail()
+        if not self.detail:
+            from .i18n import gettext
+
+            return gettext('Not a branch: "%(path)s".')
         return super()._get_format_string()
 
     def _get_detail(self) -> str:
@@ -596,9 +600,9 @@ class NotBranchError(BzrError):
                 # trying to str() that error.  All this error really cares
                 # about that there's no working repository there, and if
                 # open_repository() fails, there probably isn't.
-                return ": " + e.__class__.__name__
+                return e.__class__.__name__
             else:
-                return ": location is a repository"
+                return "location is a repository"
         return ""
 
 
