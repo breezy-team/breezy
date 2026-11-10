@@ -166,7 +166,7 @@ class TestExportPotDetails(TestCaseWithMemoryTransport):
         self.assertContainsRe(err, "Exporting message from error: NotBranchError")
         self.assertContainsRe(
             out,
-            r'#: [^\n]*breezy/errors.py:\d+\nmsgid "Not a branch: \\"%\(path\)s\\"%\(detail\)s\."',
+            r'#: [^\n]*breezy/errors.py:\d+\nmsgid "Not a branch: \\"%\(path\)s\\": %\(detail\)s\."',
         )
 
     def test_help_topics(self):
