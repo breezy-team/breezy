@@ -237,6 +237,11 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * The smart server sends the detail of ``PermissionDenied`` and
+   ``InvalidURL`` without the ``": "`` the client adds itself, so
+   ``brz push`` to ``bzr://`` no longer prints ``: :`` in the error.
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
