@@ -320,6 +320,10 @@ brz 3.3.27
    443 for HTTPS URLs. An ``http://`` proxy URL without a port now uses
    port 80. (Zainab Mehmut)
 
+ * http: brz no longer fails with ``Unexpected HTTP status 501`` through
+   an HTTPS proxy once the server closes the connection. It now sends a
+   new ``CONNECT`` to the proxy when it reconnects. (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
