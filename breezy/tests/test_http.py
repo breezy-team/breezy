@@ -2484,3 +2484,35 @@ class TestAuthOnRedirected(http_utils.TestCaseWithRedirectedWebserver):
         self.assertEqual("", ui.ui_factory.stdin.readline())
         # stdout should be empty, stderr will contains the prompts
         self.assertEqual("", ui.ui_factory.stdout.getvalue())
+
+
+class RecordingRedirectRequestHandler(http_utils.RedirectRequestHandler):
+    def parse_request(self):
+        valid = super().parse_request()
+        self.server.test_case_server.seen.append(self.headers)
+        return valid
+
+
+class TestCredentialsOnRedirected(http_utils.TestCaseWithRedirectedWebserver):
+    scenarios = vary_by_http_protocol_version()
+
+    def create_transport_readonly_server(self):
+        server = http_utils.HTTPServerRedirecting(
+            RecordingRedirectRequestHandler, self._protocol_version
+        )
+        server._url_protocol = self._url_protocol
+        server.seen = []
+        return server
+
+    def test_other_port(self):
+        self.build_tree_contents([("a", b"a")])
+        cleanup_http_redirection_connections(self)
+        t = self.get_old_transport()
+        self.addCleanup(t.disconnect)
+        headers = {"Authorization": "Bearer abc", "Cookie": "s", "X-Other": "plain"}
+        t.request("GET", t.abspath("a"), headers=headers, retries=3)
+        (seen,) = self.new_server.seen
+        self.assertEqual(
+            [("X-Other", "plain")],
+            [(k, v) for k, v in seen.items() if k in headers],
+        )
