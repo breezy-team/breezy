@@ -123,6 +123,11 @@ brz 3.3.27
    returning False re-raise an exception the earlier hook already
    handled. (#789915, Jelmer Vernooĳ)
 
+ * The smart server sends the detail of ``PermissionDenied`` and
+   ``InvalidURL`` without the ``": "`` the client adds itself, so
+   ``brz push`` to ``bzr://`` no longer prints ``: :`` in the error.
+   (Zainab Mehmut)
+
  * ``brz help conflict-types`` no longer tells the reader to run
    ``brz resolve --auto`` (that option does not exist); the correct
    command is ``brz resolve`` with no arguments.
