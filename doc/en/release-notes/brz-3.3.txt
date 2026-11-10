@@ -315,6 +315,11 @@ brz 3.3.27
    The hostname is on ``.hostname``. ``UnsupportedForge.branch`` held a
    bare hostname in this case before. (Zainab Mehmut)
 
+ * http: a proxy URL without a port, such as
+   ``http://proxy.example.com`` in ``https_proxy``, was reached on port
+   443 for HTTPS URLs. An ``http://`` proxy URL without a port now uses
+   port 80. (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
