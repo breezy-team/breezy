@@ -221,15 +221,16 @@ class UnexpectedStatusTests(TestCase):
 
 class HttpsUrlTests(TestCaseInTempDir):
     def test_https_url(self):
-        for host, url in [
-            ("gitlab.com", "https://gitlab.com/"),
-            ("127.0.0.1", "https://127.0.0.1/"),
-            ("127.0.0.1:8443", "https://127.0.0.1:8443/"),
-            ("::1", "https://[::1]/"),
-            ("[::1]", "https://[::1]/"),
+        for host, port, url in [
+            ("gitlab.com", None, "https://gitlab.com/"),
+            ("127.0.0.1", None, "https://127.0.0.1/"),
+            ("127.0.0.1:8443", None, "https://127.0.0.1:8443/"),
+            ("::1", None, "https://[::1]/"),
+            ("::1", 8443, "https://[::1]:8443/"),
+            ("[::1]", None, "https://[::1]/"),
         ]:
-            with self.subTest(host=host):
-                self.assertEqual(url, _https_url(host))
+            with self.subTest(host=host, port=port):
+                self.assertEqual(url, _https_url(host, port))
 
     def test_ipv6_stored_login(self):
         store_gitlab_token("local", "https://[::1]", "token")
