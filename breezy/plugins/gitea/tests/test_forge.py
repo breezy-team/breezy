@@ -30,6 +30,7 @@ from ..forge import (
     GiteaMergeProposal,
     NotGiteaUrl,
     NotMergeRequestUrl,
+    UnknownLabels,
     iter_tokens,
     parse_gitea_merge_request_url,
     parse_gitea_url,
@@ -283,6 +284,41 @@ class DeleteProjectTests(TestCase):
         e = self.assertRaises(transport_errors.UnexpectedHttpStatus, self.delete, 500)
         self.assertEqual("https://gitea.example.com/api/v1/repos/me/fork", e.path)
         self.assertEqual(500, e.code)
+
+
+class CreatePullTests(TestCase):
+    def create(self, labels):
+        transport = FakeTransport(
+            {
+                ("GET", "repos/other/repo/labels?limit=50&page=1"): FakeResponse(
+                    200, [{"id": 3, "name": "bug"}, {"id": 7, "name": "lintian-fixes"}]
+                ),
+                ("GET", "orgs/other/labels?limit=50&page=1"): FakeResponse(
+                    404, {"message": "GetOrgByName"}
+                ),
+                ("POST", "repos/other/repo/pulls"): FakeResponse(201, {"number": 1}),
+            }
+        )
+        Gitea(transport, "secret")._create_pull(
+            "other/repo", "Title", "me:fix", "main", "Body", labels=labels
+        )
+        return json.loads(transport.bodies[-1])
+
+    def test_labels(self):
+        self.assertEqual(
+            {
+                "title": "Title",
+                "head": "me:fix",
+                "base": "main",
+                "body": "Body",
+                "labels": [7, 3],
+            },
+            self.create(["lintian-fixes", "bug"]),
+        )
+
+    def test_unknown_label(self):
+        e = self.assertRaises(UnknownLabels, self.create, ["bug", "nope"])
+        self.assertEqual("No such labels in other/repo: nope", str(e))
 
 
 class GiteaConfigTestCase(TestCaseInTempDir):
