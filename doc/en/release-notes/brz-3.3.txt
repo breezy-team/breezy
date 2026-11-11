@@ -295,6 +295,11 @@ brz 3.3.27
    called the OAuth authorizations API, which GitHub removed in 2020.
    (Zainab Mehmut)
 
+ * ``brz propose`` without ``--description`` no longer fails with "not
+   supported by the Git smart server protocol" after pushing to a git
+   forge. The unmerged log is read from the local branch, and left out
+   when local history is missing. (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
