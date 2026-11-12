@@ -237,6 +237,11 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * launchpad: ``get_forge_by_hostname`` now finds Launchpad for
+   ``code.launchpad.net``, the host of merge proposal URLs. It used to
+   raise ``UnsupportedForge``.
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
