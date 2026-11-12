@@ -394,6 +394,11 @@ brz 3.3.27
    command for e.g. a lightweight checkout is ``brz reconfigure``.
    (#716006, Jelmer Vernooĳ)
 
+ * launchpad: ``get_forge_by_hostname`` now finds Launchpad for
+   ``code.launchpad.net``, the host of merge proposal URLs. It used to
+   raise ``UnsupportedForge``.
+   (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
