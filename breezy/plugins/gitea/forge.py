@@ -820,7 +820,11 @@ class Gitea(Forge):
 
     @classmethod
     def probe_from_url(cls, url, possible_transports=None):
-        """Create a Gitea instance from a project URL, if credentials exist."""
+        """Create a Gitea instance from a project URL, if credentials exist.
+
+        Raises:
+            GiteaLoginMissing: If the URL is on a Gitea host without credentials.
+        """
         try:
             (host, _project) = parse_gitea_url(url)
         except NotGiteaUrl as e:
@@ -833,6 +837,22 @@ class Gitea(Forge):
             instance = cls(transport, credentials.get("private_token"))
             instance._retrieve_user()
             return instance
+        try:
+            response = transport.request(
+                "GET", urlutils.join(transport.base, "api/v1/version")
+            )
+        except (
+            transport_errors.UnexpectedHttpStatus,
+            transport_errors.RedirectRequested,
+        ) as e:
+            raise UnsupportedForge(url) from e
+        if response.status == 200:
+            try:
+                data = json.loads(response.data)
+            except ValueError as e:
+                raise UnsupportedForge(url) from e
+            if isinstance(data, dict) and isinstance(data.get("version"), str):
+                raise GiteaLoginMissing(transport.base)
         raise UnsupportedForge(url)
 
     @classmethod
