@@ -90,6 +90,10 @@ brz 3.3.27
    easier to diagnose (typical for private branches).
    (#251956, Jelmer Vernooĳ)
 
+ * gitlab: Report an error answer to the current user lookup, such as
+   a 403, as that HTTP error rather than as "No supported forge".
+   (Zainab Mehmut)
+
  * ``brz missing`` learned ``--forward`` to match ``brz log --forward``
    (both now mean "oldest first"); ``--reverse`` keeps working for
    anyone with scripts.  Using both is an error.
