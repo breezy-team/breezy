@@ -248,6 +248,10 @@ brz 3.3.27
    a 403, as that HTTP error rather than as "No supported forge".
    (Zainab Mehmut)
 
+ * ``brz status`` no longer fails with ``No such file`` for the shelf
+   directory in a working tree the user cannot write to.
+   (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
