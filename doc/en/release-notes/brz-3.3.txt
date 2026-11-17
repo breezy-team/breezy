@@ -274,6 +274,10 @@ brz 3.3.27
    pre-fills a documentation bug report on Launchpad, including
    the page name.  (#489225, Jelmer Vernooĳ)
 
+ * ``brz status`` no longer fails with ``No such file`` for the shelf
+   directory in a working tree the user cannot write to.
+   (Zainab Mehmut)
+
  * doc: references to the dead ``wiki.breezy-vcs.org/Plugins`` page
    in the user guide, developer HACKING notes, and plugin-api docs
    now point at the ``breezy-plugin`` GitHub topic and PyPI.
