@@ -167,6 +167,10 @@ Bug Fixes
    fails with a transport error, such as one that cannot be reached,
    and exit with 1. Other errors still stop the command. (Zainab Mehmut)
 
+ * gitea: An instance served under a subpath, such as
+   ``https://example.com/gitea/``, now works once logged in with that URL.
+   The subpath was read as part of the repository name. (Zainab Mehmut)
+
 Documentation
 *************
 
