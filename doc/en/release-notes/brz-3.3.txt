@@ -70,6 +70,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * Do not fail when the per-user ignore file cannot be written because
+   the home directory is read-only or on a read-only file system.
+   ``brz add`` and ``brz status`` failed with "Permission denied" or
+   "Read-only file system". (Zainab Mehmut)
+
 
 brz 3.3.26
 ##########
