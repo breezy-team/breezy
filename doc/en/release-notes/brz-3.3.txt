@@ -237,6 +237,10 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * ``brz status`` no longer fails with ``No such file`` for the shelf
+   directory in a working tree the user cannot write to.
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
