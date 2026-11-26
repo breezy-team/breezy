@@ -212,6 +212,11 @@ brz 3.3.26
  * ``brz resolve -v`` now lists each conflict it marked as resolved
    before the count summary. (#100041, Jelmer Vernooĳ)
 
+ * ``brz commit`` accepts ``--edit``/``-e`` to open the editor on the
+   message supplied via ``--message`` or ``--file`` instead of using
+   it unchanged, matching git's ``commit -e``.
+   (#1222470, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
