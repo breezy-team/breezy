@@ -105,6 +105,33 @@ contents of file
 """,
         )
 
+    def test_unshelve_show_base(self):
+        # https://bugs.launchpad.net/bzr/+bug/1011641
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([("file", b"line1\nline2\nline3\n")])
+        tree.add(["file"])
+        tree.commit("init")
+        self.build_tree_contents([("file", b"line1\nshelved\nline3\n")])
+        self.run_bzr(["shelve", "--all", "-m", "test"])
+        self.build_tree_contents([("file", b"line1\nconflict\nline3\n")])
+        self.run_bzr(["unshelve", "--show-base"])
+        with open("file", "rb") as f:
+            contents = f.read()
+        # ``--show-base`` produces a three-way merge marker block that
+        # includes the base ("line2") between ``|||||||`` and ``=======``.
+        self.assertEqualDiff(
+            "line1\n"
+            "<<<<<<< TREE\n"
+            "conflict\n"
+            "||||||| BASE-REVISION\n"
+            "line2\n"
+            "=======\n"
+            "shelved\n"
+            ">>>>>>> MERGE-SOURCE\n"
+            "line3\n",
+            contents.decode(),
+        )
+
 
 class TestUnshelvePreview(TestCaseWithTransport):
     def test_non_ascii(self):
