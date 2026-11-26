@@ -197,6 +197,9 @@ brz 3.3.26
    "Removed Revisions", which read as if the revisions had been
    discarded entirely. (#439640, Jelmer Vernooĳ)
 
+ * ``brz help add`` briefly explains what a file id is before mentioning
+   ``--file-ids-from``. (#505086, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
