@@ -600,6 +600,11 @@ brz 3.3.26
 
  * ``brz dir`` is now an alias for ``brz ls``, for Windows users used
    to that spelling. (#403766, Jelmer Vernooĳ)
+
+ * ``brz help merge`` now describes the actual default-source
+   precedence: the branch's submit location is tried first, then the
+   parent location. (#598332, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
