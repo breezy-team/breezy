@@ -45,6 +45,10 @@ brz 3.3.26
    login was never found and the API request went to the wrong host.
    (Zainab Mehmut)
 
+ * Add ``brz untag TAG_NAME``, equivalent to ``brz tag --delete
+   TAG_NAME``, matching the ``brz commit`` / ``brz uncommit`` naming
+   pair. (#1083172, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
