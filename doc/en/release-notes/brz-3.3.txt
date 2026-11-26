@@ -74,6 +74,10 @@ brz 3.3.26
    produce conflicts without touching the working tree, and exits
    with status 1 if any would occur. (#409643, Jelmer Vernooĳ)
 
+ * ``brz help log`` clarifies that ``-rX..Y`` applies as a filter over
+   the full history rather than walking directly between the two
+   tips. (#557307, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
