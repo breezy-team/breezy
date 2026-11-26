@@ -177,6 +177,10 @@ brz 3.3.26
    ``brz unknowns | xargs -n 1 brz ignore``.
    (#516674, Jelmer Vernooĳ)
 
+ * Add ``brz untag TAG_NAME``, equivalent to ``brz tag --delete
+   TAG_NAME``, matching the ``brz commit`` / ``brz uncommit`` naming
+   pair. (#1083172, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
