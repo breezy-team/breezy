@@ -45,6 +45,9 @@ brz 3.3.26
    login was never found and the API request went to the wrong host.
    (Zainab Mehmut)
 
+ * ``brz dir`` is now an alias for ``brz ls``, for Windows users used
+   to that spelling. (#403766, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
