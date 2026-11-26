@@ -4920,11 +4920,14 @@ class cmd_merge(Command):
 
     The source of the merge can be specified either in the form of a branch,
     or in the form of a path to a file containing a merge directive generated
-    with brz send. If neither is specified, the default is the upstream branch
-    or the branch most recently merged using --remember.  The source of the
-    merge may also be specified in the form of a path to a file in another
-    branch:  in this case, only the modifications to that file are merged into
-    the current working tree.
+    with brz send. If neither is specified, brz tries the branch's submit
+    location first, then the parent location: if a submit location has been
+    set (see ``brz help send``) it is used, otherwise the parent location
+    (the branch this was branched from) is used.  To change the default,
+    pass a location and ``--remember``.  The source of the merge may also
+    be specified in the form of a path to a file in another branch:  in
+    this case, only the modifications to that file are merged into the
+    current working tree.
 
     When merging from a branch, by default brz will try to merge in all new
     work from the other branch, automatically determining an appropriate base

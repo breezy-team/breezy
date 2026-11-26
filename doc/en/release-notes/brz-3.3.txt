@@ -74,6 +74,10 @@ brz 3.3.26
    produce conflicts without touching the working tree, and exits
    with status 1 if any would occur. (#409643, Jelmer Vernooĳ)
 
+ * ``brz help merge`` now describes the actual default-source
+   precedence: the branch's submit location is tried first, then the
+   parent location. (#598332, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 

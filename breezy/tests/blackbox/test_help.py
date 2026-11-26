@@ -95,6 +95,14 @@ class TestHelp(tests.TestCaseWithTransport):
         self.assertNotContainsRe(out, r"Documents and Settings")
         self.assertNotContainsRe(out, r"\.bazaar")
 
+    def test_help_merge_default_source_precedence(self):
+        """``brz help merge`` documents submit-before-parent precedence."""
+        out, _err = self.run_bzr("help merge")
+        # Collapse whitespace so wrapped text can be matched as one line.
+        collapsed = " ".join(out.split())
+        self.assertIn("submit location first", collapsed)
+        self.assertIn("then the parent location", collapsed)
+
     def test_help_commands(self):
         dash_help = self.run_bzr("--help commands")[0]
         commands = self.run_bzr("help commands")[0]
