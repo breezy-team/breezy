@@ -200,6 +200,9 @@ brz 3.3.26
  * ``brz help add`` briefly explains what a file id is before mentioning
    ``--file-ids-from``. (#505086, Jelmer Vernooĳ)
 
+ * Add a ``file-ids`` help topic explaining Bazaar file ids, and reference
+   it from ``brz help add``. (#505086, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
