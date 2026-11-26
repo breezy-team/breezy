@@ -1577,6 +1577,19 @@ class cmd_pull(Command):
                 result.old_revid,
                 log_format=log_format,
             )
+        if tree_to is not None:
+            conflicts = tree_to.conflicts()
+            if len(conflicts) > 0:
+                warning(
+                    ngettext(
+                        "%d conflict remains in the working tree. "
+                        "Run 'brz conflicts' for details.",
+                        "%d conflicts remain in the working tree. "
+                        "Run 'brz conflicts' for details.",
+                        len(conflicts),
+                    )
+                    % len(conflicts)
+                )
         if getattr(result, "tag_conflicts", None):
             return 1
         else:
