@@ -302,7 +302,11 @@ class TestBranch(tests.TestCaseWithTransport):
         _out, err = self.run_bzr(
             "branch --uncommitted --no-tree source target", retcode=3
         )
-        self.assertContainsRe(err, "requires a working tree")
+        self.assertEqual(
+            "Branched 2 mainline revisions.\n"
+            "brz: ERROR: --uncommitted requires a working tree\n",
+            err,
+        )
 
     def test_branch_no_tree(self):
         self.example_branch("source")
