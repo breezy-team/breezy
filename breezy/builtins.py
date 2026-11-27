@@ -6998,6 +6998,12 @@ class cmd_tag(Command):
             help="Delete every tag pointing at a revision that is not in "
             "the current branch's ancestry.",
         ),
+        Option(
+            "local",
+            help="Only tag the local branch; do not propagate the tag "
+            "to the master branch of a bound branch. Useful when the "
+            "master is temporarily unavailable.",
+        ),
         "revision",
     ]
 
@@ -7009,9 +7015,21 @@ class cmd_tag(Command):
         force=None,
         revision=None,
         prune_dangling=False,
+        local=False,
     ):
         branch, _relpath = Branch.open_containing(directory)
+        if local and not branch.get_bound_location():
+            raise errors.LocalRequiresBoundBranch()
         self.enter_context(branch.lock_write())
+        if local:
+            # Skip master-branch propagation for tag operations below
+            # by replacing get_master_branch for the duration of this
+            # command (bug #628278).
+            orig_get_master = branch.get_master_branch
+            branch.get_master_branch = lambda *a, **kw: None
+            self.add_cleanup(
+                lambda: setattr(branch, "get_master_branch", orig_get_master)
+            )
         if prune_dangling:
             if tag_name or delete or revision:
                 raise errors.CommandError(
