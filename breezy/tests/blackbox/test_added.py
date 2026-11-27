@@ -26,8 +26,8 @@ class TestAdded(TestCaseWithTransport):
         self._test_added("a", "a\n")
 
     def test_added_with_spaces(self):
-        """Test that 'added' command reports added files with spaces in their names quoted."""
-        self._test_added("a filename with spaces", '"a filename with spaces"\n')
+        """'added' reports filenames with spaces unquoted (bug #544297)."""
+        self._test_added("a filename with spaces", "a filename with spaces\n")
 
     def test_added_null_separator(self):
         """Test that added uses its null operator properly."""
