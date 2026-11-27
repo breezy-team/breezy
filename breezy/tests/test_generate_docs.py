@@ -63,3 +63,11 @@ class TestGenerateDocs(TestCase):
 
         autodoc_rstx.infogen(self.options, self.sio)
         self.assertNotEqual("", self.sio.getvalue())
+
+    def test_rstx_man_includes_hidden_commands(self):
+        """The RST reference output includes a Hidden Commands section."""
+        from breezy.doc_generate import autodoc_rstx
+
+        autodoc_rstx.infogen(self.options, self.sio)
+        out = self.sio.getvalue()
+        self.assertIn("Hidden Commands", out)

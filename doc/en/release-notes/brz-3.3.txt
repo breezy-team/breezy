@@ -258,6 +258,12 @@ brz 3.3.27
    directory; it falls back to the built-in defaults.
    (#661101, Jelmer Vernooĳ)
 
+ * The generated User Reference manual now contains a "Hidden
+   Commands" section, so developer-facing commands such as
+   ``cat-revision`` and ``check-chk`` show up in the HTML docs
+   instead of being discoverable only via ``brz help hidden-commands``.
+   (#747055, Jelmer Vernooĳ)
+
  * Pull/push with conflicting tags now tells the user about
    ``--overwrite-tags`` rather than just dumping the list.
    (#856597, Jelmer Vernooĳ)
