@@ -45,6 +45,10 @@ brz 3.3.26
    login was never found and the API request went to the wrong host.
    (Zainab Mehmut)
 
+ * ``brz modified`` accepts ``--revision=REV`` to list files that
+   differ from a specific revision instead of the working tree's
+   basis. (#754169, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
