@@ -203,6 +203,12 @@ brz 3.3.26
  * Add a ``file-ids`` help topic explaining Bazaar file ids, and reference
    it from ``brz help add``. (#505086, Jelmer Vernooĳ)
 
+ * ``trace.log_exception_quietly`` now accepts an optional
+   ``exc_info`` argument so callers can log a specific caught
+   exception rather than always falling back to ``sys.exc_info()``.
+   ``trace.report_exception`` uses this to log the exc_info it was
+   passed. (#785695, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
