@@ -45,6 +45,11 @@ brz 3.3.26
    login was never found and the API request went to the wrong host.
    (Zainab Mehmut)
 
+ * ``brz help cherrypick`` is a new help topic that explains what the
+   "Performing cherrypick" output from ``brz merge -c`` /
+   ``-r X..Y`` means and how a cherrypick differs from a regular
+   merge. (#211122, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
