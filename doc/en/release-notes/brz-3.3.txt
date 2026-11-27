@@ -55,6 +55,10 @@ brz 3.3.26
    paramiko on Windows, and PuTTY/plink.
    (#662448, Jelmer Vernooĳ)
 
+ * ``brz help directory-services`` is a new help topic that lists
+   every registered URL-prefix directory service (``lp:``, ``co:``,
+   ``github:``, ...). (#262969, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
