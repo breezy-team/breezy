@@ -45,6 +45,10 @@ brz 3.3.26
    login was never found and the API request went to the wrong host.
    (Zainab Mehmut)
 
+ * ``delta._ChangeReporter`` no longer crashes with ``AttributeError``
+   or ``TypeError`` when a view-filtered report encounters a removed
+   file (whose new-side path is ``None``). (#1030689, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
