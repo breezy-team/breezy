@@ -45,6 +45,10 @@ brz 3.3.26
    login was never found and the API request went to the wrong host.
    (Zainab Mehmut)
 
+ * ``brz merge --check-conflicts`` reports whether the merge would
+   produce conflicts without touching the working tree, and exits
+   with status 1 if any would occur. (#409643, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
