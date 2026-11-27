@@ -333,7 +333,6 @@ brz 3.3.26
  * ``brz modified`` accepts ``--revision=REV`` to list files that
    differ from a specific revision instead of the working tree's
    basis. (#754169, Jelmer Vernooĳ)
-
  * ``breezy.initialize(load_plugins=True)`` loads installed Breezy
    plugins, so library users can opt into the same registrations
    that ``brz`` has without going through ``run_bzr``.
