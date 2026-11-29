@@ -209,6 +209,9 @@ brz 3.3.26
    ``trace.report_exception`` uses this to log the exc_info it was
    passed. (#785695, Jelmer Vernooĳ)
 
+ * ``brz resolve -v`` now lists each conflict it marked as resolved
+   before the count summary. (#100041, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
