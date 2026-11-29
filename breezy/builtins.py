@@ -749,13 +749,10 @@ class cmd_add(Command):
     --dry-run will show which files would be added, but not actually
     add them.
 
-    --file-ids-from will try to use the file ids from the supplied path.
-    It looks up ids trying to find a matching parent directory with the
-    same filename, and then by pure path. This option is rarely needed
-    but can be useful when adding the same logical file into two
-    branches that will be merged later (without showing the two different
-    adds as a conflict). It is also useful when merging another project
-    into a subdirectory of this one.
+    In Bazaar branches, ``--file-ids-from`` tries to reuse the file ids
+    of matching paths in another tree (matching by parent directory and
+    filename first, then by path). This option is rarely needed; see
+    ``brz help file-ids`` for details on file ids and when to use it.
 
     Any files matching patterns in the ignore list will not be added
     unless they are explicitly mentioned.
@@ -779,7 +776,7 @@ class cmd_add(Command):
         Option("file-ids-from", type=str, help="Lookup file ids from this tree."),
     ]
     encoding_type = "replace"
-    _see_also = ["remove", "ignore"]
+    _see_also = ["remove", "ignore", "file-ids"]
 
     def run(
         self,
