@@ -27,7 +27,7 @@ from dulwich.config import ConfigFile as GitConfigFile
 from dulwich.config import parse_submodules
 from dulwich.object_store import peel_sha
 from dulwich.objects import ZERO_SHA, NotCommitError
-from dulwich.repo import check_ref_format
+from dulwich.refs import check_ref_format
 
 from .. import (
     branch,
