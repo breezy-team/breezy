@@ -118,9 +118,12 @@ class TestHelp(tests.TestCaseWithTransport):
         out, _err = self.run_bzr("help diff")
         self.assertContainsRe(out, r"status -r1\.\.3")
 
-    def test_help_add_explains_file_id(self):
-        """``brz help add`` briefly describes the file-id concept."""
+    def test_help_add_points_to_file_ids(self):
         out, _err = self.run_bzr("help add")
+        self.assertIn("brz help file-ids", out)
+
+    def test_help_file_ids_explains_file_ids(self):
+        out, _err = self.run_bzr("help file-ids")
         self.assertContainsRe(
             out, r"(?s)Bazaar branches.*file id.*internal\s+identifier"
         )
