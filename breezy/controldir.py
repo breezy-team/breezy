@@ -477,8 +477,14 @@ class ControlDir(ControlComponent):
         lossy=False,
         tag_selector=None,
         name=None,
+        *,
+        on_create_branch=None,
     ):
-        """Push the source branch into this ControlDir."""
+        """Push the source branch into this ControlDir.
+
+        :param on_create_branch: Optional callback receiving the destination
+            repository before fetching revisions for a new branch.
+        """
         from .push import PushResult
 
         # If we can open a branch, use its direct repository, otherwise see
@@ -498,6 +504,8 @@ class ControlDir(ControlComponent):
         if br_to is None:
             # We have a repository but no branch, copy the revisions, and then
             # create a branch.
+            if on_create_branch is not None:
+                on_create_branch(repository_to)
             if revision_id is None:
                 # No revision supplied by the user, default to the branch
                 # revision
@@ -506,6 +514,7 @@ class ControlDir(ControlComponent):
             br_to = source.sprout(
                 self,
                 revision_id=revision_id,
+                repository=repository_to,
                 lossy=lossy,
                 tag_selector=tag_selector,
                 name=name,

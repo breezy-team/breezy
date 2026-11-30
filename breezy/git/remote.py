@@ -627,6 +627,8 @@ class RemoteGitDir(GitDir):
         lossy=False,
         name=None,
         tag_selector=None,
+        *,
+        on_create_branch=None,
     ):
         """Push the source branch into this ControlDir."""
         if revision_id is None:
