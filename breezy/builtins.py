@@ -1587,8 +1587,8 @@ class cmd_pull(Command):
                         "%d conflicts remain in the working tree. "
                         "Run 'brz conflicts' for details.",
                         len(conflicts),
-                    )
-                    % len(conflicts)
+                    ),
+                    len(conflicts),
                 )
         if getattr(result, "tag_conflicts", None):
             return 1
