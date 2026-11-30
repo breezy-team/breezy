@@ -7021,15 +7021,7 @@ class cmd_tag(Command):
         if local and not branch.get_bound_location():
             raise errors.LocalRequiresBoundBranch()
         self.enter_context(branch.lock_write())
-        if local:
-            # Skip master-branch propagation for tag operations below
-            # by replacing get_master_branch for the duration of this
-            # command (bug #628278).
-            orig_get_master = branch.get_master_branch
-            branch.get_master_branch = lambda *a, **kw: None
-            self.add_cleanup(
-                lambda: setattr(branch, "get_master_branch", orig_get_master)
-            )
+        tag_kwargs = {"local": True} if local else {}
         if prune_dangling:
             if tag_name or delete or revision:
                 raise errors.CommandError(
@@ -7042,13 +7034,13 @@ class cmd_tag(Command):
             graph = branch.repository.get_graph()
             for name, rev_id in sorted(branch.tags.get_tag_dict().items()):
                 if not graph.is_ancestor(rev_id, tip_rev_id):
-                    branch.tags.delete_tag(name)
+                    branch.tags.delete_tag(name, **tag_kwargs)
                     note(gettext("Deleted dangling tag %s.") % name)
             return
         if delete:
             if tag_name is None:
                 raise errors.CommandError(gettext("No tag specified to delete."))
-            branch.tags.delete_tag(tag_name)
+            branch.tags.delete_tag(tag_name, **tag_kwargs)
             note(gettext("Deleted tag %s.") % tag_name)
         else:
             if revision:
@@ -7075,7 +7067,7 @@ class cmd_tag(Command):
             if existing_target == revision_id:
                 note(gettext("Tag %s already exists for that revision.") % tag_name)
             else:
-                branch.tags.set_tag(tag_name, revision_id)
+                branch.tags.set_tag(tag_name, revision_id, **tag_kwargs)
                 if existing_target is None:
                     note(gettext("Created tag %s.") % tag_name)
                 else:
