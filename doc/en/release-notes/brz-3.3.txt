@@ -232,6 +232,11 @@ brz 3.3.26
  * ``brz version`` lists the plugin search paths under a new
    "Plugin paths:" section. (#1024298, Jelmer Vernooĳ)
 
+ * A duplicate key in ``breezy.conf`` or a per-branch config file is
+   now reported as a ``ParseConfigError`` instead of propagating the
+   underlying ``DuplicateError`` as an uncaught exception.
+   (#891547, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 

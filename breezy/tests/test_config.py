@@ -480,6 +480,22 @@ class TestConfigObjErrors(tests.TestCase):
         else:
             self.fail("Error in config file not detected")
 
+    def test_duplicate_key_raises_parse_error(self):
+        # bug #891547: duplicate keys were raised as an uncaught
+        # DuplicateError; they should come out as a ParseConfigError
+        # like any other config parse error.
+        store = config.IniFileStore()
+        self.assertRaises(
+            config.ParseConfigError,
+            store._load_from_string,
+            b"[DEFAULT]\nk = a\nk = b\n",
+        )
+
+    def test_duplicate_key_raises_parse_error_ini_based(self):
+        # Same for the older IniBasedConfig path.
+        conf = config.IniBasedConfig.from_string("[DEFAULT]\nk = a\nk = b\n")
+        self.assertRaises(config.ParseConfigError, conf._get_parser)
+
 
 class TestConfig(tests.TestCase):
     def test_constructs(self):
