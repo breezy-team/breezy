@@ -229,6 +229,9 @@ brz 3.3.26
    listing to ignored files below that path.
    (#674192, Jelmer Vernooĳ)
 
+ * ``brz version`` lists the plugin search paths under a new
+   "Plugin paths:" section. (#1024298, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
