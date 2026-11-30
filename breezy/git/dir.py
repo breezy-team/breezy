@@ -406,6 +406,8 @@ class GitDir(ControlDir):
         lossy=False,
         name=None,
         tag_selector=None,
+        *,
+        on_create_branch=None,
     ):
         """Push the source branch into this ControlDir."""
         push_result = GitPushResult()
