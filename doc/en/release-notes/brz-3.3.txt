@@ -232,6 +232,11 @@ brz 3.3.26
  * ``brz version`` lists the plugin search paths under a new
    "Plugin paths:" section. (#1024298, Jelmer Vernooĳ)
 
+ * ``brz pull`` prints a warning when the working tree still has
+   unresolved conflicts after a successful pull, so they are not
+   silently carried through to the next commit.
+   (#290350, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 

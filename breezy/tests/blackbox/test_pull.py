@@ -92,6 +92,26 @@ class TestPull(tests.TestCaseWithTransport):
         self.run_bzr("pull ../b", working_dir="a")
         self.run_bzr("pull ../b", working_dir="a")
 
+    def test_pull_warns_about_existing_conflicts(self):
+        # bug #290350: 'brz pull' warns when the working tree still has
+        # unresolved conflicts after a successful pull.
+        trunk = self.make_branch_and_tree("trunk")
+        self.build_tree_contents([("trunk/f", b"a\n")])
+        trunk.add("f")
+        trunk.commit("init")
+        work = trunk.controldir.sprout("work").open_workingtree()
+        # Produce an unresolved conflict using a file-level operation.
+        from breezy.bzr.conflicts import ContentsConflict
+
+        work.set_conflicts([ContentsConflict("f")])
+        self.assertNotEqual([], work.conflicts())
+        # Advance trunk and pull.
+        self.build_tree_contents([("trunk/g", b"g\n")])
+        trunk.add("g")
+        trunk.commit("add-g")
+        out, err = self.run_bzr("pull ../trunk", working_dir="work")
+        self.assertContainsRe(err, "conflict remains")
+
     def test_pull_dash_d(self):
         self.example_branch("a")
         self.make_branch_and_tree("b")
@@ -478,7 +498,10 @@ class TestPull(tests.TestCaseWithTransport):
 
         # check for message here
         self.assertEqual(
-            err, " M  hello\nText conflict in hello\n1 conflicts encountered.\n"
+            err,
+            " M  hello\nText conflict in hello\n1 conflicts encountered.\n"
+            "1 conflict remains in the working tree. "
+            "Run 'brz conflicts' for details.\n",
         )
 
         with open(osutils.pathjoin("b", "hello")) as f:
