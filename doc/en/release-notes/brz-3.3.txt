@@ -93,6 +93,11 @@ brz 3.3.26
    revision outside the current branch's ancestry.
    (#814673, Jelmer Vernooĳ)
 
+ * ``brz tag --local`` places a tag only on the local branch of a
+   bound checkout, without contacting the master. Useful for tagging
+   offline when the master branch is unreachable.
+   (#628278, Jelmer Vernooĳ)
+
  * ``brz help cherrypick`` is a new help topic that explains what the
    "Performing cherrypick" output from ``brz merge -c`` /
    ``-r X..Y`` means and how a cherrypick differs from a regular

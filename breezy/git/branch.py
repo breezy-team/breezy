@@ -339,7 +339,7 @@ class LocalGitTagDict(GitTags):
             if is_tag(name):
                 del self.repository._git[name]
 
-    def set_tag(self, name, revid):
+    def set_tag(self, name, revid, *, local=False):
         try:
             git_sha, _mapping = self.branch.lookup_bzr_revision_id(revid)
         except errors.NoSuchRevision:
@@ -347,7 +347,7 @@ class LocalGitTagDict(GitTags):
         self.refs[tag_name_to_ref(name)] = git_sha
         self.branch._tag_refs = None
 
-    def delete_tag(self, name):
+    def delete_tag(self, name, *, local=False):
         ref = tag_name_to_ref(name)
         if ref not in self.refs:
             raise errors.NoSuchTag(name)

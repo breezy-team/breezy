@@ -34,6 +34,25 @@ class TestTagging(TestCaseWithTransport):
         _out, err = self.run_bzr("tag -r1..10 name", retcode=3)
         self.assertContainsRe(err, "Tags can only be placed on a single revision")
 
+    def test_tag_local_on_bound_branch(self):
+        """bug #628278: 'brz tag --local' only tags the local side."""
+        trunk = self.make_branch_and_tree("trunk")
+        trunk.commit("c1", rev_id=b"rev1")
+        # Set up a bound checkout.
+        self.run_bzr("checkout trunk co")
+        self.run_bzr(["tag", "--local", "v1"], working_dir="co")
+        co_branch = _mod_branch.Branch.open("co")
+        self.assertEqual(b"rev1", co_branch.tags.lookup_tag("v1"))
+        # The master branch must NOT have gained the tag.
+        self.assertRaises(errors.NoSuchTag, trunk.branch.tags.lookup_tag, "v1")
+
+    def test_tag_local_requires_bound_branch(self):
+        self.make_branch_and_tree("standalone")
+        _out, err = self.run_bzr(
+            ["tag", "--local", "v1"], working_dir="standalone", retcode=3
+        )
+        self.assertContainsRe(err, "local-only commits on unbound branches")
+
     def test_no_tag_name(self):
         _out, err = self.run_bzr("tag -d branch", retcode=3)
         self.assertContainsRe(err, "Please specify a tag name.")

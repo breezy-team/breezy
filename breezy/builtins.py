@@ -6998,6 +6998,12 @@ class cmd_tag(Command):
             help="Delete every tag pointing at a revision that is not in "
             "the current branch's ancestry.",
         ),
+        Option(
+            "local",
+            help="Only tag the local branch; do not propagate the tag "
+            "to the master branch of a bound branch. Useful when the "
+            "master is temporarily unavailable.",
+        ),
         "revision",
     ]
 
@@ -7009,9 +7015,13 @@ class cmd_tag(Command):
         force=None,
         revision=None,
         prune_dangling=False,
+        local=False,
     ):
         branch, _relpath = Branch.open_containing(directory)
+        if local and not branch.get_bound_location():
+            raise errors.LocalRequiresBoundBranch()
         self.enter_context(branch.lock_write())
+        tag_kwargs = {"local": True} if local else {}
         if prune_dangling:
             if tag_name or delete or revision:
                 raise errors.CommandError(
@@ -7024,13 +7034,13 @@ class cmd_tag(Command):
             graph = branch.repository.get_graph()
             for name, rev_id in sorted(branch.tags.get_tag_dict().items()):
                 if not graph.is_ancestor(rev_id, tip_rev_id):
-                    branch.tags.delete_tag(name)
+                    branch.tags.delete_tag(name, **tag_kwargs)
                     note(gettext("Deleted dangling tag %s.") % name)
             return
         if delete:
             if tag_name is None:
                 raise errors.CommandError(gettext("No tag specified to delete."))
-            branch.tags.delete_tag(tag_name)
+            branch.tags.delete_tag(tag_name, **tag_kwargs)
             note(gettext("Deleted tag %s.") % tag_name)
         else:
             if revision:
@@ -7057,7 +7067,7 @@ class cmd_tag(Command):
             if existing_target == revision_id:
                 note(gettext("Tag %s already exists for that revision.") % tag_name)
             else:
-                branch.tags.set_tag(tag_name, revision_id)
+                branch.tags.set_tag(tag_name, revision_id, **tag_kwargs)
                 if existing_target is None:
                     note(gettext("Created tag %s.") % tag_name)
                 else:
