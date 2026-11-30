@@ -134,6 +134,7 @@ class TestHelp(tests.TestCaseWithTransport):
         out, _err = self.run_bzr("help log")
         self.assertContainsRe(out, r"filter is applied \*after\*")
 
+
     def test_help_commands(self):
         dash_help = self.run_bzr("--help commands")[0]
         commands = self.run_bzr("help commands")[0]

@@ -3075,14 +3075,13 @@ class cmd_log(Command):
 
       When logging a range of revisions using -rX..Y, log starts at
       revision Y and searches back in history through the primary
-      ("left-hand") parents until it finds X. The result is only the
-      subset of the full history between X and Y along that left-hand
-      chain -- in other words, the range filter is applied *after* the
-      full history is produced, not as a direct history walk between
-      the two tips. When logging just the top level (using -n1), an
-      error is reported if X is not found along the way. If
-      multi-level logging is used (-n0), X may be a nested merge
-      revision and the log will be truncated accordingly.
+      ("left-hand") parents until it finds X. The range filter is
+      applied after the full history is produced.
+
+      When logging just the top level (using -n1), an error is
+      reported if X is not found along the way. If multi-level
+      logging is used (-n0), X may be a nested merge revision and
+      the log will be truncated accordingly.
 
     :Path filtering:
 
