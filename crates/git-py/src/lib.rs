@@ -111,6 +111,56 @@ fn get_cache_dir() -> PyResult<String> {
         .ok_or_else(|| PyErr::new::<pyo3::exceptions::PyValueError, _>(("Invalid path",)))
 }
 
+#[pyfunction]
+fn escape_file_id(py: Python<'_>, file_id: &[u8]) -> Py<PyBytes> {
+    PyBytes::new(py, &breezy_git::mapping::escape_file_id(file_id)).unbind()
+}
+
+#[pyfunction]
+fn unescape_file_id(py: Python<'_>, file_id: &[u8]) -> PyResult<Py<PyBytes>> {
+    let out = breezy_git::mapping::unescape_file_id(file_id)
+        .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>((e,)))?;
+    Ok(PyBytes::new(py, &out).unbind())
+}
+
+#[pyfunction]
+fn fix_person_identifier(py: Python<'_>, text: &[u8]) -> PyResult<Py<PyBytes>> {
+    let out = breezy_git::mapping::fix_person_identifier(text)
+        .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>((e,)))?;
+    Ok(PyBytes::new(py, &out).unbind())
+}
+
+/// Determine the Bazaar inventory kind from a Git object mode, if present.
+#[pyfunction(signature = (mode))]
+fn mode_kind(mode: Option<u32>) -> PyResult<Option<&'static str>> {
+    mode.map(|mode| breezy_git::mapping::mode_kind(mode).map(|kind| kind.to_string()))
+        .transpose()
+        .map_err(|e| PyErr::new::<pyo3::exceptions::PyAssertionError, _>((e,)))
+}
+
+/// Determine the Git object mode for a file kind and executable flag.
+#[pyfunction]
+fn object_mode(kind: &str, executable: bool) -> PyResult<u32> {
+    let kind = match kind {
+        "directory" => breezy_git::mapping::Kind::Directory,
+        "file" => breezy_git::mapping::Kind::File,
+        "symlink" => breezy_git::mapping::Kind::Symlink,
+        "tree-reference" => breezy_git::mapping::Kind::TreeReference,
+        _ => {
+            return Err(PyErr::new::<pyo3::exceptions::PyAssertionError, _>((
+                kind.to_string(),
+            )))
+        }
+    };
+    Ok(breezy_git::mapping::object_mode(kind, executable))
+}
+
+#[pyfunction]
+fn parse_git_svn_id(text: &str) -> PyResult<(String, i64, String)> {
+    breezy_git::mapping::parse_git_svn_id(text)
+        .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>((e,)))
+}
+
 #[pymodule]
 pub fn _git_rs(_py: Python, m: &Bound<PyModule>) -> PyResult<()> {
     m.add_wrapped(wrap_pyfunction!(bzr_url_to_git_url))?;
@@ -119,5 +169,11 @@ pub fn _git_rs(_py: Python, m: &Bound<PyModule>) -> PyResult<()> {
     m.add_wrapped(wrap_pyfunction!(generate_roundtripping_metadata))?;
     m.add_wrapped(wrap_pyfunction!(extract_hg_metadata))?;
     m.add_wrapped(wrap_pyfunction!(format_hg_metadata))?;
+    m.add_wrapped(wrap_pyfunction!(escape_file_id))?;
+    m.add_wrapped(wrap_pyfunction!(unescape_file_id))?;
+    m.add_wrapped(wrap_pyfunction!(fix_person_identifier))?;
+    m.add_wrapped(wrap_pyfunction!(mode_kind))?;
+    m.add_wrapped(wrap_pyfunction!(object_mode))?;
+    m.add_wrapped(wrap_pyfunction!(parse_git_svn_id))?;
     Ok(())
 }
