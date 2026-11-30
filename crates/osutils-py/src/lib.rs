@@ -1440,8 +1440,14 @@ fn isdir(path: PathBuf) -> PyResult<bool> {
     Ok(breezy_osutils::file::isdir(path.as_path()))
 }
 
+#[pyfunction]
+fn mode_is_executable(mode: u32) -> bool {
+    breezy_osutils::stat::mode_is_executable(mode)
+}
+
 #[pymodule]
 fn _osutils_rs(py: Python, m: &Bound<PyModule>) -> PyResult<()> {
+    m.add_wrapped(wrap_pyfunction!(mode_is_executable))?;
     m.add_wrapped(wrap_pyfunction!(chunks_to_lines))?;
     m.add_wrapped(wrap_pyfunction!(chunks_to_lines_iter))?;
     m.add_wrapped(wrap_pyfunction!(sha_file_by_name))?;
