@@ -237,6 +237,11 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * git: Unlocking a ref of a local git repository on Windows no longer
+   fails with ``WinError 32``. The lock file was removed while it was
+   still open. It is now closed first.
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
