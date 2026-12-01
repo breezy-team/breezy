@@ -78,9 +78,18 @@ def _run_editor(filename):
         if x == 0:
             return True
         elif x == 127:
+            # 127 means the shell couldn't find the command; try the next
+            # editor candidate.
             continue
         else:
-            break
+            # The editor ran but exited non-zero (crashed, killed, or the
+            # user aborted).  Treat it as a user abort instead of reporting
+            # "could not start any editor".
+            raise BzrError(
+                "Editor '{}' exited with status {}; aborting commit.".format(
+                    candidate, x
+                )
+            )
     raise BzrError(
         "Could not start any editor.\nPlease specify one with:\n"
         " - $BRZ_EDITOR\n - editor=/some/path in {}\n"
