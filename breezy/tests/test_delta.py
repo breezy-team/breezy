@@ -244,6 +244,29 @@ class TestReportChanges(tests.TestCase):
             expected_lines, modified="modified", path="foo", view_info=("my", ["path"])
         )
 
+    def test_view_filtering_handles_removed_file(self):
+        """A removed file (new path=None) must not crash view-filtered report.
+
+        bug #1030689
+        """
+        result = []
+
+        def result_line(format, *args):
+            result.append(format % args)
+
+        reporter = _mod_delta._ChangeReporter(result_line, view_info=("my", ["path"]))
+        # Previously this raised AttributeError / TypeError inside
+        # is_inside_any because the new-side path is None.
+        reporter.report(
+            ("old", None),
+            "removed",
+            False,
+            False,
+            "deleted",
+            False,
+            ("file", None),
+        )
+
     def assertChangesEqual(
         self,
         file_id=b"fid",
