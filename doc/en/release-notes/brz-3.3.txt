@@ -14,6 +14,10 @@ brz 3.3.27
    branch as the peer location if no parent and no explicit location
    were given, instead of refusing to run. (#127918, Jelmer Vernooĳ)
 
+ * ``brz upgrade`` run from a subdirectory of a branch now walks up to
+   find the enclosing control directory instead of failing with
+   ``Not a branch``. (#95006, Jelmer Vernooĳ)
+
  * New ``brz server-version LOCATION`` command reports the smart
    protocol version and, when the server supplies it, the remote
    ``breezy`` version, so users can answer "what is running on the

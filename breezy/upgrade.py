@@ -16,10 +16,32 @@
 
 """brz upgrade logic."""
 
-from . import errors, trace, ui, urlutils
+from . import errors, trace, transport as _mod_transport, ui, urlutils
 from .bzr.remote import RemoteBzrDir
 from .controldir import ControlDir, format_registry
 from .i18n import gettext
+
+
+def _open_containing_unsupported(url):
+    """Walk up from ``url`` looking for a control directory of any format.
+
+    Equivalent to ``ControlDir.open_containing`` but accepts unsupported
+    formats, matching ``ControlDir.open_unsupported``.
+    """
+    transport = _mod_transport.get_transport(url)
+    base = transport.base
+    while True:
+        try:
+            return ControlDir.open_from_transport(transport, _unsupported=True)
+        except errors.NotBranchError:
+            pass
+        try:
+            new_t = transport.clone("..")
+        except urlutils.InvalidURLJoin as e:
+            raise errors.NotBranchError(path=base) from e
+        if new_t.base == transport.base:
+            raise errors.NotBranchError(path=base)
+        transport = new_t
 
 
 class Convert:
@@ -132,7 +154,7 @@ def upgrade(url, format=None, clean_up=False, dry_run=False):
     :param dry_run: show what would happen but don't actually do any upgrades
     :return: the list of exceptions encountered
     """
-    control_dirs = [ControlDir.open_unsupported(url)]
+    control_dirs = [_open_containing_unsupported(url)]
     attempted, succeeded, exceptions = smart_upgrade(
         control_dirs, format, clean_up=clean_up, dry_run=dry_run
     )
