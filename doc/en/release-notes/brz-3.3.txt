@@ -16,6 +16,11 @@ brz 3.3.27
    easier to diagnose (typical for private branches).
    (#251956, Jelmer Vernooĳ)
 
+ * ``brz missing`` learned ``--forward`` to match ``brz log --forward``
+   (both now mean "oldest first"); ``--reverse`` keeps working for
+   anyone with scripts.  Using both is an error.
+   (#243362, Jelmer Vernooĳ)
+
  * ``brz remove-tree --force`` now works on a control directory
    whose branch has disappeared: it drops the orphaned
    ``.bzr/checkout`` metadata instead of erroring with

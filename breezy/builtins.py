@@ -6052,6 +6052,10 @@ class cmd_missing(Command):
     takes_options = [
         "directory",
         Option("reverse", "Reverse the order of revisions."),
+        Option(
+            "forward",
+            help=("Show from oldest to newest (matches ``brz log --forward``)."),
+        ),
         Option("mine-only", "Display changes in the local branch only."),
         Option("this", "Same as --mine-only."),
         Option("theirs-only", "Display changes in the remote branch only."),
@@ -6097,6 +6101,7 @@ class cmd_missing(Command):
         self,
         other_branch=None,
         reverse=False,
+        forward=False,
         mine_only=False,
         theirs_only=False,
         log_format=None,
@@ -6120,6 +6125,15 @@ class cmd_missing(Command):
             if not is_quiet():
                 self.outf.write(s)
 
+        if forward and reverse:
+            raise errors.CommandError(
+                gettext("--forward and --reverse are mutually exclusive.")
+            )
+        # ``brz missing`` prints newest-first by default; --forward asks
+        # for oldest-first.  Keep --reverse working the same as before
+        # (it toggles the default order).
+        if forward:
+            reverse = True
         if include_merged is None:
             include_merged = False
         if this:
