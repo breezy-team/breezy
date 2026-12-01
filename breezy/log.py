@@ -1068,6 +1068,7 @@ def _match_filter(search_re, rev):
         "committer": (rev.committer,),
         "author": (rev.get_apparent_authors()),
         "bugs": list(_mod_revision.iter_bugs(rev)),
+        "branch-nick": (rev.properties.get("branch-nick", ""),),
     }
     strings[""] = [item for inner_list in strings.values() for item in inner_list]
     for k, v in search_re:
