@@ -552,9 +552,10 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                 abspath = self.abspath(filepath)
                 filepath = self.relpath(abspath)
 
-                if filepath:
-                    all_files.add(filepath)
-                    recurse_directory_to_add_files(filepath)
+                if not filepath:
+                    raise errors.BzrError("can not remove root of branch")
+                all_files.add(filepath)
+                recurse_directory_to_add_files(filepath)
 
             files = list(all_files)
 

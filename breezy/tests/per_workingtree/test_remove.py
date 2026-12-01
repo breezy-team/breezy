@@ -16,7 +16,7 @@
 
 """Tests for interface conformance of 'WorkingTree.remove'."""
 
-from breezy import ignores, osutils
+from breezy import errors, ignores, osutils
 from breezy.tests.per_workingtree import TestCaseWithWorkingTree
 
 
@@ -356,3 +356,7 @@ class TestRemove(TestCaseWithWorkingTree):
         self.assertPathDoesNotExist(".aaa/file")
         self.assertPathDoesNotExist(".aaa")
         tree._validate()
+
+    def test_remove_root(self):
+        tree = self.make_branch_and_tree(".")
+        self.assertRaises(errors.BzrError, tree.remove, [""])
