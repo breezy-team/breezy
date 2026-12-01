@@ -30,6 +30,11 @@ brz 3.3.26
    leaks the internal ``.bzr/branch/`` subpath; it reports the
    user-visible control-dir URL instead. (#91614, Jelmer Vernooĳ)
 
+ * ``brz info -v`` now appends ``(needs bzr 1.16 or later)`` to the
+   format-2a repository description, matching the on-disk format
+   string, so users can tell from the summary which Breezy/Bazaar
+   version a repository needs. (#250160, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
