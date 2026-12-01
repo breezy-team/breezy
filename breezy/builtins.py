@@ -5093,7 +5093,12 @@ class cmd_merge(Command):
             if merger.interesting_files is not None:
                 raise errors.CommandError(gettext("Cannot pull individual files"))
             if merger.base_rev_id == tree.last_revision():
-                result = tree.pull(merger.other_branch, False, merger.other_rev_id)
+                result = tree.pull(
+                    merger.other_branch,
+                    False,
+                    merger.other_rev_id,
+                    change_reporter=change_reporter,
+                )
                 result.report(self.outf)
                 return 0
         if merger.this_basis is None:
