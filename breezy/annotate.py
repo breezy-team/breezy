@@ -87,7 +87,9 @@ def annotate_file_tree(
         current_rev.timezone = osutils.local_time_offset()
     else:
         current_rev = None
-    annotation = list(_expand_annotations(annotations, branch, current_rev))
+    annotation = list(
+        _expand_annotations(annotations, branch, current_rev, verbose=verbose)
+    )
     _print_annotations(annotation, verbose, to_file, full, encoding)
 
 
@@ -143,7 +145,7 @@ def _show_id_annotations(annotations, to_file, full, encoding):
     return
 
 
-def _expand_annotations(annotations, branch, current_rev=None):
+def _expand_annotations(annotations, branch, current_rev=None, verbose=False):
     """Expand a file's annotations into command line UI ready tuples.
 
     Each tuple includes detailed information, such as the author name, and date
@@ -152,6 +154,8 @@ def _expand_annotations(annotations, branch, current_rev=None):
     :param annotations: The annotations to expand.
     :param revision_id_to_revno: A map from id to revision numbers.
     :param branch: A locked branch to query for revision details.
+    :param verbose: If True, use the full apparent-author string (name
+        and email); otherwise fall back to just the email, as before.
     """
     repository = branch.repository
     revision_ids = {o for o, t in annotations}
@@ -207,12 +211,14 @@ def _expand_annotations(annotations, branch, current_rev=None):
             rev = revisions[origin]
             tz = rev.timezone or 0
             date_str = time.strftime("%Y%m%d", time.gmtime(rev.timestamp + tz))
-            # a lazy way to get something like the email address
-            # TODO: Get real email address
             author = rev.get_apparent_authors()[0]
-            _, email = config.parse_username(author)
-            if email:
-                author = email
+            if not verbose:
+                # In non-verbose output, keep showing just the email so
+                # we don't blow the annotate column wider than it used
+                # to be.
+                _, email = config.parse_username(author)
+                if email:
+                    author = email
         yield (revno_str, author, date_str, origin, text)
 
 
