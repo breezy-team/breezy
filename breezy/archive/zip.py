@@ -37,7 +37,13 @@ _DIR_ATTR = stat.S_IFDIR | ZIP_DIRECTORY_BIT | DIR_PERMISSIONS
 
 
 def zip_archive_generator(
-    tree, dest, root, subdir=None, force_mtime=None, recurse_nested=False
+    tree,
+    dest,
+    root,
+    subdir=None,
+    force_mtime=None,
+    recurse_nested=False,
+    exclude=None,
 ):
     """Export this tree to a new zip file.
 
@@ -48,7 +54,7 @@ def zip_archive_generator(
     with tempfile.SpooledTemporaryFile() as buf:
         with closing(zipfile.ZipFile(buf, "w", compression)) as zipf, tree.lock_read():
             for dp, tp, ie in _export_iter_entries(
-                tree, subdir, recurse_nested=recurse_nested
+                tree, subdir, recurse_nested=recurse_nested, exclude=exclude
             ):
                 mutter("  export {%s} kind %s to %s", tp, ie.kind, dest)
 

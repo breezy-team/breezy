@@ -3723,6 +3723,12 @@ class cmd_export(Command):
             "last revision.",
         ),
         Option("recurse-nested", help="Include contents of nested trees."),
+        ListOption(
+            "exclude",
+            type=str,
+            short_name="x",
+            help="Do not include changes to a given path.",
+        ),
     ]
 
     def run(
@@ -3737,6 +3743,7 @@ class cmd_export(Command):
         uncommitted=False,
         directory=".",
         recurse_nested=False,
+        exclude=None,
     ):
         from .export import export, get_root_name, guess_format
 
@@ -3787,6 +3794,7 @@ class cmd_export(Command):
                 subdir,
                 per_file_timestamps=per_file_timestamps,
                 recurse_nested=recurse_nested,
+                exclude=exclude,
             )
         except errors.NoSuchExportFormat as exc:
             raise errors.CommandError(

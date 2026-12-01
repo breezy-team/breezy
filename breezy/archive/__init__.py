@@ -69,7 +69,14 @@ class ArchiveFormatRegistry(registry.Registry):
 
 
 def create_archive(
-    format, tree, name, root=None, subdir=None, force_mtime=None, recurse_nested=False
+    format,
+    tree,
+    name,
+    root=None,
+    subdir=None,
+    force_mtime=None,
+    recurse_nested=False,
+    exclude=None,
 ) -> Iterator[bytes]:
     try:
         archive_fn = format_registry.get(format)
@@ -84,6 +91,7 @@ def create_archive(
             subdir=subdir,
             force_mtime=force_mtime,
             recurse_nested=recurse_nested,
+            exclude=exclude,
         ),
     )
 
