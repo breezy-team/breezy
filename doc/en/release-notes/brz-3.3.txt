@@ -10,6 +10,12 @@ brz 3.3.26
 
 :3.3.26: UNRELEASED
 
+ * ``brz help check`` describes the fields ``brz check`` actually
+   prints (``revisions``, ``file-ids`` and the ``-v`` extras), not the
+   stale list of ``versionedfiles`` / ``unreferenced ancestors`` /
+   ``unique file texts`` / ``repeated file texts``.
+   (#172249, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
