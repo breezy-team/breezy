@@ -237,6 +237,12 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * ``brz send`` now expands directory-service aliases such as
+   ``:parent``, ``:push`` or ``lp:...`` for the submit and public
+   branches before writing the merge directive, so recipients get a
+   real URL rather than an opaque alias.
+   (#494802, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
