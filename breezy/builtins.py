@@ -6422,7 +6422,9 @@ class cmd_break_lock(Command):
             location = "."
         if force:
             ui.ui_factory = ui.ConfirmationUserInterfacePolicy(
-                ui.ui_factory, None, {"breezy.lockdir.break": True}
+                ui.ui_factory,
+                None,
+                {"breezy.lockdir.break": True, "breezy.lockdir.break_live": True},
             )
         if config:
             conf = _mod_config.LockableConfig(file_name=location)
