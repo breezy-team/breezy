@@ -2007,6 +2007,7 @@ class cmd_renames(Command):
     # TODO: Only show renames under dir, rather than in the whole branch.
     _see_also = ["status"]
     takes_args = ["dir?"]
+    aliases = ["renamed"]
 
     @display_command
     def run(self, dir="."):
@@ -2825,6 +2826,7 @@ class cmd_deleted(Command):
     # if the directories are very large...)
     _see_also = ["status", "ls"]
     takes_options = ["directory", "show-ids"]
+    aliases = ["removed"]
 
     @display_command
     def run(self, show_ids=False, directory="."):
