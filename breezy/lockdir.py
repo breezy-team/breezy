@@ -597,6 +597,14 @@ class LockDir(lock.Lock):
             # don't know who holds the lock.  For simplicity we peek
             # always.
             new_info = self.peek()
+            # If we're waiting on a lock that we already hold in this
+            # process, there's no prospect of ever acquiring it; fail
+            # immediately rather than polling a doomed loop.
+            if new_info is not None and new_info.is_locked_by_this_process():
+                raise LockContention(
+                    lock_url,
+                    "already held by this process (pid {})".format(os.getpid()),
+                )
             if new_info is not None and new_info != last_info:
                 if last_info is None:
                     start = gettext("Unable to obtain")

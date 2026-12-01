@@ -10,6 +10,10 @@ brz 3.3.26
 
 :3.3.26: UNRELEASED
 
+ * ``LockDir.wait_lock`` now fails immediately with ``LockContention``
+   when the lock is already held by the current process, instead of
+   polling until the timeout expires. (#90073, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
