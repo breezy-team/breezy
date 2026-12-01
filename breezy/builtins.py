@@ -4011,6 +4011,11 @@ class cmd_commit(Command):
             "system do not push data that can not be natively "
             "represented.",
         ),
+        Option(
+            "add",
+            help="Add any unknown files in the tree (or in the paths "
+            "given) before committing.",
+        ),
     ]
     aliases = ["ci", "checkin"]
 
@@ -4074,6 +4079,7 @@ class cmd_commit(Command):
         exclude=None,
         commit_time=None,
         lossy=False,
+        add=False,
     ):
         import itertools
 
@@ -4103,6 +4109,12 @@ class cmd_commit(Command):
             # as just default commit in that tree, and succeed even though
             # selected-file merge commit is not done yet
             selected_list = []
+
+        if add:
+            # Add any unknown files in the tree (or restricted to the
+            # selected paths) before computing the commit set.
+            add_paths = selected_list if selected_list else None
+            tree.smart_add(add_paths or ["."], recurse=True)
 
         if fixes is None:
             fixes = []
