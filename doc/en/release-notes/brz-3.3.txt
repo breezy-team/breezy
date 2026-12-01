@@ -237,6 +237,11 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * http: When an HTTPS proxy refuses the ``CONNECT`` request, brz no
+   longer fails with ``AttributeError: 'HTTPSHandler' object has no
+   attribute 'host'``. It now reports a connection error that names
+   the host and the proxy. (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
