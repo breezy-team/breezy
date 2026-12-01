@@ -237,6 +237,11 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * propose: ``brz forges`` and ``brz my-proposals`` go on past a forge
+   that cannot be reached and exit with code 3 at the end, instead of
+   stopping there. ``brz forges`` also skips a forge that needs a login.
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
