@@ -283,7 +283,7 @@ class TestPull(tests.TestCaseWithTransport):
         self.run_bzr("bundle ../branch_b -o ../bundle", working_dir="branch_a")
 
         out, err = self.run_bzr("pull ../bundle", working_dir="branch_b")
-        self.assertEqual(out, "Now on revision 2.\n")
+        self.assertEqual(out, "1 new revision.\nNow on revision 2.\n")
         self.assertEqual(err, " M  a\nAll changes applied successfully.\n")
 
         self.assertEqualDiff(
@@ -573,6 +573,7 @@ class TestPullOutput(script.TestCaseWithTransportAndScript):
             Created a standalone tree (format: 2a)
             $ cd feature
             $ brz pull -v ../trunk -Olog_format=line
+            1 new revision.
             Now on revision 1.
             Added Revisions:
             1: jrandom@example.com ...we need some foo

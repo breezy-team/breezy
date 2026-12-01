@@ -2046,6 +2046,15 @@ class PullResult(_Result):
         tag_updates = getattr(self, "tag_updates", None)
         if not is_quiet():
             if self.old_revid != self.new_revid:
+                added = None
+                if self.old_revno is not None and self.new_revno is not None:
+                    added = self.new_revno - self.old_revno
+                if added and added > 0:
+                    to_file.write(
+                        "{} new {}.\n".format(
+                            added, "revision" if added == 1 else "revisions"
+                        )
+                    )
                 to_file.write(f"Now on revision {self.new_revno}.\n")
             if tag_updates:
                 to_file.write(f"{len(tag_updates)} tag(s) updated.\n")
