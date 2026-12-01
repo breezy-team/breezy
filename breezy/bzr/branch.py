@@ -886,12 +886,14 @@ class BranchFormatMetadir(bzrdir.BzrFormat, BranchFormat):
         try:
             transport = controldir.get_branch_transport(None, name=name)
         except _mod_transport.NoSuchFile as exc:
-            raise errors.NotBranchError(path=name, controldir=controldir) from exc
+            raise errors.NotBranchError(
+                path=controldir.user_url, controldir=controldir
+            ) from exc
         try:
             format_string = transport.get_bytes("format")
         except _mod_transport.NoSuchFile as exc:
             raise errors.NotBranchError(
-                path=transport.base, controldir=controldir
+                path=controldir.user_url, controldir=controldir
             ) from exc
         return klass._find_format(format_registry, "branch", format_string)
 
@@ -973,7 +975,7 @@ class BranchFormatMetadir(bzrdir.BzrFormat, BranchFormat):
             )
         except _mod_transport.NoSuchFile as exc:
             raise errors.NotBranchError(
-                path=transport.base, controldir=a_controldir
+                path=a_controldir.user_url, controldir=a_controldir
             ) from exc
 
     @property
