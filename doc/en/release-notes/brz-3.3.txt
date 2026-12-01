@@ -237,6 +237,10 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * http: Credential headers, such as an ``authentication.conf`` ``token``
+   or the GitHub plugin's token, are no longer sent on when an HTTP
+   redirect points to another scheme, host or port. (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
