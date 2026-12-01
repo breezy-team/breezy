@@ -4019,6 +4019,13 @@ class cmd_export(Command):
             short_name="x",
             help="Do not include changes to a given path.",
         ),
+        Option(
+            "force",
+            help=(
+                "For ``dir`` format, allow exporting into a non-empty "
+                "directory; existing files will be overwritten."
+            ),
+        ),
     ]
 
     def run(
@@ -4034,6 +4041,7 @@ class cmd_export(Command):
         directory=".",
         recurse_nested=False,
         exclude=None,
+        force=False,
     ):
         from .export import export, get_root_name, guess_format
 
@@ -4085,6 +4093,7 @@ class cmd_export(Command):
                 per_file_timestamps=per_file_timestamps,
                 recurse_nested=recurse_nested,
                 exclude=exclude,
+                force=force,
             )
         except errors.NoSuchExportFormat as exc:
             raise errors.CommandError(
