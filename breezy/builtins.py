@@ -7336,6 +7336,10 @@ class cmd_send(Command):
             help="Use the specified output format.",
             lazy_registry=("breezy.send", "format_registry"),
         ),
+        Option(
+            "overwrite",
+            help="Overwrite an existing output file (with --output).",
+        ),
     ]
 
     def run(
@@ -7352,6 +7356,7 @@ class cmd_send(Command):
         message=None,
         body=None,
         strict=None,
+        overwrite=False,
         **kwargs,
     ):
         from .send import send
@@ -7372,6 +7377,7 @@ class cmd_send(Command):
                 body,
                 self.outf,
                 strict=strict,
+                overwrite=overwrite,
             )
         except smtp_connection.SMTPAuthenticationRequired as e:
             raise _smtp_authentication_command_error(e) from e

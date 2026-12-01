@@ -41,6 +41,7 @@ def send(
     body,
     to_file,
     strict=None,
+    overwrite=False,
 ):
     possible_transports = []
     tree, branch = controldir.ControlDir.open_containing_tree_or_branch(
@@ -173,22 +174,25 @@ def send(
                     os.mkdir(output, 0o755)
                 for filename, lines in directive.to_files():
                     path = os.path.join(output, filename)
+                    if not overwrite and os.path.exists(path):
+                        raise errors.CommandError(
+                            gettext(
+                                "Output file %s already exists; "
+                                "pass --overwrite to replace it."
+                            )
+                            % path
+                        )
                     with open(path, "wb") as outfile:
                         outfile.writelines(lines)
             else:
                 if output == "-":
                     outfile = to_file
                 else:
-                    # Refuse to silently overwrite an existing file; the
-                    # user probably didn't mean to clobber it.  Use
-                    # '--output -' to write to stdout, or remove the
-                    # file first.
-                    if os.path.exists(output):
+                    if not overwrite and os.path.exists(output):
                         raise errors.CommandError(
                             gettext(
-                                "Output file %s already exists; use "
-                                "'--output -' to write to stdout or "
-                                "remove the file first."
+                                "Output file %s already exists; "
+                                "pass --overwrite to replace it."
                             )
                             % output
                         )
