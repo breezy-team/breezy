@@ -545,6 +545,10 @@ brz 3.3.26
    matching the mental model of relocating a checkout to a moved
    upstream branch.  (#334028, Jelmer Vernooĳ)
 
+ * ``brz reconcile`` run from inside a branch now walks up to find
+   the enclosing control directory, instead of failing with
+   ``Not a branch``. (#182899, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
