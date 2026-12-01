@@ -42,6 +42,16 @@ class TestMissing(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertEqual("", err)
 
+    def test_missing_in_checkout_uses_master(self):
+        """``brz missing`` in a checkout falls back to the bound master."""
+        master = self.make_branch_and_tree("master")
+        self.build_tree_contents([("master/a", b"initial\n")])
+        master.add("a")
+        master.commit("initial")
+        self.run_bzr("checkout master wt")
+        out, err = self.run_bzr("missing", working_dir="wt", retcode=0)
+        self.assertContainsRe(out, "Using saved parent location: .*master")
+
     def test_missing(self):
         missing_one = "You are missing 1 revision:"
         extra_one = "You have 1 extra revision:"
