@@ -2216,7 +2216,7 @@ class cmd_reconcile(Command):
     def run(self, branch=".", canonicalize_chks=False):
         from .reconcile import reconcile
 
-        dir = controldir.ControlDir.open(branch)
+        dir = controldir.ControlDir.open_containing(branch)[0]
         reconcile(dir, canonicalize_chks=canonicalize_chks)
 
 
