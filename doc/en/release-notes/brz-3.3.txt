@@ -10,6 +10,10 @@ brz 3.3.26
 
 :3.3.26: UNRELEASED
 
+ * ``brz plugins -v`` now also prints the plugin search paths used to
+   look for plugins, after the installed-plugin list.
+   (#176284, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
