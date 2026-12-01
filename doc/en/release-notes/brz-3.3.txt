@@ -26,6 +26,10 @@ brz 3.3.26
    the lock holder process on the local machine still appears to be
    running. (#397298, Jelmer Vernooĳ)
 
+ * ``NotBranchError`` from ``BranchFormatMetadir.find_format`` no longer
+   leaks the internal ``.bzr/branch/`` subpath; it reports the
+   user-visible control-dir URL instead. (#91614, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
