@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz serve`` now prints a ``note``-level line (``accepted connection
+   from HOST:PORT``) for each incoming smart-server connection, so you
+   can see who pulled from your transient server.
+   (#138716, Jelmer Vernooĳ)
+
  * launchpad: When an ``lp:`` URL resolves to a plain https URL and
    the user has no Launchpad login, emit a note pointing at
    ``brz launchpad-login`` so a follow-on ``Not a branch`` error is
