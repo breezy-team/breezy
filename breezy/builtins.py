@@ -2447,7 +2447,7 @@ class cmd_init_shared_repository(Command):
     """
 
     _see_also = ["init", "branch", "checkout", "repositories"]
-    takes_args = ["location"]
+    takes_args = ["location?"]
     takes_options = [
         RegistryOption(
             "format",
@@ -2468,7 +2468,7 @@ class cmd_init_shared_repository(Command):
     ]
     aliases = ["init-shared-repo", "init-repo"]
 
-    def run(self, location, format=None, no_trees=False):
+    def run(self, location=None, format=None, no_trees=False):
         if format is None:
             format = controldir.format_registry.make_controldir("default")
 
