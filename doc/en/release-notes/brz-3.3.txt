@@ -62,6 +62,11 @@ brz 3.3.26
    in the current directory, matching ``brz init``.
    (#247150, Jelmer Vernooĳ)
 
+ * When the commit-message editor exits with a non-zero status (killed
+   or crashed), ``brz commit`` now reports "Editor '...' exited with
+   status X; aborting commit." instead of the misleading
+   "Could not start any editor". (#176350, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
