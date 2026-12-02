@@ -415,7 +415,27 @@ class cmd_status(Command):
                 )
             )
 
-        tree, relfile_list = WorkingTree.open_containing_paths(file_list)
+        try:
+            tree, relfile_list = WorkingTree.open_containing_paths(file_list)
+        except errors.NoWorkingTree:
+            # No working tree: only a two-revision comparison is meaningful.
+            if (
+                revision is None
+                or len(revision) != 2
+                or revision[1].spec is None
+            ):
+                raise
+            branch, _subpath = Branch.open_containing(file_list[0] if file_list else ".")
+            relfile_list = file_list or None
+            self._show_branch_status(
+                branch=branch,
+                revision=revision,
+                specific_files=relfile_list,
+                show_ids=show_ids,
+                short=short,
+                versioned=versioned,
+            )
+            return
         # Avoid asking for specific files when that is not needed.
         if relfile_list == [""]:
             relfile_list = None
@@ -438,6 +458,35 @@ class cmd_status(Command):
             classify=not no_classify,
             want_unchanged=all,
         )
+
+    def _show_branch_status(
+        self,
+        branch,
+        revision,
+        specific_files,
+        show_ids,
+        short,
+        versioned,
+    ):
+        """Report status between two revisions on a branch with no working tree."""
+        from . import delta as _mod_delta
+
+        with branch.lock_read():
+            try:
+                old = revision[0].as_tree(branch)
+                new = revision[1].as_tree(branch)
+            except errors.NoSuchRevision as e:
+                raise errors.CommandError(str(e)) from e
+            with old.lock_read(), new.lock_read():
+                the_delta = new.changes_from(
+                    old, specific_files=specific_files, want_unversioned=False
+                )
+                _mod_delta.report_delta(
+                    self.outf,
+                    the_delta,
+                    short_status=short,
+                    show_ids=show_ids,
+                )
 
 
 class cmd_cat_revision(Command):
