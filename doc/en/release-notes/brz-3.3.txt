@@ -107,6 +107,11 @@ brz 3.3.26
    matching the mental model of relocating a checkout to a moved
    upstream branch.  (#334028, Jelmer Vernooĳ)
 
+ * ``brz init`` grows a ``--standalone`` flag, matching ``brz branch``,
+   to create a branch with its own repository even when a shared
+   repository is available in a parent directory.
+   (#333790, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
