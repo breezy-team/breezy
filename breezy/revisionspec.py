@@ -284,12 +284,18 @@ class RevisionSpec_dwim(RevisionSpec):
     help_txt: str
 
     _revno_regex = lazy_regex.lazy_compile(r"^(?:(\d+(\.\d+)*)|-\d+)(:.*)?$")
+    # An optional ``r`` prefix on a decimal revno, so SVN/git-flavoured
+    # revision references like "r1234" from commit messages or bug
+    # reports can be fed to ``-r`` directly.
+    _r_prefixed_revno_regex = lazy_regex.lazy_compile(r"^r(\d+(\.\d+)*)$")
 
     # The revspecs to try
     _possible_revspecs: list[type[registry._ObjectGetter]] = []
 
-    def _try_spectype(self, rstype, branch):
-        rs = rstype(self.spec, _internal=True)
+    def _try_spectype(self, rstype, branch, spec=None):
+        if spec is None:
+            spec = self.spec
+        rs = rstype(spec, _internal=True)
         # Hit in_history to find out if it exists, or we need to try the
         # next type.
         return rs.in_history(branch)
@@ -308,6 +314,14 @@ class RevisionSpec_dwim(RevisionSpec):
         # ``HEAD`` also works.
         if self.spec.lower() == "head":
             return self._try_spectype(RevisionSpec_head, branch)
+
+        # Accept SVN-style "r1234" as "revno:1234".
+        m = self._r_prefixed_revno_regex.match(self.spec)
+        if m is not None:
+            try:
+                return self._try_spectype(RevisionSpec_revno, branch, m.group(1))
+            except tuple(RevisionSpec_revno.dwim_catchable_exceptions):
+                pass
 
         # Next see what has been registered
         for objgetter in self._possible_revspecs:
