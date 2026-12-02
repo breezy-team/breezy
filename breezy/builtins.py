@@ -7842,6 +7842,10 @@ class cmd_clean_tree(Command):
             " backups, and failed selftest dirs.",
         ),
         Option("unknown", help="Delete files unknown to brz (default)."),
+        Option(
+            "all",
+            help="Shortcut for --unknown --ignored --detritus.",
+        ),
         Option("dry-run", help="Show files to delete instead of deleting them."),
         Option("force", help="Do not prompt before deleting."),
     ]
@@ -7851,12 +7855,17 @@ class cmd_clean_tree(Command):
         unknown=False,
         ignored=False,
         detritus=False,
+        all=False,
         dry_run=False,
         force=False,
         directory=".",
     ):
         from .clean_tree import clean_tree
 
+        if all:
+            unknown = True
+            ignored = True
+            detritus = True
         if not (unknown or ignored or detritus):
             unknown = True
         if dry_run:
