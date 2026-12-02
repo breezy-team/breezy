@@ -113,6 +113,7 @@ def load_tests(loader, basic_tests, pattern):
         "test_revision_history",
         "test_revision_info",
         "test_rmbranch",
+        "test_root",
         "test_script",
         "test_selftest",
         "test_send",
