@@ -58,6 +58,17 @@ class TestBzrTools(TestCaseWithTransport):
         self.assertPathDoesNotExist("name~")
         self.assertPathDoesNotExist("name.pyc")
 
+    def test_clean_tree_all(self):
+        self.run_bzr("init")
+        self.run_bzr("ignore *.pyc")
+        self.touch("name")
+        self.touch("name~")
+        self.touch("name.pyc")
+        self.run_bzr("clean-tree --all --force")
+        self.assertPathDoesNotExist("name")
+        self.assertPathDoesNotExist("name~")
+        self.assertPathDoesNotExist("name.pyc")
+
     def test_clean_tree_nested_bzrdir(self):
         # clean-tree should not blindly delete nested bzrdirs (branches)
         # bug https://bugs.launchpad.net/bzr/+bug/572098
