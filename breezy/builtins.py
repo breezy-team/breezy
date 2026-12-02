@@ -6001,6 +6001,13 @@ class cmd_bind(Command):
                             )
                         )
         b_other = Branch.open(location)
+        if b_other.base == b.base:
+            # Binding a branch to itself leaves commit stuck in an
+            # infinite master-lookup loop; refuse up front rather than
+            # letting the user discover this at commit time.
+            raise errors.CommandError(
+                gettext("Cannot bind a branch to itself.")
+            )
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:
