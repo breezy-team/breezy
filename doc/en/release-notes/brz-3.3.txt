@@ -57,6 +57,11 @@ brz 3.3.26
    selection no longer block the commit.
    (#376304, Jelmer Vernooĳ)
 
+ * ``brz init-shared-repo`` / ``init-repo`` no longer requires a
+   ``LOCATION`` argument; without one it creates the shared repository
+   in the current directory, matching ``brz init``.
+   (#247150, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
