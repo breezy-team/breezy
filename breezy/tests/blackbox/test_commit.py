@@ -31,6 +31,18 @@ from ..test_bedding import override_whoami
 
 
 class TestCommit(TestCaseWithTransport):
+    def test_commit_add_adds_unknowns(self):
+        """``brz commit --add`` adds unknowns before committing."""
+        self.make_branch_and_tree(".")
+        self.build_tree(["hello.txt", "other.txt"])
+        out, err = self.run_bzr("commit --add -m initial")
+        self.assertContainsRe(err, "added hello.txt")
+        self.assertContainsRe(err, "added other.txt")
+        self.assertContainsRe(err, "Committed revision 1")
+        # Nothing unknown should remain.
+        out, err = self.run_bzr("status")
+        self.assertNotContainsRe(out, "unknown:")
+
     def test_05_empty_commit(self):
         """Commit of tree with no versioned files should fail."""
         # If forced, it should succeed, but this is not tested here.

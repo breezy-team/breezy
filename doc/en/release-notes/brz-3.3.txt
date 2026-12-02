@@ -35,6 +35,11 @@ brz 3.3.26
    string, so users can tell from the summary which Breezy/Bazaar
    version a repository needs. (#250160, Jelmer Vernooĳ)
 
+ * ``brz commit`` learned ``--add``, which adds any unknown files
+   (optionally restricted to the selected paths) before computing the
+   commit set, so an initial import can be a single step.
+   (#130617, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the

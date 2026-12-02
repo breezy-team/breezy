@@ -4158,6 +4158,11 @@ class cmd_commit(Command):
             help="Open the editor on the message supplied via "
             "--message or --file instead of using it unchanged.",
         ),
+        Option(
+            "add",
+            help="Add any unknown files in the tree (or in the paths "
+            "given) before committing.",
+        ),
     ]
     aliases = ["ci", "checkin"]
 
@@ -4223,6 +4228,7 @@ class cmd_commit(Command):
         lossy=False,
         message_encoding=None,
         edit=False,
+        add=False,
     ):
         import itertools
 
@@ -4252,6 +4258,12 @@ class cmd_commit(Command):
             # as just default commit in that tree, and succeed even though
             # selected-file merge commit is not done yet
             selected_list = []
+
+        if add:
+            # Add any unknown files in the tree (or restricted to the
+            # selected paths) before computing the commit set.
+            add_paths = selected_list if selected_list else None
+            tree.smart_add(add_paths or ["."], recurse=True)
 
         if fixes is None:
             fixes = []
