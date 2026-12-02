@@ -2811,12 +2811,20 @@ class cmd_root(Command):
     directory."""
 
     takes_args = ["filename?"]
+    takes_options = [
+        Option("show-ids", help="Also show the file id of the tree root."),
+    ]
 
     @display_command
-    def run(self, filename=None):
-        """Print the branch root."""
+    def run(self, filename=None, show_ids=False):
         tree = WorkingTree.open_containing(filename)[0]
-        self.outf.write(tree.basedir + "\n")
+        self.outf.write(tree.basedir)
+        if show_ids:
+            with tree.lock_read():
+                root_id = tree.path2id("")
+            if root_id is not None:
+                self.outf.write(" " + root_id.decode("utf-8"))
+        self.outf.write("\n")
 
 
 def _parse_limit(limitstring):
