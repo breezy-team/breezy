@@ -40,6 +40,11 @@ brz 3.3.26
    commit set, so an initial import can be a single step.
    (#130617, Jelmer Vernooĳ)
 
+ * ``brz branch --stacked`` now says it is creating the *target* with
+   a stacking-capable format when the source doesn't support
+   stacking, making clear that the new branch really is stacked.
+   (#395277, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
