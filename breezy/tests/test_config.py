@@ -4477,6 +4477,61 @@ password=bendover
         credentials = conf.get_credentials("https", "foo.net")
         self.assertEqual(True, credentials.get("verify_certificates"))
 
+    def test_host_with_port_warns(self):
+        conf = config.AuthenticationConfig(
+            _file=BytesIO(b"""
+[with port in host]
+scheme=http
+host=bar.org:8080
+user=jim
+password=jimpass
+""")
+        )
+        conf.get_credentials("http", "bar.org", port=8080)
+        self.assertContainsRe(
+            self.get_log(),
+            r"'host' in with port in host contains a port",
+        )
+
+    def test_plain_host_does_not_warn(self):
+        conf = config.AuthenticationConfig(
+            _file=BytesIO(b"""
+[plain]
+scheme=http
+host=bar.org
+user=jim
+password=jimpass
+""")
+        )
+        conf.get_credentials("http", "bar.org")
+        self.assertNotContainsRe(self.get_log(), r"contains a port")
+
+    def test_bare_ipv6_host_does_not_warn(self):
+        conf = config.AuthenticationConfig(
+            _file=BytesIO(b"""
+[ipv6]
+scheme=http
+host=2001:db8::1
+user=jim
+password=jimpass
+""")
+        )
+        conf.get_credentials("http", "2001:db8::1")
+        self.assertNotContainsRe(self.get_log(), r"contains a port")
+
+    def test_bracketed_ipv6_host_does_not_warn(self):
+        conf = config.AuthenticationConfig(
+            _file=BytesIO(b"""
+[ipv6 bracketed]
+scheme=http
+host=[2001:db8::1]
+user=jim
+password=jimpass
+""")
+        )
+        conf.get_credentials("http", "[2001:db8::1]")
+        self.assertNotContainsRe(self.get_log(), r"contains a port")
+
 
 class TestAuthenticationStorage(tests.TestCaseInTempDir):
     def test_set_credentials(self):

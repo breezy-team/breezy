@@ -10,6 +10,11 @@ brz 3.3.26
 
 :3.3.26: UNRELEASED
 
+ * ``authentication.conf`` now warns when a ``host`` entry contains a
+   colon-separated port (for example ``server:8080``) instead of the
+   dedicated ``port`` key, since the port in ``host`` is silently
+   ignored during matching.  (#374139, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
