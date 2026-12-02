@@ -7679,6 +7679,25 @@ class cmd_remove_branch(Command):
         br.controldir.destroy_branch(br.name)
 
 
+def _list_shelves(command, directory=None):
+    """List active shelves in ``directory`` on ``command.outf``."""
+    if directory is None:
+        directory = "."
+    tree = WorkingTree.open_containing(directory)[0]
+    command.enter_context(tree.lock_read())
+    manager = tree.get_shelf_manager()
+    shelves = manager.active_shelves()
+    if len(shelves) == 0:
+        note(gettext("No shelved changes."))
+        return 0
+    for shelf_id in reversed(shelves):
+        message = manager.get_metadata(shelf_id).get(b"message")
+        if message is None:
+            message = "<no message>"
+        command.outf.write(f"{shelf_id:3d}: {message}\n")
+    return 1
+
+
 class cmd_shelve(Command):
     __doc__ = """Temporarily set aside some changes from the current tree.
 
@@ -7770,21 +7789,7 @@ class cmd_shelve(Command):
             return 0
 
     def run_for_list(self, directory=None):
-        if directory is None:
-            directory = "."
-        tree = WorkingTree.open_containing(directory)[0]
-        self.enter_context(tree.lock_read())
-        manager = tree.get_shelf_manager()
-        shelves = manager.active_shelves()
-        if len(shelves) == 0:
-            note(gettext("No shelved changes."))
-            return 0
-        for shelf_id in reversed(shelves):
-            message = manager.get_metadata(shelf_id).get(b"message")
-            if message is None:
-                message = "<no message>"
-            self.outf.write(f"{shelf_id:3d}: {message}\n")
-        return 1
+        return _list_shelves(self, directory)
 
 
 class cmd_unshelve(Command):
@@ -7811,10 +7816,20 @@ class cmd_unshelve(Command):
             keep="Apply changes but don't delete them.",
         ),
         Option("show-base", help="Show base revision text in conflicts."),
+        Option("list", help="List shelved changes."),
     ]
     _see_also = ["shelve"]
 
-    def run(self, shelf_id=None, action="apply", directory=".", show_base=False):
+    def run(
+        self,
+        shelf_id=None,
+        action="apply",
+        directory=".",
+        show_base=False,
+        list=False,
+    ):
+        if list:
+            return _list_shelves(self, directory)
         from .shelf_ui import Unshelver
 
         unshelver = Unshelver.from_args(
