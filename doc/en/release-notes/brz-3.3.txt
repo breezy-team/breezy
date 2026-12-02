@@ -10,6 +10,11 @@ brz 3.3.26
 
 :3.3.26: UNRELEASED
 
+ * ``brz pack`` now mentions how many obsolete pack files it left
+   behind and points at ``--clean-obsolete-packs``, so users who
+   expected ``brz pack`` to shrink the repository know where the
+   remaining disk use went. (#326369, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
