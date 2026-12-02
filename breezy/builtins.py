@@ -7061,6 +7061,10 @@ class cmd_switch(Command):
     takes_options = [
         "directory",
         Option("force", help="Switch even if local commits will be lost."),
+        Option(
+            "relocate",
+            help="Alias for --force; relocate a checkout to a moved branch.",
+        ),
         "revision",
         Option(
             "create-branch",
@@ -7074,11 +7078,14 @@ class cmd_switch(Command):
         self,
         to_location=None,
         force=False,
+        relocate=False,
         create_branch=False,
         revision=None,
         directory=".",
         store=False,
     ):
+        if relocate:
+            force = True
         from . import switch
 
         tree_location = directory
