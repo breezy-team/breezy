@@ -10,6 +10,11 @@ brz 3.3.26
 
 :3.3.26: UNRELEASED
 
+ * ``brz commit --strict`` now considers the specific files and
+   excludes given on the command line, so unknowns outside the
+   selection no longer block the commit.
+   (#376304, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
