@@ -1243,6 +1243,22 @@ def run_bzr(argv, load_plugins=load_plugins, disable_plugins=disable_plugins):
 
     if not opt_no_aliases:
         alias_argv = get_alias(argv[0])
+        if alias_argv is None:
+            # The user may have typed a shortcut (``co`` for ``checkout``);
+            # in that case, look up the alias under the canonical name so
+            # aliases defined for the real command still apply.  If the
+            # command can't be resolved, just fall through to the regular
+            # error path below.
+            try:
+                resolved_cmd = _get_cmd_object(
+                    argv[0], plugins_override=not opt_builtin
+                )
+            except KeyError:
+                resolved_cmd = None
+            if resolved_cmd is not None:
+                canonical = resolved_cmd.name()
+                if canonical != argv[0]:
+                    alias_argv = get_alias(canonical)
         if alias_argv:
             argv[0] = alias_argv.pop(0)
 
