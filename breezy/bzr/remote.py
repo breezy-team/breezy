@@ -1078,9 +1078,11 @@ class RemoteInventoryTree(InventoryRevisionTree):
         subdir=None,
         force_mtime=None,
         recurse_nested=False,
+        exclude=None,
     ):
-        if recurse_nested:
-            # For now, just fall back to non-HPSS mode if nested trees are involved.
+        if recurse_nested or exclude:
+            # Fall back to non-HPSS mode when the server-side protocol can't
+            # express the request (nested trees, or excluded paths).
             return super().archive(
                 format,
                 name,
@@ -1088,6 +1090,7 @@ class RemoteInventoryTree(InventoryRevisionTree):
                 subdir,
                 force_mtime=force_mtime,
                 recurse_nested=recurse_nested,
+                exclude=exclude,
             )
         ret = self._repository._revision_archive(
             self.get_revision_id(), format, name, root, subdir, force_mtime=force_mtime
