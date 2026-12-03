@@ -166,7 +166,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -203,7 +203,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
          0 committers
 
 Repository:
@@ -265,7 +265,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -319,7 +319,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -371,7 +371,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -421,7 +421,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -472,7 +472,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -521,7 +521,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -568,7 +568,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -615,7 +615,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         2 revisions
+         2 mainline revisions
          0 days old
    first revision: {}
   latest revision: {}
@@ -647,7 +647,7 @@ Control directory:
          1 branches
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -711,7 +711,7 @@ Control directory:
          1 branches
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -780,7 +780,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -829,7 +829,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -873,7 +873,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -925,7 +925,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         2 revisions
+         2 mainline revisions
          0 days old
    first revision: {}
   latest revision: {}
@@ -960,7 +960,7 @@ Control directory:
          1 branches
 
 Branch history:
-         2 revisions
+         2 mainline revisions
          0 days old
    first revision: {}
   latest revision: {}
@@ -1067,7 +1067,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -1114,7 +1114,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -1163,7 +1163,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          1 revision
@@ -1209,7 +1209,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {}
   latest revision: {}
@@ -1314,7 +1314,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -1522,7 +1522,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 {}
 Repository:
          0 revisions
@@ -1731,7 +1731,7 @@ Control directory:
          4 branches
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
