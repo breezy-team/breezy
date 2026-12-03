@@ -152,3 +152,50 @@ class TestRemerge(TestCaseWithTransport):
         self.run_bzr("remerge hello", retcode=1, working_dir="this")
         wt = WorkingTree.open("this")
         self.assertEqual(2, len(wt.conflicts()))
+
+    def test_remerge_leaves_resolved_files_alone(self):
+        """``brz remerge`` only re-merges still-conflicted files."""
+        self.create_conflicts()
+        self.run_bzr("merge ../other", retcode=1, working_dir="this")
+        wt = WorkingTree.open("this")
+        self.assertEqual(2, len(wt.conflicts()))
+        # Resolve one of them manually.
+        self.make_file("this/hello", "resolved by hand")
+        self.run_bzr("resolve hello", working_dir="this")
+        self.assertEqual(1, len(WorkingTree.open("this").conflicts()))
+        # Bare ``brz remerge`` should only touch the unresolved file.
+        self.run_bzr("remerge", retcode=1, working_dir="this")
+        with open("this/hello") as f:
+            self.assertEqual("resolved by hand", f.read())
+        self.assertEqual(1, len(WorkingTree.open("this").conflicts()))
+
+    def test_remerge_all_resolved_is_noop(self):
+        """``brz remerge`` with no remaining conflicts does nothing."""
+        self.create_conflicts()
+        self.run_bzr("merge ../other", retcode=1, working_dir="this")
+        self.assertEqual(2, len(WorkingTree.open("this").conflicts()))
+        # Resolve both conflicts manually.
+        self.make_file("this/hello", "resolved hello")
+        self.make_file("this/question", "resolved question")
+        self.run_bzr("resolve", working_dir="this")
+        self.assertEqual(0, len(WorkingTree.open("this").conflicts()))
+        # ``brz remerge`` should succeed and leave the files untouched.
+        self.run_bzr("remerge", working_dir="this")
+        with open("this/hello") as f:
+            self.assertEqual("resolved hello", f.read())
+        with open("this/question") as f:
+            self.assertEqual("resolved question", f.read())
+        self.assertEqual(0, len(WorkingTree.open("this").conflicts()))
+
+    def test_remerge_named_file_still_resets_it(self):
+        """Explicitly naming a resolved file on the command line still resets it."""
+        self.create_conflicts()
+        self.run_bzr("merge ../other", retcode=1, working_dir="this")
+        self.assertEqual(2, len(WorkingTree.open("this").conflicts()))
+        self.make_file("this/hello", "resolved by hand")
+        self.run_bzr("resolve hello", working_dir="this")
+        self.assertEqual(1, len(WorkingTree.open("this").conflicts()))
+        # Naming the file explicitly re-creates the conflict.
+        self.run_bzr("remerge hello", retcode=1, working_dir="this")
+        with open("this/hello") as f:
+            self.assertIn("<<<<<<<", f.read())

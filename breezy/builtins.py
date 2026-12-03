@@ -5739,6 +5739,12 @@ class cmd_remerge(Command):
             restore_files = [
                 c.path for c in conflicts if c.typestring in allowed_conflicts
             ]
+            # Restrict remerge to still-conflicted paths so files the
+            # user has already resolved don't get reset.  If there
+            # happen to be none, there's nothing to do.
+            if not restore_files:
+                return 0
+            interesting_files = set(restore_files)
         _mod_merge.transform_tree(tree, tree.basis_tree(), interesting_files)
         tree.set_conflicts(new_conflicts)
         if file_list is not None:
