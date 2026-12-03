@@ -29,6 +29,12 @@ brz 3.3.27
    plugins had to climb the graph themselves.
    (#434079, Jelmer Vernooĳ)
 
+ * New ``repository.autopack`` config option (default true).
+   Setting it to false on slow or dumb transports suppresses the
+   automatic pack rewrite that otherwise happens during
+   ``brz commit``.  Manual ``brz pack`` still works.
+   (#494012, Jelmer Vernooĳ)
+
  * launchpad: When an ``lp:`` URL resolves to a plain https URL and
    the user has no Launchpad login, emit a note pointing at
    ``brz launchpad-login`` so a follow-on ``Not a branch`` error is
