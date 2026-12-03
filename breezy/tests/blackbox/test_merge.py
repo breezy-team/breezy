@@ -449,10 +449,29 @@ class TestMerge(tests.TestCaseWithTransport):
 
     def test_merge_pull(self):
         self.pullable_branch()
-        (out, _err) = self.run_bzr("merge --pull ../b", working_dir="a")
+        (out, err) = self.run_bzr("merge --pull ../b", working_dir="a")
         self.assertContainsRe(out, "Now on revision 2\\.")
+        self.assertEqual(" M  file\nAll changes applied successfully.\n", err)
         tree_a = workingtree.WorkingTree.open("a")
         self.assertEqual([self.id2], tree_a.get_parent_ids())
+
+    def test_merge_pull_lists_added_and_removed(self):
+        tree_a = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/keep", b"x\n"), ("a/gone", b"y\n")])
+        tree_a.add(["keep", "gone"])
+        tree_a.commit("commit 1")
+
+        tree_b = tree_a.controldir.sprout("b").open_workingtree()
+        os.remove("b/gone")
+        tree_b.remove(["gone"])
+        self.build_tree_contents([("b/new", b"z\n")])
+        tree_b.add(["new"])
+        tree_b.commit("commit 2")
+
+        (_out, err) = self.run_bzr("merge --pull ../b", working_dir="a")
+        self.assertContainsRe(err, r"(?m)^\+N  new$")
+        self.assertContainsRe(err, r"(?m)^-D  gone$")
+        self.assertContainsRe(err, r"All changes applied successfully\.")
 
     def test_merge_pull_preview(self):
         self.pullable_branch()
