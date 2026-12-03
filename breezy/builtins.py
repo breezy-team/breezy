@@ -1788,8 +1788,8 @@ class cmd_branch(Command):
             if revno is not None:
                 note(
                     ngettext(
-                        "Branched %d revision.",
-                        "Branched %d revisions.",
+                        "Branched %d mainline revision.",
+                        "Branched %d mainline revisions.",
                         branch.revno(),
                     )
                     % revno
