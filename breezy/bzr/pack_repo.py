@@ -1084,18 +1084,19 @@ class RepositoryPackCollection:
         num_new_packs = len(pack_operations)
         num_old_packs = sum([len(po[1]) for po in pack_operations])
         num_revs_affected = sum([po[0] for po in pack_operations])
-        # Autopacking can take noticeable time on large repositories; let
-        # the user know what's happening instead of leaving them staring
-        # at an apparently-stuck ``brz commit`` or ``brz push``.
-        note(
-            "Auto-packing repository %s: combining %d pack files into %d"
-            " (affecting %d of %d revisions).",
-            str(self),
-            num_old_packs,
-            num_new_packs,
-            num_revs_affected,
-            total_revisions,
-        )
+        if num_old_packs:
+            # Autopacking can take noticeable time on large repositories;
+            # let the user know what's happening instead of leaving them
+            # staring at an apparently-stuck ``brz commit`` or ``brz push``.
+            note(
+                "Auto-packing repository %s: combining %d pack files into %d"
+                " (affecting %d of %d revisions).",
+                str(self),
+                num_old_packs,
+                num_new_packs,
+                num_revs_affected,
+                total_revisions,
+            )
         result = self._execute_pack_operations(
             pack_operations,
             packer_class=self.normal_packer_class,
