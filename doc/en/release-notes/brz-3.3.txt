@@ -75,6 +75,10 @@ brz 3.3.26
    instead of silently setting up a loop that later ``brz commit``
    had to catch. (#325835, Jelmer Vernooĳ)
 
+ * ``brz export`` learned ``--exclude=PATH`` (``-x``), which omits the
+   given tree-relative paths (files or directories) from the exported
+   tree for dir, tar family and zip formats. (#174153, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
