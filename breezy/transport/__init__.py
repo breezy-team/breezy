@@ -1718,6 +1718,17 @@ def open_file(url):
     return open_file_via_transport(filename, transport)
 
 
+def get_bytes(location, possible_transports=None):
+    """Return the contents of a file given by URL or local path.
+
+    :param location: A URL or local path.
+    :param possible_transports: Optional reusable transports list.
+    :return: The contents of the file as bytes.
+    """
+    base, filename = urlutils.split(location)
+    return get_transport(base, possible_transports).get_bytes(filename)
+
+
 def open_file_via_transport(filename, transport):
     """Open a file using the transport, follow redirects as necessary."""
 

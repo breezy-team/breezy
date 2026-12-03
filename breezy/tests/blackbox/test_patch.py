@@ -34,6 +34,23 @@ class TestPatch(TestCaseWithTransport):
         self.run_bzr("patch -p1 --silent mypatch")
         self.assertFileEqual("goodbye", "myfile")
 
+    def test_patch_from_url(self):
+        self.run_bzr("init")
+        with open("myfile", "w") as f:
+            f.write("hello")
+        self.run_bzr("add")
+        self.run_bzr("commit -m hello")
+        with open("myfile", "w") as f:
+            f.write("goodbye")
+        patch_text = self.run_bzr("diff -p1", retcode=1)[0]
+        self.run_bzr("revert")
+        self.assertFileEqual("hello", "myfile")
+        t = self.get_transport()
+        t.put_bytes("mypatch", patch_text.encode("utf-8"))
+        patch_url = t.abspath("mypatch")
+        self.run_bzr(["patch", "-p1", "--silent", patch_url])
+        self.assertFileEqual("goodbye", "myfile")
+
     def test_patch_invalid_strip(self):
         self.run_bzr_error(
             args="patch --strip=a",

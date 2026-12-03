@@ -8425,17 +8425,19 @@ class cmd_patch(Command):
 
     def run(self, filename=None, strip=None, silent=False):
         from .patch import patch_tree
+        from .transport import get_bytes
 
         wt = WorkingTree.open_containing(".")[0]
         if strip is None:
             strip = 1
-        my_file = None
         if filename is None:
-            my_file = getattr(sys.stdin, "buffer", sys.stdin)
+            patch_bytes = getattr(sys.stdin, "buffer", sys.stdin).read()
+        elif "://" in filename:
+            patch_bytes = get_bytes(filename)
         else:
-            my_file = open(filename, "rb")
-        patches = [my_file.read()]
-        return patch_tree(wt, patches, strip, quiet=is_quiet(), out=self.outf)
+            with open(filename, "rb") as my_file:
+                patch_bytes = my_file.read()
+        return patch_tree(wt, [patch_bytes], strip, quiet=is_quiet(), out=self.outf)
 
 
 class cmd_resolve_location(Command):

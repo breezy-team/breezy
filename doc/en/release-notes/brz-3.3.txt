@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz patch`` accepts a URL as the patch source, fetched via
+   breezy's transport layer, so HTTP(S) and other remote patches
+   work instead of failing with "No such file".
+   (#416701, Jelmer Vernooĳ)
+
  * Document in ``brz help tag`` that tag deletion does not propagate
    across push/pull, so users aren't surprised by re-appearing tags
    on shared branches.
