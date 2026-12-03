@@ -152,3 +152,19 @@ class TestRemerge(TestCaseWithTransport):
         self.run_bzr("remerge hello", retcode=1, working_dir="this")
         wt = WorkingTree.open("this")
         self.assertEqual(2, len(wt.conflicts()))
+
+    def test_remerge_leaves_resolved_files_alone(self):
+        """``brz remerge`` only re-merges still-conflicted files."""
+        self.create_conflicts()
+        self.run_bzr("merge ../other", retcode=1, working_dir="this")
+        wt = WorkingTree.open("this")
+        self.assertEqual(2, len(wt.conflicts()))
+        # Resolve one of them manually.
+        self.make_file("this/hello", "resolved by hand")
+        self.run_bzr("resolve hello", working_dir="this")
+        self.assertEqual(1, len(WorkingTree.open("this").conflicts()))
+        # Bare ``brz remerge`` should only touch the unresolved file.
+        self.run_bzr("remerge", retcode=1, working_dir="this")
+        with open("this/hello") as f:
+            self.assertEqual("resolved by hand", f.read())
+        self.assertEqual(1, len(WorkingTree.open("this").conflicts()))

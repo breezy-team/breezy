@@ -75,6 +75,10 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz remerge`` without arguments now only re-merges the files
+   that are still conflicted, leaving manually resolved files
+   alone. (#409555, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
