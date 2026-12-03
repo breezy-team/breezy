@@ -2830,6 +2830,22 @@ lost if the machine crashes.  See also dirstate.fdatasync.
 """,
     )
 )
+option_registry.register(
+    Option(
+        "repository.autopack",
+        default=True,
+        from_unicode=bool_from_store,
+        help="""\
+Automatically pack repositories after many writes?
+
+If true (default), bzr pack-format repositories autopack once the pack
+count grows beyond a size-dependent threshold.  Setting this to false
+on slow or dumb transports (sftp over a thin uplink, for example)
+avoids lengthy repacks during ``brz commit``.  Autopacking can still
+be triggered manually with ``brz pack``.
+""",
+    )
+)
 option_registry.register_lazy("smtp_server", "breezy.smtp_connection", "smtp_server")
 option_registry.register_lazy(
     "smtp_password", "breezy.smtp_connection", "smtp_password"

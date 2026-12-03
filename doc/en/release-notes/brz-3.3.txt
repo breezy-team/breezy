@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * New ``repository.autopack`` config option (default true).
+   Setting it to false on slow or dumb transports suppresses the
+   automatic pack rewrite that otherwise happens during
+   ``brz commit``.  Manual ``brz pack`` still works.
+   (#494012, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

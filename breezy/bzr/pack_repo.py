@@ -1044,8 +1044,14 @@ class RepositoryPackCollection:
         in synchronisation with certain steps. Otherwise the names collection
         is not flushed.
 
+        Respects the ``repository.autopack`` config option: setting it
+        to ``false`` suppresses autopacking so ``brz commit`` over slow
+        or dumb transports no longer stalls on a rewrite.
+
         :return: Something evaluating true if packing took place.
         """
+        if self.config_stack.get("repository.autopack") is False:
+            return None
         while True:
             try:
                 return self._do_autopack()
