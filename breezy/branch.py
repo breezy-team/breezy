@@ -994,6 +994,18 @@ class Branch(ControlComponent):
         except ValueError as exc:
             raise errors.NoSuchRevision(self, revision_id) from exc
 
+    def has_revision(self, revision_id: RevisionID) -> bool:
+        """Return True if ``revision_id`` is in this branch's ancestry.
+
+        This includes merged-in revisions, not just mainline ones.
+        ``NULL_REVISION`` is always considered present.
+        """
+        if _mod_revision.is_null(revision_id):
+            return True
+        with self.lock_read():
+            graph = self.repository.get_graph()
+            return graph.is_ancestor(revision_id, self.last_revision())
+
     def get_rev_id(
         self, revno: int, history: list[RevisionID] | None = None
     ) -> RevisionID:

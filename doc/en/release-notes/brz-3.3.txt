@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``Branch.has_revision(revid)`` returns whether a revision id is
+   in the branch's ancestry (including merged revisions).  Previously
+   plugins had to climb the graph themselves.
+   (#434079, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
