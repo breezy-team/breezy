@@ -79,6 +79,11 @@ brz 3.3.26
    given tree-relative paths (files or directories) from the exported
    tree for dir, tar family and zip formats. (#174153, Jelmer Vernooĳ)
 
+ * Pack repository autopacks are now announced with a ``note`` so the
+   user can see which operation is taking extra time, instead of
+   staring at an apparently-stuck ``brz commit`` / ``brz push``.
+   (#215323, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
