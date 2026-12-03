@@ -2400,6 +2400,10 @@ class cmd_init(Command):
             "  Append revisions to it only.",
         ),
         Option("no-tree", "Create a branch without a working tree."),
+        Option(
+            "standalone",
+            help="Do not use a shared repository, even if available.",
+        ),
     ]
 
     def run(
@@ -2409,6 +2413,7 @@ class cmd_init(Command):
         append_revisions_only=False,
         create_prefix=False,
         no_tree=False,
+        standalone=False,
     ):
         if format is None:
             format = controldir.format_registry.make_controldir("default")
@@ -2451,11 +2456,19 @@ class cmd_init(Command):
                 format=format,
                 possible_transports=[to_transport],
                 force_new_tree=force_new_tree,
+                force_new_repo=standalone,
             )
             a_controldir = branch.controldir
         else:
             from .transport.local import LocalTransport
 
+            if standalone:
+                raise errors.CommandError(
+                    gettext(
+                        "Cannot create a standalone branch at an existing"
+                        " control directory."
+                    )
+                )
             if a_controldir.has_branch():
                 if (
                     isinstance(to_transport, LocalTransport)
