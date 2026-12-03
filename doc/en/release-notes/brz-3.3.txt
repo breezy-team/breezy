@@ -112,6 +112,12 @@ brz 3.3.26
    repository is available in a parent directory.
    (#333790, Jelmer Vernooĳ)
 
+ * Drop the stale, format-specific list of ``brz check`` output fields
+   from ``brz help check``.  The repository check's exact output
+   depends on the repository format, so the generic help no longer
+   tries to enumerate it.
+   (#172249, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
