@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * New ``ignore_merge`` built-in plugin union-merges ``.bzrignore``
+   and ``.gitignore`` instead of producing a line conflict when
+   both sides add patterns.  The list of merged file names can be
+   overridden with the ``ignore_merge_files`` config option.
+   (#403137, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
