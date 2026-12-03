@@ -5772,6 +5772,64 @@ class cmd_help(Command):
         breezy.help.help(topic)
 
 
+class cmd_apropos(Command):
+    __doc__ = """Search commands and help topics for a keyword.
+
+    Matches against command names, command aliases, help topic names,
+    and the first line of each item's help text.  The search is
+    case-insensitive and treats KEYWORD as a plain substring; use
+    ``RE:`` to supply a regular expression.
+    """
+
+    _see_also = ["help", "topics"]
+    takes_args = ["keyword"]
+
+    @display_command
+    def run(self, keyword):
+        import re
+
+        from . import commands as _mod_commands
+        from . import help_topics
+
+        if keyword.startswith("RE:"):
+            pattern = re.compile(keyword[3:], re.IGNORECASE)
+        else:
+            pattern = re.compile(re.escape(keyword), re.IGNORECASE)
+
+        matches = []
+        seen = set()
+
+        for name in _mod_commands.all_command_names():
+            cmd = _mod_commands.get_cmd_object(name, plugins_override=True)
+            help_text = cmd.help() or ""
+            firstline = help_text.split("\n", 1)[0]
+            names = [name, *list(cmd.aliases or [])]
+            if any(pattern.search(n) for n in names) or pattern.search(firstline):
+                key = ("command", name)
+                if key in seen:
+                    continue
+                seen.add(key)
+                matches.append((name, firstline))
+
+        for name in help_topics.topic_registry.keys():
+            summary = help_topics.topic_registry.get_summary(name) or ""
+            if pattern.search(name) or pattern.search(summary):
+                key = ("topic", name)
+                if key in seen:
+                    continue
+                seen.add(key)
+                matches.append((name, summary))
+
+        if not matches:
+            return 1
+
+        name_width = max(len(name) for name, _ in matches)
+        for name, summary in sorted(matches):
+            self.outf.write("{name:<{w}}  {summary}\n".format(
+                name=name, w=name_width, summary=summary.strip()
+            ))
+
+
 class cmd_shell_complete(Command):
     __doc__ = """Show appropriate completions for context.
 

@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * New ``brz apropos KEYWORD`` command searches command and help-topic
+   names and their summaries for a keyword (or ``RE:regexp``) and
+   lists matches with their first help line.
+   (#408983, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
