@@ -981,10 +981,10 @@ altered in u2
 
     def test_commit_recursive_checkout(self):
         """Ensure that a commit to a recursive checkout fails cleanly."""
-        self.run_bzr(["init", "test_branch"])
-        self.run_bzr(["checkout", "test_branch", "test_checkout"])
-        # bind to self
-        self.run_bzr(["bind", "."], working_dir="test_checkout")
+        tree = self.make_branch_and_tree("test_checkout")
+        # Construct a self-bound branch directly: ``brz bind .`` now refuses
+        # this, but the state can still arise from a hand-edited bound file.
+        tree.branch.set_bound_location(tree.branch.base)
         with open("test_checkout/foo.txt", "w") as f:
             f.write("hello")
         self.run_bzr(["add"], working_dir="test_checkout")
