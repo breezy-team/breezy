@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz ls --sort=date`` lists files with the most recently
+   modified first; the default remains name-sorted.
+   (#567349, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
