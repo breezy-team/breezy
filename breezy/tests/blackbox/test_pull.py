@@ -103,6 +103,26 @@ class TestPull(tests.TestCaseWithTransport):
         self.assertStartsWith(c_url, "file://")
         self.run_bzr(["pull", "-d", c_url, "a"])
 
+    def test_pull_dash_d_parent_alias(self):
+        """``:parent`` honours -d rather than cwd."""
+        # Two branches with different parents: ``a_parent`` is parent of ``a``,
+        # ``b_parent`` is parent of ``b``.
+        a_parent = self.example_branch("a_parent")
+        b_parent = self.example_branch("b_parent")
+        a_parent.controldir.sprout("a").open_workingtree()
+        b_parent.controldir.sprout("b").open_workingtree()
+        # Add an extra commit to ``b_parent`` so "pull :parent" into ``b`` is
+        # a no-op, but if cwd is used instead of -d, it would pull from
+        # ``a_parent``.
+        self.build_tree_contents([("b_parent/new", b"x")])
+        b_parent.add("new")
+        b_parent.commit(message="extra on b_parent")
+        # Run ``pull :parent`` with --directory=b from inside ``a``.  The
+        # fix ensures ``:parent`` resolves to ``b_parent``, not ``a_parent``.
+        self.run_bzr("pull -d ../b :parent", working_dir="a")
+        b_after = branch.Branch.open("b")
+        self.assertEqual(3, b_after.revno())
+
     def test_pull_revision(self):
         """Pull some changes from one branch to another."""
         a_tree = self.example_branch("a")

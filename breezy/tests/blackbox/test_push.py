@@ -255,6 +255,28 @@ class TestPush(tests.TestCaseWithTransport):
         )
         self.assertPathExists("to-two")
 
+    def test_push_dash_d_push_alias(self):
+        """``:push`` honours -d rather than cwd."""
+        a = self.make_branch_and_tree("a")
+        a.commit(message="init")
+        b = self.make_branch_and_tree("b")
+        b.commit(message="init")
+        self.make_branch("a-target")
+        self.make_branch("b-target")
+        a.branch.set_push_location(urlutils.local_path_to_url("a-target"))
+        b.branch.set_push_location(urlutils.local_path_to_url("b-target"))
+        # cwd is ``a`` but -d points to ``b``: the push alias must resolve
+        # against ``b``'s branch, ending up at ``b-target``.
+        self.run_bzr("push -d ../b :push", working_dir="a")
+        self.assertEqual(
+            b.branch.last_revision(),
+            branch.Branch.open("b-target").last_revision(),
+        )
+        # And ``a-target`` must remain empty (null revision).
+        from breezy.revision import NULL_REVISION
+
+        self.assertEqual(NULL_REVISION, branch.Branch.open("a-target").last_revision())
+
     def test_push_repository_no_branch_doesnt_fetch_all_revs(self):
         # See https://bugs.launchpad.net/bzr/+bug/465517
         target_repo = self.make_repository("target")

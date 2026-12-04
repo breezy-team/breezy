@@ -146,6 +146,20 @@ class TestAliasDirectory(TestCaseWithTransport):
         )
         self.assertEqual("UHH?", directories.dereference(":booga"))
 
+    def test_lookup_with_base(self):
+        """``base`` kwarg selects the branch whose aliases to use."""
+        other = self.make_branch("other")
+        other.set_parent("http://other-parent/")
+        self.branch.set_parent("http://this-parent/")
+        self.assertEqual(
+            "http://other-parent/",
+            directories.dereference(":parent", base="other"),
+        )
+        self.assertEqual(
+            "http://this-parent/",
+            directories.dereference(":parent", base="."),
+        )
+
 
 class TestColocatedDirectory(TestCaseWithTransport):
     def test_lookup_non_default(self):

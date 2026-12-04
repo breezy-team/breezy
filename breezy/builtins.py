@@ -1296,6 +1296,11 @@ class cmd_pull(Command):
 
         possible_transports = []
         if location is not None:
+            # Resolve branch-relative aliases (e.g. ``:parent``) against the
+            # branch at --directory, not the cwd.
+            from .directory_service import directories
+
+            location = directories.dereference(location, purpose="read", base=directory)
             try:
                 mergeable = _mod_mergeable.read_mergeable_from_url(
                     location, possible_transports=possible_transports
@@ -1488,6 +1493,14 @@ class cmd_push(Command):
         (tree, br_from, _unused) = controldir.ControlDir.open_containing_tree_or_branch(
             directory
         )
+        # Resolve branch-relative aliases (e.g. ``:parent``) against the
+        # branch at --directory, not the cwd.
+        if location is not None:
+            from .directory_service import directories
+
+            location = directories.dereference(
+                location, purpose="write", base=directory
+            )
         # Get the tip's revision_id
         revision = _get_one_revision("push", revision)
         if revision is not None:
@@ -1503,7 +1516,7 @@ class cmd_push(Command):
             )
         # Get the stacked_on branch, if any
         if stacked_on is not None:
-            stacked_on = location_to_url(stacked_on, "read")
+            stacked_on = location_to_url(stacked_on, "read", base=directory)
             stacked_on = urlutils.normalize_url(stacked_on)
         elif stacked:
             parent_url = br_from.get_parent()
@@ -6253,9 +6266,7 @@ class cmd_bind(Command):
             # Binding a branch to itself leaves commit stuck in an
             # infinite master-lookup loop; refuse up front rather than
             # letting the user discover this at commit time.
-            raise errors.CommandError(
-                gettext("Cannot bind a branch to itself.")
-            )
+            raise errors.CommandError(gettext("Cannot bind a branch to itself."))
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:
