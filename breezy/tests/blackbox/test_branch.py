@@ -319,7 +319,9 @@ class TestBranch(tests.TestCaseWithTransport):
         # fails without --use-existing-dir
         out, err = self.run_bzr("branch a b", retcode=3)
         self.assertEqual("", out)
-        self.assertEqual('brz: ERROR: Target directory "b" already exists.\n', err)
+        # The error message now suggests --use-existing-dir.
+        self.assertContainsRe(err, r"Target directory \"b\" already exists")
+        self.assertContainsRe(err, r"--use-existing-dir")
         # force operation
         self.run_bzr("branch a b --use-existing-dir")
         # check conflicts
