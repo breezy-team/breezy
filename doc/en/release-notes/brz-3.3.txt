@@ -334,6 +334,10 @@ brz 3.3.26
  * ``brz ignored`` accepts an optional PATH argument to restrict the
    listing to ignored files below that path.
    (#674192, Jelmer Vernooĳ)
+ * forge: Add ``UnsupportedForgeHostname``, a subclass of
+   ``UnsupportedForge`` raised when a forge does not know a hostname.
+   The hostname is on ``.hostname``. ``UnsupportedForge.branch`` held a
+   bare hostname in this case before. (Zainab Mehmut)
 
  * ``brz version`` lists the plugin search paths under a new
    "Plugin paths:" section. (#1024298, Jelmer Vernooĳ)
