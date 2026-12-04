@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * Define "rich-root" in ``brz help glossary`` so users who see it
+   in error messages can find out what it means.
+   (#405456, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
