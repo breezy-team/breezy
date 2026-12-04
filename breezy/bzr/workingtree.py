@@ -422,9 +422,10 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
                 # Get file name into canonical form.
                 abspath = self.abspath(filename)
                 filename = self.relpath(abspath)
-                if len(filename) > 0:
-                    all_files.add(filename)
-                    recurse_directory_to_add_files(filename)
+                if len(filename) == 0:
+                    raise errors.BzrError("can not remove root of branch")
+                all_files.add(filename)
+                recurse_directory_to_add_files(filename)
 
             files = list(all_files)
 
