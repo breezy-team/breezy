@@ -1050,6 +1050,9 @@ class BoundBranchConnectionFailure(BzrError):
     _fmt = (
         "Unable to connect to target of bound branch %(branch)s"
         " => %(target)s: %(error)s"
+        "\nUse ``brz commit --local`` to commit locally without "
+        "contacting the master, or ``brz unbind`` to stop mirroring "
+        "commits to the master."
     )
 
     def __init__(self, branch: "Branch", target: str, error: str) -> None:
