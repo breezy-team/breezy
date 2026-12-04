@@ -168,6 +168,12 @@ class TestLockDir(TestCaseWithTransport):
         lf2 = LockDir(t, "test_lock")
         self.setup_log_reporter(lf2)
         lf1.attempt_lock()
+        # Pretend the lock was taken by a different process so the
+        # same-process fast-path doesn't fire.
+        info_path = lf1._held_dir + "/info"
+        info = lockdir.LockHeldInfo.from_info_file_bytes(t.get_bytes(info_path))
+        info.info_dict["pid"] = 1
+        t.put_bytes_non_atomic(info_path, info.to_bytes())
         try:
             before = time.time()
             self.assertRaises(LockContention, lf2.wait_lock, timeout=0.4, poll=0.1)
@@ -189,6 +195,30 @@ class TestLockDir(TestCaseWithTransport):
             r"you press Ctrl-C.\n"
             r'See "brz help break-lock" for more.',
         )
+
+    def test_wait_lock_detects_self_hold(self):
+        """Fail fast when the lock is held by this very process.
+
+        If the user holds a lock through one LockDir and tries to take it
+        again through another, ``wait_lock`` used to spin until the timeout;
+        now it raises ``LockContention`` as soon as it sees the lock info.
+        """
+        t = self.get_transport()
+        lf1 = LockDir(t, "test_lock")
+        lf1.create()
+        lf2 = LockDir(t, "test_lock")
+        lf1.attempt_lock()
+        try:
+            before = time.time()
+            e = self.assertRaises(LockContention, lf2.wait_lock, timeout=5.0, poll=0.1)
+            after = time.time()
+            self.assertTrue(
+                after - before < 2.0,
+                "took %f seconds to detect self-held lock" % (after - before),
+            )
+            self.assertContainsRe(str(e), "already held by this process")
+        finally:
+            lf1.unlock()
 
     def test_31_lock_wait_easy(self):
         """Succeed when waiting on a lock with no contention."""
