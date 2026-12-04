@@ -92,7 +92,9 @@ class BzrBranch4(FullHistoryBzrBranch):
         return format
 
     def unbind(self):
-        raise errors.UpgradeRequired(self.user_url)
+        # Weave format 4 does not support binding, so there is nothing to
+        # unbind.  Suggesting an upgrade here is misleading.
+        raise BindingUnsupported(self)
 
     def bind(self, other):
         raise BindingUnsupported(self)

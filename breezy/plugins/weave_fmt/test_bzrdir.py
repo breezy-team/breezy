@@ -575,14 +575,12 @@ class TestBoundBranch(TestCaseWithTransport):
         )
 
     def test_unbind_format_6_bzrdir(self):
-        # bind on a format 6 bzrdir should error
+        # unbind on a format 6 bzrdir should error
         out, err = self.run_bzr("unbind", retcode=3)
         self.assertEqual("", out)
         cwd = urlutils.local_path_to_url(getcwd())
         self.assertEqual(
-            "brz: ERROR: To use this feature you must "
-            "upgrade your branch at {}/.\n".format(cwd),
-            err,
+            "brz: ERROR: Branch at {}/ does not support binding.\n".format(cwd), err
         )
 
 
