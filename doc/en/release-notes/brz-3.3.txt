@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz help unbind`` now describes what a bound branch is and
+   gives a typical use case, rather than only "convert checkout
+   into a regular branch", which assumed knowledge of the
+   internals.  (#681015, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
