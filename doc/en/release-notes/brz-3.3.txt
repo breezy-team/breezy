@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz unci`` is a new alias for ``brz uncommit``, matching the
+   ``ci`` alias for ``commit``.
+   (#796602, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
