@@ -365,7 +365,6 @@ class cmd_status(Command):
 
     To see which files have changed in a specific revision, or between
     two revisions, pass a revision range to the revision argument.
-    This will produce the same results as calling 'brz diff --summarize'.
     """
 
     # TODO: --no-recurse/-N, --recurse options

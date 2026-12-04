@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz help status`` no longer refers to ``brz diff --summarize``;
+   that option does not exist.
+   (#732027, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
