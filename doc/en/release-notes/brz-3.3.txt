@@ -557,6 +557,13 @@ brz 3.3.27
  * ``-r`` now accepts SVN/git-style ``rN`` revision references, so
    ``brz log -r r1234`` works like ``-r 1234``. (#302865, Jelmer Vernooĳ)
 
+ * ``brz branch`` grows a ``--create-prefix`` flag, matching
+   ``brz push --create-prefix``.  Creates any missing parent
+   directories of the destination so ``brz branch src a/b/c/dest``
+   works without a prior ``mkdir -p``.
+   (#655341, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
