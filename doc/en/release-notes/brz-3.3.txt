@@ -212,6 +212,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * Interactive ``brz shelve`` always offers ``(e)dit manually`` now;
+   if no ``change_editor`` is configured, picking it prints a hint
+   describing how to set one, instead of hiding the option.
+   (#708716, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
