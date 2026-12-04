@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz unbind`` on a branch whose format does not support binding
+   now says so instead of telling the user to upgrade.  The real
+   command for e.g. a lightweight checkout is ``brz reconfigure``.
+   (#716006, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

@@ -43,6 +43,30 @@ class TestErrors(tests.TestCase):
         )
 
 
+class TestDefaultBindUnbind(tests.TestCase):
+    """The default ``bind``/``unbind`` should fail with consistent errors.
+
+    Formats that do not support binding used to have ``bind()`` raise
+    ``BindingUnsupported`` but ``unbind()`` raise ``UpgradeRequired``.  The
+    latter sends users looking for ``brz upgrade``, when the real tool is
+    ``brz reconfigure``.  Bug 716006.
+    """
+
+    def test_default_unbind_raises_binding_unsupported(self):
+        class _Stub:
+            user_url = "file:///stub/"
+
+        unbind = _mod_branch.Branch.unbind
+        self.assertRaises(_mod_branch.BindingUnsupported, unbind, _Stub())
+
+    def test_default_bind_raises_binding_unsupported(self):
+        class _Stub:
+            user_url = "file:///stub/"
+
+        bind = _mod_branch.Branch.bind
+        self.assertRaises(_mod_branch.BindingUnsupported, bind, _Stub(), None)
+
+
 class TestDefaultFormat(tests.TestCase):
     def test_default_format(self):
         # update this if you change the default branch format
