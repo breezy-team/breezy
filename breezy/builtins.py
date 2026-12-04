@@ -1767,6 +1767,17 @@ class cmd_push(Command):
         # Get the destination location
         if location is None:
             stored_loc = br_from.get_push_location()
+            # On a bound branch (heavyweight checkout) the master branch is
+            # the obvious push target when nothing else has been remembered.
+            if stored_loc is None:
+                bound_loc = br_from.get_bound_location()
+                if bound_loc:
+                    stored_loc = bound_loc
+                    _bound_is_push = True
+                else:
+                    _bound_is_push = False
+            else:
+                _bound_is_push = False
             if stored_loc is None:
                 parent_loc = br_from.get_parent()
                 if parent_loc:
@@ -1789,7 +1800,10 @@ class cmd_push(Command):
                 display_url = urlutils.unescape_for_display(
                     stored_loc, self.outf.encoding
                 )
-                note(gettext("Using saved push location: %s") % display_url)
+                if _bound_is_push:
+                    note(gettext("Using bound master location: %s") % display_url)
+                else:
+                    note(gettext("Using saved push location: %s") % display_url)
                 location = stored_loc
 
         _show_push_branch(
