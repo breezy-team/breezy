@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * Expand the ``different rich-root support`` error message to say
+   which side is non-rich-root and suggest ``brz upgrade`` as the
+   fix.
+   (#272425, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

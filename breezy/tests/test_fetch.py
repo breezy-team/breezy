@@ -180,6 +180,8 @@ class TestFetch(TestCaseWithTransport):
             r"(?m).*/knit.*\nis not compatible with\n.*/knit3/.*\n"
             r"different rich-root support",
         )
+        # Message now describes what to do about it (bug 272425).
+        self.assertContainsRe(str(e), r"brz upgrade")
 
 
 class TestMergeFetch(TestCaseWithTransport):

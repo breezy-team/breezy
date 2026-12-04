@@ -113,8 +113,14 @@ class RepoFetcher:
             self.from_repository._format.rich_root_data
             and not self.to_repository._format.rich_root_data
         ):
+            # Spell out the direction of the mismatch (bug 272425).
             raise errors.IncompatibleRepositories(
-                self.from_repository, self.to_repository, "different rich-root support"
+                self.from_repository,
+                self.to_repository,
+                "different rich-root support: the destination repository "
+                "does not store rich roots but the source one does. "
+                "Upgrade the destination (brz upgrade), or fetch from a "
+                "non-rich-root source.",
             )
         with ui.ui_factory.nested_progress_bar() as pb:
             pb.update("Get stream source")
