@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * Interactive ``brz shelve`` always offers ``(e)dit manually`` now;
+   if no ``change_editor`` is configured, picking it prints a hint
+   describing how to set one, instead of hiding the option.
+   (#708716, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

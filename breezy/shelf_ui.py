@@ -277,17 +277,16 @@ class Shelver:
         This may be overridden by self.auto.  It may also *set* self.auto.  It
         may also raise UserAbort.
         :param question: The question to ask the user.
+        :param allow_editor: Whether a change_editor is configured and can
+            be launched via '(e)dit manually'.  The option is always
+            offered; if no editor is configured, picking it prints a
+            hint about ``change_editor`` (bug 708716).
         :return: True or False
         """
         if self.auto:
             return True
-        alternatives_chars = "yn"
-        alternatives = "&yes\n&No"
-        if allow_editor:
-            alternatives_chars += "e"
-            alternatives += "\n&edit manually"
-        alternatives_chars += "fq"
-        alternatives += "\n&finish\n&quit"
+        alternatives_chars = "ynefq"
+        alternatives = "&yes\n&No\n&edit manually\n&finish\n&quit"
         choice = self.prompt(question, alternatives, 1)
         if choice is None:
             # EOF.
@@ -296,8 +295,19 @@ class Shelver:
             char = alternatives_chars[choice]
         if char == "y":
             return True
-        elif char == "e" and allow_editor:
-            raise UseEditor
+        elif char == "e":
+            if allow_editor:
+                raise UseEditor
+            # No change_editor configured; explain how to set one up.
+            trace.note(
+                gettext(
+                    "No ``change_editor`` is configured.  Set the "
+                    "``change_editor`` option in your config (see "
+                    "``brz help configuration``) to an editor command, "
+                    "e.g. ``change_editor = meld {old_path} {new_path}``."
+                )
+            )
+            return False
         elif char == "f":
             self.auto = True
             return True
