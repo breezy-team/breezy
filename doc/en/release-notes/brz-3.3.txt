@@ -555,6 +555,11 @@ brz 3.3.27
    ``brz pull --local`` when the master branch is read-only, instead
    of raising a bare ``ReadOnlyError``. (#812786, Jelmer Vernooĳ)
 
+ * ``brz clean-tree`` now chmod's read-only files writable and
+   retries deletion, fixing cases where ``clean-tree --detritus``
+   failed on write-protected files (notably on Windows).
+   (#832206, Jelmer Vernooĳ)
+
  * git: Honor the git signing settings when committing. ``commit.gpgsign``
    maps onto ``create_signatures``, ``user.signingkey`` onto
    ``gpg_signing_key`` and ``gpg.format`` onto the new
