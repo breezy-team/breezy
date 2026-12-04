@@ -334,6 +334,10 @@ brz 3.3.26
  * ``brz ignored`` accepts an optional PATH argument to restrict the
    listing to ignored files below that path.
    (#674192, Jelmer Vernooĳ)
+ * gitlab: Keep a URL on ``MergeProposalExists`` when updating a merge
+   request runs into an existing one. The source branch URL can be
+   ``None`` when the source fork is gone, so the error read "A merge
+   proposal already exists: None." (Zainab Mehmut)
 
  * ``brz version`` lists the plugin search paths under a new
    "Plugin paths:" section. (#1024298, Jelmer Vernooĳ)
