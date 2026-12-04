@@ -5903,10 +5903,19 @@ class cmd_missing(Command):
         if other_branch is None:
             other_branch = parent
             if other_branch is None:
+                # In a checkout, fall back to the bound master branch so
+                # that ``brz missing`` compares against the branch we
+                # checked out from.
+                master = local_branch.get_master_branch()
+                if master is not None:
+                    other_branch = master.base
+            if other_branch is None:
                 raise errors.CommandError(
                     gettext("No peer location known or specified.")
                 )
-            display_url = urlutils.unescape_for_display(parent, self.outf.encoding)
+            display_url = urlutils.unescape_for_display(
+                other_branch, self.outf.encoding
+            )
             message(gettext("Using saved parent location: {0}\n").format(display_url))
 
         remote_branch = Branch.open(other_branch)
