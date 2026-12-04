@@ -1638,9 +1638,23 @@ class InterRepository(InterObject[Repository]):
     def _assert_same_model(source, target):
         """Raise an exception if two repositories do not use the same model."""
         if source.supports_rich_root() != target.supports_rich_root():
-            raise errors.IncompatibleRepositories(
-                source, target, "different rich-root support"
-            )
+            # Spell out which side is which and point at ``brz upgrade`` as
+            # the fix (bug 272425).
+            if target.supports_rich_root():
+                detail = (
+                    "different rich-root support: the local repository "
+                    "does not store rich roots but the remote one does. "
+                    "Upgrade the local repository (brz upgrade) or branch "
+                    "into a rich-root format."
+                )
+            else:
+                detail = (
+                    "different rich-root support: the remote repository "
+                    "does not store rich roots but the local one does. "
+                    "Upgrade the remote repository, or fetch from a "
+                    "non-rich-root source."
+                )
+            raise errors.IncompatibleRepositories(source, target, detail)
         if not hasattr(source, "_serializer") or not hasattr(target, "_serializer"):
             if source != target:
                 raise errors.IncompatibleRepositories(
