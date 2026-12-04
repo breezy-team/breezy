@@ -33,6 +33,11 @@ brz 3.3.27
    ``sftp://`` for plain file transfer alongside ``bzr+ssh`` and
    ``git+ssh``. (#347986, Jelmer Vernooĳ)
 
+ * Interactive ``brz shelve`` always offers ``(e)dit manually`` now;
+   if no ``change_editor`` is configured, picking it prints a hint
+   describing how to set one, instead of hiding the option.
+   (#708716, Jelmer Vernooĳ)
+
  * ``brz info -v`` no longer aborts with ``NoSuchRevision`` when the
    branch tip is not available in the local repository (typical for
    lightweight checkouts of remote branches); it notes the gap and
