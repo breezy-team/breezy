@@ -584,12 +584,17 @@ def show_diff_trees(
 
 
 def _patch_header_date(tree, path):
-    """Returns a timestamp suitable for use in a patch header."""
+    """Returns a timestamp suitable for use in a patch header.
+
+    Dates are rendered using the local timezone so that patch headers
+    match the timezone ``brz log`` reports.
+    """
     try:
         mtime = tree.get_file_mtime(path)
     except FileTimestampUnavailable:
         mtime = 0
-    return timestamp.format_patch_date(mtime)
+    offset = osutils.local_time_offset(mtime) if mtime else 0
+    return timestamp.format_patch_date(mtime, offset)
 
 
 def get_executable_change(old_is_x, new_is_x):
