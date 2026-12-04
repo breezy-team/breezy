@@ -17,6 +17,7 @@
 import errno
 import os
 import shutil
+import stat
 
 from . import controldir, errors, ui
 from .i18n import gettext
@@ -99,16 +100,46 @@ def _filter_out_nested_controldirs(deletables):
     return result
 
 
+def _force_unlink(path):
+    """Delete ``path`` even if it is read-only.
+
+    On some platforms (notably Windows) ``os.unlink`` refuses to remove
+    read-only files; chmod the path writable and retry.
+    """
+    try:
+        os.unlink(path)
+    except OSError as e:
+        if e.errno != errno.EACCES:
+            raise
+        try:
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+        except OSError:
+            raise e
+        os.unlink(path)
+
+
 def delete_items(deletables, dry_run=False):
     """Delete files in the deletables iterable."""
 
     def onerror(function, path, excinfo):
         """Show warning for errors seen by rmtree."""
-        # Handle only permission error while removing files.
-        # Other errors are re-raised.
-        if function is not os.remove or excinfo[1].errno != errno.EACCES:
-            raise
-        ui.ui_factory.show_warning(gettext("unable to remove %s") % path)
+        exc = excinfo[1]
+        # Handle EACCES during file removal: retry read-only files by
+        # chmodding them writable; if the retry also fails, warn rather
+        # than abort the whole operation.
+        if (
+            function is os.remove
+            and isinstance(exc, OSError)
+            and exc.errno == errno.EACCES
+        ):
+            try:
+                _force_unlink(path)
+                return
+            except OSError:
+                ui.ui_factory.show_warning(gettext("unable to remove %s") % path)
+                return
+        # Other errors are re-raised with the original traceback.
+        raise exc
 
     has_deleted = False
     for path, subp in deletables:
@@ -120,7 +151,7 @@ def delete_items(deletables, dry_run=False):
                 shutil.rmtree(path, onerror=onerror)
             else:
                 try:
-                    os.unlink(path)
+                    _force_unlink(path)
                     note("  " + subp)
                 except OSError as e:
                     # We handle only permission error here

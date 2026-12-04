@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz clean-tree`` now chmod's read-only files writable and
+   retries deletion, fixing cases where ``clean-tree --detritus``
+   failed on write-protected files (notably on Windows).
+   (#832206, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
