@@ -15,6 +15,11 @@ brz 3.3.27
    ``.bzr/checkout`` metadata instead of erroring with
    ``Not a branch``. (#913978, Jelmer Vernooĳ)
 
+ * ``brz break-lock`` now prints which location is being checked for
+   locks, so that running the command with no arguments on a local
+   branch does not look like a no-op.
+   (#532318, Jelmer Vernooĳ)
+
  * ``brz help serve`` now notes that ``bzr://`` and HTTP do not
    authenticate clients, so write access needs to be gated by SSH
    or another authenticating transport.  (#836812, Jelmer Vernooĳ)
