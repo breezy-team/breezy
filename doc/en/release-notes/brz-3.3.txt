@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * Progress messages during fetch/push say "Transferring revisions"
+   rather than "Fetching revisions"; "fetch" has always been a
+   bit direction-centric for operations that may actually push.
+   (#669255, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
