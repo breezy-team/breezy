@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz send --help`` now describes what ``-r`` / ``--revision``
+   actually means for ``send`` (which revisions to include in the
+   merge directive), rather than just pointing to ``help revisionspec``.
+   (#150427, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
