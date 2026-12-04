@@ -209,7 +209,7 @@ class SmartTCPServer:
             try:
                 while not self._should_terminate:
                     try:
-                        conn, _client_addr = self._server_socket.accept()
+                        conn, client_addr = self._server_socket.accept()
                     except self._socket_timeout:
                         # just check if we're asked to stop
                         pass
@@ -224,6 +224,11 @@ class SmartTCPServer:
                         if self._should_terminate:
                             conn.close()
                             break
+                        if client_addr:
+                            peer = "%s:%s" % (client_addr[0], client_addr[1])
+                        else:
+                            peer = "<unknown>"
+                        trace.note(gettext("accepted connection from %s") % peer)
                         self.serve_conn(conn, thread_name_suffix)
                     # Cleanout any threads that have finished processing.
                     self._poll_active_connections()
