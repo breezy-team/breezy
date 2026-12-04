@@ -1617,6 +1617,13 @@ class cmd_branch(Command):
             "uncommitted",
             help="Also apply uncommitted changes from the source tree.",
         ),
+        Option(
+            "create-prefix",
+            help=(
+                "Create the path leading up to the branch if it does not "
+                "already exist."
+            ),
+        ),
     ]
 
     def run(
@@ -1635,6 +1642,7 @@ class cmd_branch(Command):
         no_recurse_nested=False,
         colocated_branch=None,
         uncommitted=False,
+        create_prefix=False,
     ):
         from breezy import switch as _mod_switch
 
@@ -1684,9 +1692,18 @@ class cmd_branch(Command):
                 else:
                     raise errors.AlreadyBranchError(to_location)
         except transport.NoSuchFile as exc:
-            raise errors.CommandError(
-                gettext('Parent of "%s" does not exist.') % to_location
-            ) from exc
+            if not create_prefix:
+                raise errors.CommandError(
+                    gettext(
+                        'Parent of "%s" does not exist.'
+                        "\nYou may supply --create-prefix to create all"
+                        " leading parent directories."
+                    )
+                    % to_location
+                ) from exc
+            # ``create_prefix`` already creates the leaf directory itself.
+            to_transport.create_prefix()
+            to_dir = None
         else:
             to_dir = None
         if to_dir is None:

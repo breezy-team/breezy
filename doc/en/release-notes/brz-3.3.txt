@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz branch`` grows a ``--create-prefix`` flag, matching
+   ``brz push --create-prefix``.  Creates any missing parent
+   directories of the destination so ``brz branch src a/b/c/dest``
+   works without a prior ``mkdir -p``.
+   (#655341, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
