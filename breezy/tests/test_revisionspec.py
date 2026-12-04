@@ -438,6 +438,23 @@ class TestRevisionSpec_last(TestRevisionSpec):
         self.assertAsRevisionId(b"r1", "last:2")
 
 
+class TestRevisionSpec_head(TestRevisionSpec):
+    """``head`` is an alias for ``last:1``."""
+
+    def test_head(self):
+        self.assertInHistoryIs(2, b"r2", "head")
+
+    def test_head_case_insensitive(self):
+        self.assertInHistoryIs(2, b"r2", "HEAD")
+
+    def test_head_as_revision_id(self):
+        self.assertAsRevisionId(b"r2", "head")
+
+    def test_head_no_history(self):
+        tree = self.make_branch_and_tree("empty")
+        self.assertRaises(errors.NoCommits, spec_in_history, "head", tree.branch)
+
+
 class TestRevisionSpec_before(TestRevisionSpec):
     def test_int(self):
         self.assertInHistoryIs(1, b"r1", "before:2")

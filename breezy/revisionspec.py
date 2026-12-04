@@ -303,6 +303,12 @@ class RevisionSpec_dwim(RevisionSpec):
             except tuple(RevisionSpec_revno.dwim_catchable_exceptions):
                 pass
 
+        # ``head`` means the tip of the mainline; delegate to
+        # ``RevisionSpec_head``.  Case-insensitive so
+        # ``HEAD`` also works.
+        if self.spec.lower() == "head":
+            return self._try_spectype(RevisionSpec_head, branch)
+
         # Next see what has been registered
         for objgetter in self._possible_revspecs:
             rs_class = objgetter.get_obj()
@@ -524,6 +530,36 @@ class RevisionSpec_last(RevisionSpec):
         # about it.
         _revno, revision_id = self._revno_and_revision_id(context_branch)
         return revision_id
+
+
+class RevisionSpec_head(RevisionSpec):
+    """Alias for ``last:1`` -- the tip of the branch's mainline."""
+
+    help_txt = """Selects the tip of the branch's mainline.
+
+    This is an alias for ``last:1`` and the same as the plain
+    revno ``-1``, provided for familiarity with other VCSes.
+
+    Examples::
+
+      head          -> Return the tip revision of the branch.
+      brz diff -r 15..head  -> Changes between revno 15 and the tip.
+    """
+
+    # Dispatched via ``RevisionSpec_dwim``: the DWIM machinery will try
+    # this class when the raw spec is exactly ``head``.  We do not
+    # register a prefix, because a prefix of ``head`` would also catch
+    # anything starting with ``head`` and a bare prefix with a trailing
+    # colon would mismatch the no-colon syntax users want.
+
+    def _match_on(self, branch, revs):
+        last_revno, last_revision_id = branch.last_revision_info()
+        if not last_revno:
+            raise errors.NoCommits(branch)
+        return RevisionInfo(branch, last_revno, last_revision_id)
+
+    def _as_revision_id(self, context_branch):
+        return self._match_on(context_branch, None).rev_id
 
 
 class RevisionSpec_before(RevisionSpec):
