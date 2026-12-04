@@ -60,6 +60,20 @@ class TestUncommit(TestCaseWithTransport):
         out, _err = self.run_bzr("status")
         self.assertEqual(out, "modified:\n  a\n")
 
+    def test_uncommit_alias_unci(self):
+        """``brz unci`` is an alias for ``uncommit``."""
+        wt = self.create_simple_tree()
+        os.chdir("tree")
+        self.run_bzr("unci --force")
+        self.assertEqual([b"a1"], wt.get_parent_ids())
+
+    def test_uncommit_alias_uncheckin(self):
+        """``brz uncheckin`` is an alias for ``uncommit``."""
+        wt = self.create_simple_tree()
+        os.chdir("tree")
+        self.run_bzr("uncheckin --force")
+        self.assertEqual([b"a1"], wt.get_parent_ids())
+
     def test_uncommit_interactive(self):
         """Uncommit seeks confirmation, and doesn't proceed without it."""
         wt = self.create_simple_tree()
