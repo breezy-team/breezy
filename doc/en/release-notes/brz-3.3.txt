@@ -374,6 +374,11 @@ brz 3.3.27
    ``--fixes lp:N`` arguments.  Works for ``--bugs`` as well.
    (#1191998, Jelmer Vernooĳ)
 
+ * ``brz pull -d DIR :parent`` (and ``:push``, ``:submit``, etc.) now
+   resolves the alias against the branch at ``DIR`` rather than the
+   current working directory.  Same applies to ``brz push -d DIR``.
+   (#811121, Jelmer Vernooĳ)
+
 brz 3.3.26
 ##########
 
