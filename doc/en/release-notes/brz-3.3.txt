@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``get_user_ignores`` no longer dies with ``OSError`` if the config
+   directory is unreadable, unwritable or the user has no home
+   directory; it falls back to the built-in defaults.
+   (#661101, Jelmer Vernooĳ)
+
  * Pull/push with conflicting tags now tells the user about
    ``--overwrite-tags`` rather than just dumping the list.
    (#856597, Jelmer Vernooĳ)

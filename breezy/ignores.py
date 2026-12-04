@@ -16,6 +16,7 @@
 
 """Lists of ignore files, etc."""
 
+import contextlib
 import errno
 import os
 from io import BytesIO
@@ -89,8 +90,12 @@ def parse_ignore_file(f):
 
 def get_user_ignores():
     """Get the list of user ignored files, possibly creating it."""
-    path = bedding.user_ignore_config_path()
     patterns = set(USER_DEFAULTS)
+    try:
+        path = bedding.user_ignore_config_path()
+    except OSError:
+        # e.g. user has no accessible home directory.
+        return patterns
     try:
         f = open(path, "rb")
     except OSError as e:
@@ -98,14 +103,12 @@ def get_user_ignores():
         err = getattr(e, "errno", None)
         if err not in (errno.ENOENT,):
             raise
-        # Create the ignore file, and just return the default
-        # We want to ignore if we can't write to the file
-        # since get_* should be a safe operation
-        try:
+        # Create the ignore file, and just return the default.
+        # We want to ignore if we can't write to the file since get_*
+        # should be a safe operation.  Any OSError here (e.g. no home
+        # directory, or an unwritable one) is non-fatal.
+        with contextlib.suppress(OSError):
             _set_user_ignores(USER_DEFAULTS)
-        except OSError as e:
-            if e.errno not in (errno.EPERM, errno.ENOENT):
-                raise
         return patterns
 
     try:
