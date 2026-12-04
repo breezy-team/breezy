@@ -70,6 +70,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * When Breezy falls back to reading configuration from the legacy
+   ``~/.bazaar`` directory, emit a one-shot warning suggesting the
+   user migrate to ``~/.config/breezy``.
+   (#1698246, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########

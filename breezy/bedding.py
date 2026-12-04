@@ -17,12 +17,10 @@
 
 """Functions for deriving user configuration from system environment."""
 
-from . import _cmd_rs
+from . import _cmd_rs, trace
 
 ensure_config_dir_exists = _cmd_rs.ensure_config_dir_exists
 bazaar_config_dir = _cmd_rs.bazaar_config_dir
-config_dir = _cmd_rs.config_dir
-_config_dir = _cmd_rs._config_dir
 config_path = _cmd_rs.config_path
 locations_config_path = _cmd_rs.locations_config_path
 authentication_config_path = _cmd_rs.authentication_config_path
@@ -32,3 +30,41 @@ cache_dir = _cmd_rs.cache_dir
 _get_default_mail_domain = _cmd_rs.get_default_mail_domain
 default_email = _cmd_rs.default_email
 _auto_user_id = _cmd_rs.auto_user_id
+
+
+_bazaar_fallback_warned = False
+
+
+def _config_dir():
+    """Return per-user configuration directory as (path, kind).
+
+    If the breezy config directory doesn't exist but the bazaar one does,
+    warn once per process so the user is aware they are still using the
+    legacy location.
+    """
+    path, kind = _cmd_rs._config_dir()
+    if kind == "bazaar":
+        _warn_bazaar_fallback(path)
+    return (path, kind)
+
+
+def config_dir():
+    """Return per-user configuration directory as unicode string."""
+    return _config_dir()[0]
+
+
+def _warn_bazaar_fallback(bazaar_dir):
+    """Warn the user, once per process, about the Bazaar config fallback.
+
+    Suggests they move their configuration to the new breezy location.
+    Bug #1698246.
+    """
+    global _bazaar_fallback_warned
+    if _bazaar_fallback_warned:
+        return
+    _bazaar_fallback_warned = True
+    trace.warning(
+        "Using legacy Bazaar configuration in %s. "
+        "Consider moving your configuration to ~/.config/breezy.",
+        bazaar_dir,
+    )
