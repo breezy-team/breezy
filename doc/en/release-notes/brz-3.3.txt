@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz unci`` is a new alias for ``brz uncommit``, matching the
+   ``ci`` alias for ``commit``.
+   (#796602, Jelmer Vernooĳ)
+
  * Expand the ``different rich-root support`` error message to say
    which side is non-rich-root and suggest ``brz upgrade`` as the
    fix.

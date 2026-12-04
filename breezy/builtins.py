@@ -6473,6 +6473,7 @@ class cmd_uncommit(Command):
         ),
     ]
     takes_args = ["location?"]
+    aliases = ["unci", "uncheckin"]
     encoding_type = "replace"
 
     def run(
