@@ -349,6 +349,10 @@ brz 3.3.26
    real URL rather than an opaque alias.
    (#494802, Jelmer Vernooĳ)
 
+ * gitlab: Report an error answer to the current user lookup, such as
+   a 403, as that HTTP error rather than as "No supported forge".
+   (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 
