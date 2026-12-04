@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz break-lock`` now prints which location is being checked for
+   locks, so that running the command with no arguments on a local
+   branch does not look like a no-op.
+   (#532318, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
