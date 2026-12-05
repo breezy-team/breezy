@@ -381,6 +381,24 @@ class TestErrors(tests.TestCase):
         err = errors.NotBranchError("path", controldir=FakeBzrDir())
         self.assertEqual('Not a branch: "path": NotBranchError.', str(err))
 
+    def test_lock_contention_suggests_break_lock(self):
+        """``LockContention`` points at ``brz break-lock``."""
+        e = errors.LockContention("http://host/branch")
+        self.assertEqualDiff(
+            'Could not acquire lock "http://host/branch".\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(e),
+        )
+
+    def test_lock_contention_with_msg(self):
+        """``LockContention`` includes the msg with a colon, not alone."""
+        e = errors.LockContention("http://host/branch", "held remotely")
+        self.assertEqualDiff(
+            'Could not acquire lock "http://host/branch": held remotely.\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(e),
+        )
+
     def test_recursive_bind(self):
         error = errors.RecursiveBind("foo_bar_branch")
         msg = (

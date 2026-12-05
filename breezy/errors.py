@@ -753,13 +753,18 @@ class UnlockableTransport(LockError):
 
 
 class LockContention(LockError):
-    _fmt = 'Could not acquire lock "%(lock)s": %(msg)s'
+    _fmt = (
+        'Could not acquire lock "%(lock)s"%(msg)s.\n'
+        'Try "brz break-lock" after confirming no other process holds it.'
+    )
 
     internal_error = False
 
     def __init__(self, lock, msg=""):
         self.lock = lock
-        self.msg = msg
+        # Keep ``msg`` as a trailing clause, so blank msgs don't produce a
+        # dangling colon.
+        self.msg = (": " + msg) if msg else ""
 
 
 class LockBroken(LockError):

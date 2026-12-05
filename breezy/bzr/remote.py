@@ -4190,10 +4190,9 @@ class RemoteBranch(branch.Branch, _RpcHelper, lock._RelockDebugMixin):
         except errors.LockContention as e:
             # The LockContention from the server doesn't have any
             # information about the lock_url. We re-raise LockContention
-            # with valid lock_url.
-            raise errors.LockContention(
-                "(remote lock)", self.repository.base.split(".bzr/")[0]
-            ) from e
+            # with the lock_url we know locally.
+            lock_url = self.repository.base.split(".bzr/")[0]
+            raise errors.LockContention(lock_url, "held remotely") from e
         if response[0] != b"ok":
             raise errors.UnexpectedSmartServerResponse(response)
         _ok, branch_token, repo_token = response
