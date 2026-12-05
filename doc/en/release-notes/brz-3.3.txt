@@ -188,7 +188,6 @@ brz 3.3.27
    breezy's transport layer, so HTTP(S) and other remote patches
    work instead of failing with "No such file".
    (#416701, Jelmer Vernooĳ)
-
  * Document in ``brz help tag`` that tag deletion does not propagate
    across push/pull, so users aren't surprised by re-appearing tags
    on shared branches.
@@ -374,7 +373,6 @@ brz 3.3.27
  * ``brz commit --fixes lp:{1,2,3}`` is now short for three
    ``--fixes lp:N`` arguments.  Works for ``--bugs`` as well.
    (#1191998, Jelmer Vernooĳ)
-
 
 brz 3.3.26
 ##########
