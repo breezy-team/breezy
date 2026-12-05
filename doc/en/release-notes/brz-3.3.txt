@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Document proxy authentication in ``brz help configuration``:
+   embedded ``USER:PASSWORD@`` credentials and the
+   ``authentication.conf`` ``[proxy]`` section.
+   (#802908, Jelmer Vernooĳ)
+
  * Reword the "Doing on-the-fly conversion" warning to point at
    ``brz upgrade`` explicitly, instead of just saying "upgrade the
    repositories to the same format".
