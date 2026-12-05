@@ -3967,12 +3967,14 @@ class cmd_ignore(Command):
                 "./" + p for p in unknown_paths
             ]
         if not name_pattern_list:
-            raise errors.CommandError(
-                gettext(
-                    "ignore requires at least one NAME_PATTERN, "
-                    "--default-rules or --unknowns."
-                )
-            )
+            # With no arguments, print the currently effective ignore
+            # patterns.
+            tree, _relpath = WorkingTree.open_containing(directory)
+            with tree.lock_read():
+                patterns = sorted(tree.get_ignore_list())
+            for pattern in patterns:
+                self.outf.write(pattern + "\n")
+            return
         name_pattern_list = [globbing.normalize_pattern(p) for p in name_pattern_list]
         bad_patterns = ""
         bad_patterns_count = 0

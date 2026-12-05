@@ -404,6 +404,10 @@ brz 3.3.27
    distinguish them from the better-understood text conflict.
    (#745491, Jelmer Vernooĳ)
 
+ * ``brz ignore`` with no arguments now prints the effective ignore
+   patterns for the working tree, instead of erroring out.
+   (#50889, Jelmer Vernooĳ)
+
  * Interactive prompts (e.g. ``brz shelve`` hunk selection) now
    respond to ``?`` by printing the shortcut list, so the ``[e]dit
    manually`` option is discoverable when ``change_editor`` is set.
