@@ -514,8 +514,15 @@ class TestPull(tests.TestCaseWithTransport):
         to_tree = self.make_branch_and_tree("to")
         to_tree.branch.tags.set_tag("mytag", b"anotherrevid")
         out = self.run_bzr(["pull", "-d", "to", "from"], retcode=1)
+        # Output now also hints at ``--overwrite-tags``.
         self.assertEqual(
-            out, ("No revisions to pull.\nConflicting tags:\n    mytag\n", "")
+            out,
+            (
+                "No revisions to pull.\nConflicting tags:\n    mytag\n"
+                "To replace local tags with the ones from the source, "
+                "re-run with --overwrite-tags.\n",
+                "",
+            ),
         )
 
     def test_pull_tag_notification(self):
@@ -536,7 +543,13 @@ class TestPull(tests.TestCaseWithTransport):
         revid1 = to_tree.commit("my commit")
         out = self.run_bzr(["pull", "-d", "to", "from"], retcode=1)
         self.assertEqual(
-            out, ("No revisions to pull.\nConflicting tags:\n    mytag\n", "")
+            out,
+            (
+                "No revisions to pull.\nConflicting tags:\n    mytag\n"
+                "To replace local tags with the ones from the source, "
+                "re-run with --overwrite-tags.\n",
+                "",
+            ),
         )
         out = self.run_bzr(["pull", "-d", "to", "--overwrite-tags", "from"])
         self.assertEqual(out, ("1 tag(s) updated.\n", ""))
