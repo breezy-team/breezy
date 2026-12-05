@@ -386,6 +386,13 @@ class TestErrors(tests.TestCase):
         err = errors.NotBranchError("path", controldir=FakeBzrDir())
         self.assertEqual('Not a branch: "path": NotBranchError.', str(err))
 
+    def test_ssh_vendor_not_found_mentions_paramiko(self):
+        """``SSHVendorNotFound`` points at paramiko."""
+        e = errors.SSHVendorNotFound()
+        s = str(e)
+        self.assertContainsRe(s, r"paramiko")
+        self.assertContainsRe(s, r"BRZ_SSH")
+
     def test_recursive_bind(self):
         error = errors.RecursiveBind("foo_bar_branch")
         msg = (
