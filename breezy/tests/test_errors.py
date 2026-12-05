@@ -68,8 +68,8 @@ class TestErrors(tests.TestCase):
         )
         self.assertEqual(
             'Could not acquire lock "/path/to/tree/.bzr/dirstate": '
-            "another brz process is holding this lock; wait for it to "
-            "finish, or use ``brz break-lock`` if you are sure it is gone",
+            "another brz process is holding this lock.\n"
+            'Try "brz break-lock" after confirming no other process holds it.',
             str(err),
         )
 
@@ -77,7 +77,8 @@ class TestErrors(tests.TestCase):
         """Non-OSError messages are left unchanged."""
         err = errors.LockContention("/path/to/tree/.bzr/dirstate", "something else")
         self.assertEqual(
-            'Could not acquire lock "/path/to/tree/.bzr/dirstate": something else',
+            'Could not acquire lock "/path/to/tree/.bzr/dirstate": something else.\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
             str(err),
         )
 
@@ -432,6 +433,24 @@ class TestErrors(tests.TestCase):
             "BRZ_SSH environment variable to pick a specific vendor; "
             "see `brz help env-variables`.",
             str(errors.SSHVendorNotFound()),
+        )
+
+    def test_lock_contention_suggests_break_lock(self):
+        """``LockContention`` points at ``brz break-lock``."""
+        e = errors.LockContention("http://host/branch")
+        self.assertEqualDiff(
+            'Could not acquire lock "http://host/branch".\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(e),
+        )
+
+    def test_lock_contention_with_msg(self):
+        """``LockContention`` includes the msg with a colon, not alone."""
+        e = errors.LockContention("http://host/branch", "held remotely")
+        self.assertEqualDiff(
+            'Could not acquire lock "http://host/branch": held remotely.\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(e),
         )
 
     def test_recursive_bind(self):

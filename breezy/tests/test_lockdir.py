@@ -119,7 +119,7 @@ class TestLockDir(TestCaseWithTransport):
             self.fail("Failed to detect lock collision")
         except LockContention as e:
             self.assertEqual(e.lock, lf2)
-            self.assertContainsRe(str(e), r"^Could not acquire.*test_lock.*$")
+            self.assertContainsRe(str(e), r"^Could not acquire.*test_lock")
         lf1.unlock()
 
     def test_20_lock_peek(self):
