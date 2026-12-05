@@ -44,6 +44,12 @@ brz 3.3.27
    command is ``brz resolve`` with no arguments.
    (#688506, Jelmer Vernooĳ)
 
+ * Document that automatic conflict detection with ``brz resolve``
+   leaves a text conflict unresolved if a line starts with seven or
+   more consecutive ``<``, ``=`` or ``>`` characters. If the line is
+   legitimate, mark the conflict resolved with ``brz resolve FILE``.
+   (#191402, Jelmer Vernooĳ)
+
  * user guide: "Distributed development" now has a prerequisites
    note that points at the "Starting a central branch" setup
    section.  (#661201, Jelmer Vernooĳ)
