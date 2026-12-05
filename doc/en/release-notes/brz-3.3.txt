@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * Document that ``brz resolve --auto`` refuses to mark a file
+   containing a line of seven or more ``<``, ``=`` or ``>``
+   characters as resolved, and how to work around that if the
+   content is legitimate.
+   (#191402, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
