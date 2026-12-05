@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz ignore`` with no arguments now prints the effective ignore
+   patterns for the working tree, instead of erroring out.
+   (#50889, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

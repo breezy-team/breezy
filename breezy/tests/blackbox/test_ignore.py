@@ -85,15 +85,16 @@ class TestCommands(TestCaseWithTransport):
         self.check_file_contents(".bzrignore", b"a\nb\nc\n")
 
     def test_ignore_no_arguments(self):
-        """'ignore' with no arguments returns an error."""
-        self.make_branch_and_tree(".")
-        self.run_bzr_error(
-            (
-                "brz: ERROR: ignore requires at least one "
-                "NAME_PATTERN, --default-rules or --unknowns.\n",
-            ),
-            "ignore",
-        )
+        """``ignore`` with no arguments lists ignore patterns."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([(".bzrignore", b"foo\n*.log\n")])
+        tree.add(".bzrignore")
+        out, err = self.run_bzr(["ignore"])
+        self.assertEqual("", err)
+        lines = [l for l in out.strip().split("\n") if l]
+        # Patterns from the tree's .bzrignore are present.
+        self.assertIn("foo", lines)
+        self.assertIn("*.log", lines)
 
     def test_ignore_unknowns(self):
         """'ignore --unknowns' adds every unknown file to .bzrignore."""
