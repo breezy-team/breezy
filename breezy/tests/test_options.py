@@ -462,6 +462,15 @@ class TestOptionMisc(TestCase):
         )
         self.assertEqual("F", opt.short_name())
 
+    def test_overwrite_help_mentions_history(self):
+        """``--overwrite`` help clarifies it's about revision history."""
+        the_opt = option.Option.OPTIONS["overwrite"]
+        self.assertEqual(
+            "Ignore differences in revision history between branches "
+            "and overwrite the target's history with the source's.",
+            the_opt.help,
+        )
+
     def test_option_custom_help(self):
         the_opt = option.Option.OPTIONS["help"]
         orig_help = the_opt.help[:]
