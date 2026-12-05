@@ -94,3 +94,21 @@ class ResolveMalformedUrlTests(TestCase):
         text = str(e)
         self.assertIn("no-such-project", text)
         self.assertIn("lp:~owner/project/branch", text)
+
+    def test_lp_all_login_required_suggests_lp_login(self):
+        """If every returned URL requires a login, say so."""
+        from . import lp_directory
+
+        self.overrideAttr(
+            lp_directory,
+            "_resolve_via_api",
+            lambda path, url, api_base_url=None: {
+                "urls": [
+                    "bzr+ssh://bazaar.launchpad.net/+branch/bzr-rewrite",
+                    "sftp://bazaar.launchpad.net/+branch/bzr-rewrite",
+                ],
+            },
+        )
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: None)
+        e = self.assertRaises(InvalidURL, _resolve, "lp:bzr-rewrite")
+        self.assertContainsRe(str(e), r"brz launchpad-login")

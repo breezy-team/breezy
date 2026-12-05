@@ -212,6 +212,12 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * Resolving an ``lp:`` URL when all candidate URLs require a
+   Launchpad login and none is configured now suggests
+   ``brz launchpad-login`` instead of raising the opaque
+   "no supported schemes".
+   (#854713, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
