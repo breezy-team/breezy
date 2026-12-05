@@ -10,6 +10,12 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``DivergedBranches`` now reports "no common ancestor and may be
+   unrelated" when the two branches share no history, instead of
+   just saying "diverged" -- the common case of a user accidentally
+   pulling from the wrong directory is now obvious.
+   (#157027, Jelmer Vernooĳ)
+
  * launchpad: When an ``lp:`` URL resolves to a plain https URL and
    the user has no Launchpad login, emit a note pointing at
    ``brz launchpad-login`` so a follow-on ``Not a branch`` error is
