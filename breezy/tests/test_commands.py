@@ -89,6 +89,18 @@ class TestCommands(tests.TestCase):
         self.assertContainsRe(c.get_help_text(), "--foo")
 
 
+class TestCommandVisibility(tests.TestCase):
+    """Some utility commands were hidden despite being user-facing."""
+
+    def test_user_facing_commands_are_visible(self):
+        from breezy import commands
+
+        commands.install_bzr_command_hooks()
+        for name in ("added", "modified", "revision-info", "find-merge-base"):
+            cmd = commands.get_cmd_object(name)
+            self.assertFalse(cmd.hidden, f"brz {name} should not be marked hidden")
+
+
 class TestInsideCommand(tests.TestCaseInTempDir):
     def test_command_see_config_overrides(self):
         def run(cmd):

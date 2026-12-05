@@ -743,7 +743,6 @@ class cmd_parents(Command):
 class cmd_revision_info(Command):
     __doc__ = """Show revision number and revision id for a given revision identifier.
     """
-    hidden = True
     takes_args = ["revision_info*"]
     takes_options = [
         "revision",
@@ -3055,7 +3054,6 @@ class cmd_modified(Command):
     compared to revision X instead of the working tree basis.
     """
 
-    hidden = True
     _see_also = ["status", "ls"]
     takes_options = ["directory", "null", "revision"]
 
@@ -3087,7 +3085,6 @@ class cmd_added(Command):
     __doc__ = """List files added in working tree.
     """
 
-    hidden = True
     _see_also = ["status", "ls"]
     takes_options = ["directory", "null"]
 
@@ -5393,7 +5390,6 @@ class cmd_find_merge_base(Command):
     # TODO: Options to specify revisions on either side, as if
     #       merging only part of the history.
     takes_args = ["branch", "other"]
-    hidden = True
 
     @display_command
     def run(self, branch, other):
