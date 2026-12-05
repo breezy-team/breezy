@@ -265,9 +265,12 @@ class TestTextUIFactory(tests.TestCase):
             "^Doing on-the-fly conversion from RepositoryFormat2a\\(\\) to "
             "RemoteRepositoryFormat\\(_network_name="
             "b?'Bazaar RepositoryFormatKnitPack5 \\(bzr 1.6\\)\\\\n'\\)\\.\n"
-            "This may take some time. Upgrade the repositories to "
-            "the same format for better performance\\.\n$",
+            "This may take some time\\.  To avoid it, upgrade the older "
+            "repository to match the newer one with `brz upgrade` "
+            r"\(usually the local one, in the direction of this fetch\)\.\n$",
         )
+        # The warning now points at ``brz upgrade``.
+        self.assertContainsRe(ui.stderr.getvalue(), r"brz upgrade")
         # and now with it suppressed please
         ui = ui_testing.TextUIFactory()
         ui.suppressed_warnings.add("cross_format_fetch")
