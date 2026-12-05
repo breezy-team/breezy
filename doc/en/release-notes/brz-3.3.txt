@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Explain what a branch nickname is in ``brz help nick`` and in
+   the glossary, so new users know why it's there.
+   (#50466, Jelmer Vernooĳ)
+
  * Revspec ``head`` is now accepted as an alias for ``last:1``, matching
    users' mental model from Git/Mercurial, with a warning pointing to
    ``last:1``.  Case-insensitive, so ``brz diff -r 15..HEAD`` works too.

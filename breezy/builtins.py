@@ -4756,6 +4756,12 @@ class cmd_whoami(Command):
 class cmd_nick(Command):
     __doc__ = """Print or set the branch nickname.
 
+    The branch nickname is a short, human-readable label for a branch.
+    It is included in commit metadata as the ``branch nick`` and shown
+    by ``brz log`` so that revisions carry the name of the branch they
+    were committed on (for example to distinguish feature branches in a
+    merged history).
+
     If unset, the colocated branch name is used for colocated branches, and
     the branch directory name is used for other branches.  To print the
     current nickname, execute with no argument.

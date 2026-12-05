@@ -20,6 +20,14 @@ Glossary
     shared with other
     branches.
 
+  branch nick
+    A short, human-readable label for a branch.  It defaults to the
+    colocated branch name or the branch directory's basename.  The
+    nickname is recorded in commit metadata and shown by ``brz log``,
+    so it is useful for distinguishing where revisions were made --
+    for example, feature branches in a merged history.  Set or query
+    it with ``brz nick``.
+
     A frequent activity done by users within the working tree of a branch is to
     merge another branch. In this way users can share changes between two
     branches -- even if the branch is run by someone else.
