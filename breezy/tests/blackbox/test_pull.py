@@ -262,6 +262,20 @@ class TestPull(tests.TestCaseWithTransport):
         branch_b = branch_b.controldir.open_branch()
         self.assertEqual(branch_c.controldir.root_transport.base, branch_b.get_parent())
 
+    def test_pull_unrelated_branches_mentions_unrelated(self):
+        """Pulling from a totally unrelated branch says so."""
+        tree_a = self.make_branch_and_tree("branch_a")
+        self.build_tree(["branch_a/f"])
+        tree_a.add("f")
+        tree_a.commit("init a")
+        tree_b = self.make_branch_and_tree("branch_b")
+        self.build_tree(["branch_b/g"])
+        tree_b.add("g")
+        tree_b.commit("init b")
+        out, err = self.run_bzr("pull ../branch_a", retcode=3, working_dir="branch_b")
+        self.assertContainsRe(err, r"no common ancestor")
+        self.assertContainsRe(err, r"unrelated")
+
     def test_pull_bundle(self):
         from breezy.bzr.testament import Testament
 

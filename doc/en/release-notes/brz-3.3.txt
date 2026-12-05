@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``DivergedBranches`` now reports "no common ancestor and may be
+   unrelated" when the two branches share no history, instead of
+   just saying "diverged" -- the common case of a user accidentally
+   pulling from the wrong directory is now obvious.
+   (#157027, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
