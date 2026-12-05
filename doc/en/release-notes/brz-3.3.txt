@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * Document proxy authentication in ``brz help configuration``:
+   embedded ``USER:PASSWORD@`` credentials and the
+   ``authentication.conf`` ``[proxy]`` section.
+   (#802908, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
