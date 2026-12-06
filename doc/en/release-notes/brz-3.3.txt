@@ -437,6 +437,11 @@ brz 3.3.27
    comments, test docstrings, and the developer UI docs.
    (#837263, Jelmer Vernooĳ)
 
+ * ``UnsupportedFormatError`` now tells users both how to upgrade an
+   older format (``brz upgrade``) and how to handle a newer one
+   (upgrade Breezy or install a missing plugin). (#447207,
+   Jelmer Vernooĳ)
+
  * When an SMTP server returns 530 (Authentication Required) and no
    SMTP username is available, ``brz send`` and ``brz merge-directive``
    suggest setting ``smtp_username``.

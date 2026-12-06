@@ -550,7 +550,12 @@ class NoRepositoryPresent(BzrError):
 
 
 class UnsupportedFormatError(BzrError):
-    _fmt = "Unsupported branch format: %(format)s\nPlease run 'brz upgrade'"
+    _fmt = (
+        "Unsupported branch format: %(format)s\n"
+        "If this is an older format, run 'brz upgrade'; if it is newer "
+        "(created by a later Breezy or a plugin), upgrade Breezy or "
+        "install the plugin."
+    )
 
 
 class UnsupportedVcs(UnsupportedFormatError):
