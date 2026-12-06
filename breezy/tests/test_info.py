@@ -428,6 +428,49 @@ class TestInfo(tests.TestCaseWithTransport):
             "".join(locs.get_lines()),
         )
 
+    def test_detect_smart_server_protocol_local(self):
+        """Local control directories report no smart server."""
+        controldir = self.make_controldir(".")
+        self.assertIsNone(info._detect_smart_server_protocol(controldir))
+
+    def test_detect_smart_server_protocol_with_medium(self):
+        """When the transport has a smart medium, its protocol version is returned."""
+
+        class _FakeMedium:
+            def protocol_version(self):
+                return "2"
+
+        class _FakeTransport:
+            def get_smart_medium(self):
+                return _FakeMedium()
+
+        class _FakeControl:
+            root_transport = _FakeTransport()
+
+        self.assertEqual("2", info._detect_smart_server_protocol(_FakeControl()))
+
+    def test_detect_smart_server_protocol_no_medium(self):
+        """Transports without ``get_smart_medium`` return None."""
+
+        class _FakeControl:
+            class root_transport:
+                pass
+
+        self.assertIsNone(info._detect_smart_server_protocol(_FakeControl()))
+
+    def test_detect_smart_server_protocol_handles_no_smart_medium(self):
+        """``NoSmartMedium`` from ``get_smart_medium()`` is a clean None."""
+        from breezy import errors
+
+        class _FakeTransport:
+            def get_smart_medium(self):
+                raise errors.NoSmartMedium(self)
+
+        class _FakeControl:
+            root_transport = _FakeTransport()
+
+        self.assertIsNone(info._detect_smart_server_protocol(_FakeControl()))
+
     def test_gather_related_braches(self):
         branch = self.make_branch(".")
         branch.lock_write()

@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz info -v`` on a remote branch now reports the negotiated
+   smart server protocol version alongside the local format info.
+   (#308472, Jelmer Vernooĳ)
+
  * ``brz diff`` on a binary file now reports the sha1 hashes and
    sizes of the two versions in addition to the "Binary files
    differ" line, giving users something to compare across runs.
