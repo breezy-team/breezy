@@ -81,6 +81,26 @@ class TestBreakLock(tests.TestCaseWithTransport):
         # lock should now be dead
         self.assertRaises(errors.LockBroken, self.master_branch.unlock)
 
+    def test_break_lock_non_interactive_without_force(self):
+        """Without an interactive stdin and ``--force``, break-lock bails out."""
+        self.master_branch.lock_write()
+        self.addCleanup(self._discard_master_lock)
+        out, err = self.run_bzr(
+            "break-lock master-repo/master-branch", retcode=3, stdin=""
+        )
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: stdin is not interactive; pass --force to break the "
+            "lock without confirmation\n",
+            err,
+        )
+
+    def _discard_master_lock(self):
+        try:
+            self.master_branch.unlock()
+        except errors.LockBroken:
+            pass
+
     def test_break_lock_everything_locked(self):
         # if everything is locked, we should be able to unlock the lot.
         # however, we dont test breaking the working tree because we
