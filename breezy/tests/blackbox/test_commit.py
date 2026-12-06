@@ -679,6 +679,23 @@ altered in u2
             properties,
         )
 
+    def test_fixes_brace_expansion(self):
+        """``--fixes lp:{1,2,3}`` is shorthand for three --fixes."""
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/hello.txt"])
+        tree.add("hello.txt")
+        self.run_bzr("commit -m hello --fixes=lp:{123,235} tree/hello.txt")
+        last_rev = tree.branch.repository.get_revision(tree.last_revision())
+        properties = dict(last_rev.properties)
+        del properties["branch-nick"]
+        self.assertEqual(
+            {
+                "bugs": "https://launchpad.net/bugs/123 fixed\n"
+                "https://launchpad.net/bugs/235 fixed"
+            },
+            properties,
+        )
+
     def test_fixes_bug_with_alternate_trackers(self):
         """--fixes can be used on a properly configured branch to mark bug
         fixes on multiple trackers.
