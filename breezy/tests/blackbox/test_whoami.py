@@ -124,6 +124,8 @@ class TestWhoami(tests.TestCaseWithTransport):
         override_whoami(self)
         _out, err = self.run_bzr(["whoami"], 3)
         self.assertContainsRe(err, "Unable to determine your name")
+        # The error now also mentions BRZ_EMAIL as an escape hatch.
+        self.assertContainsRe(err, r"BRZ_EMAIL")
 
     def test_whoami_directory(self):
         """Test --directory option."""

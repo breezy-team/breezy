@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``NoWhoami`` now also mentions the ``BRZ_EMAIL`` environment
+   variable as a one-off escape hatch for users who don't want to
+   persist an identity.
+   (#884502, Jelmer Vernooĳ)
+
  * ``brz whoami --tree`` is now accepted as an alias for
    ``--branch`` so people reaching for the tree-oriented spelling
    don't get told the flag doesn't exist. (#185298, Jelmer Vernooĳ)
