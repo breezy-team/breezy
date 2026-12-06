@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``TagsNotSupported`` now displays the branch URL in human-readable
+   form (``~user`` rather than ``%7Euser``) so the suggested
+   ``brz upgrade`` command is copy-pasteable. (#163908, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
