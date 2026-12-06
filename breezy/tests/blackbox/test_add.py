@@ -195,6 +195,19 @@ class TestAdd(tests.TestCaseWithTransport):
         err = self.run_bzr("add .bzr/crescent", retcode=3)[1]
         self.assertContainsRe(err, r"ERROR:.*\.bzr.*control file")
 
+    def test_add_skips_filename_with_control_character(self):
+        """Filenames containing ASCII control characters are skipped.
+
+        Previously only ``\\n`` and ``\\r`` were filtered; others (e.g.
+        ^C) broke the inventory XML parser on write.
+        """
+        tree = self.make_branch_and_tree(".")
+        bad_name = "weird\x03name"
+        self.build_tree([bad_name])
+        _out, err = self.run_bzr("add .")
+        self.assertContainsRe(err, r"skipping .*control character")
+        self.assertFalse(tree.is_versioned(bad_name))
+
     def test_add_via_symlink(self):
         self.requireFeature(features.SymlinkFeature(self.test_dir))
         self.make_branch_and_tree("source")

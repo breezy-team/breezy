@@ -872,7 +872,10 @@ class _SmartAddHelper:
 
         things_to_add = list(self._gather_dirs_to_add(user_dirs))
 
-        illegalpath_re = re.compile(r"[\r\n]")
+        # Match any ASCII control character; ``\n`` and ``\r`` silently
+        # break the dirstate, and others (e.g. ^C) have broken the
+        # inventory XML parser in the past.
+        illegalpath_re = re.compile(r"[\x00-\x1f\x7f]")
         for directory, inv_path, this_ie, parent_ie in things_to_add:
             # directory is tree-relative
             abspath = self.tree.abspath(directory)
@@ -897,7 +900,11 @@ class _SmartAddHelper:
                 )
                 continue
             if illegalpath_re.search(directory):
-                trace.warning("skipping {!r} (contains \\n or \\r)".format(abspath))
+                trace.warning(
+                    "skipping {!r} (contains an ASCII control character)".format(
+                        abspath
+                    )
+                )
                 continue
             if directory in self.conflicts_related:
                 # If the file looks like one generated for a conflict, don't
