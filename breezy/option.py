@@ -632,10 +632,7 @@ _global_option(
 )
 _global_option(
     "overwrite",
-    help=(
-        "Ignore differences in revision history between branches "
-        "and overwrite the target's history with the source's."
-    ),
+    help="Ignore differences between branches and overwrite unconditionally.",
 )
 _global_option("remember", help="Remember the specified location as a default.")
 _global_option("reprocess", help="Reprocess to reduce spurious conflicts.")
