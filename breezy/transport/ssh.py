@@ -524,6 +524,17 @@ class PLinkSubprocessVendor(SubprocessVendor):
 register_ssh_vendor("plink", PLinkSubprocessVendor())
 
 
+def _launchpad_ssh_hint(host):
+    """Appended to SSH auth errors when ``host`` is a Launchpad bazaar host."""
+    if host and host.endswith("bazaar.launchpad.net"):
+        return (
+            "\nUpload an SSH public key at "
+            "https://launchpad.net/~<your-id>/+editsshkeys and set "
+            "``brz launchpad-login`` to that id."
+        )
+    return ""
+
+
 def _paramiko_auth(username, password, host, port, paramiko_transport):
     auth = config.AuthenticationConfig()
     # paramiko requires a username, but it might be none if nothing was
@@ -582,8 +593,8 @@ def _paramiko_auth(username, password, host, port, paramiko_transport):
     ):
         raise errors.ConnectionError(
             "Unable to authenticate to SSH host as"
-            "\n  {}@{}\nsupported auth types: {}".format(
-                username, host, supported_auth_types
+            "\n  {}@{}\nsupported auth types: {}{}".format(
+                username, host, supported_auth_types, _launchpad_ssh_hint(host)
             )
         )
 
@@ -602,14 +613,16 @@ def _paramiko_auth(username, password, host, port, paramiko_transport):
             paramiko_transport.auth_password(username, password)
         except paramiko.SSHException as e:
             raise errors.ConnectionError(
-                "Unable to authenticate to SSH host as\n  {}@{}\n".format(
-                    username, host
+                "Unable to authenticate to SSH host as\n  {}@{}\n{}".format(
+                    username, host, _launchpad_ssh_hint(host)
                 ),
                 e,
             )
     else:
         raise errors.ConnectionError(
-            "Unable to authenticate to SSH host as  {}@{}".format(username, host)
+            "Unable to authenticate to SSH host as  {}@{}{}".format(
+                username, host, _launchpad_ssh_hint(host)
+            )
         )
 
 

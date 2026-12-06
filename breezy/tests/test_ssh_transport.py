@@ -24,7 +24,26 @@ from breezy.transport.ssh import (
     SSHCorpSubprocessVendor,
     SSHVendorManager,
     StrangeHostname,
+    _launchpad_ssh_hint,
 )
+
+
+class TestLaunchpadSSHHint(TestCase):
+    def test_launchpad_host_hint(self):
+        hint = _launchpad_ssh_hint("bazaar.launchpad.net")
+        self.assertIn("launchpad-login", hint)
+        self.assertIn("+editsshkeys", hint)
+
+    def test_launchpad_host_subdomain_hint(self):
+        hint = _launchpad_ssh_hint("codehost.bazaar.launchpad.net")
+        self.assertIn("launchpad-login", hint)
+
+    def test_other_host_no_hint(self):
+        self.assertEqual("", _launchpad_ssh_hint("example.com"))
+
+    def test_empty_host_no_hint(self):
+        self.assertEqual("", _launchpad_ssh_hint(""))
+        self.assertEqual("", _launchpad_ssh_hint(None))
 
 
 class TestSSHVendorManager(SSHVendorManager):
