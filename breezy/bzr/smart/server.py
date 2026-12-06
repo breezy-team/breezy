@@ -100,8 +100,17 @@ class SmartTCPServer:
 
         self._socket_error = socket_error
         self._socket_timeout = socket_timeout
+        # ``getaddrinfo`` on macOS raises ``gaierror`` when ``port`` is the
+        # integer ``0``; pass ``None`` so ``AI_PASSIVE`` picks a transient
+        # port for us.
+        service = None if port == 0 else port
         addrs = socket.getaddrinfo(
-            host, port, socket.AF_UNSPEC, socket.SOCK_STREAM, 0, socket.AI_PASSIVE
+            host,
+            service,
+            socket.AF_UNSPEC,
+            socket.SOCK_STREAM,
+            0,
+            socket.AI_PASSIVE,
         )[0]
 
         (family, socktype, proto, _canonname, sockaddr) = addrs

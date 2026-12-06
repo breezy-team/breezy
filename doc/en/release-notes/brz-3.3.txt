@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz serve --port 0`` now works on macOS, where
+   ``getaddrinfo(host, 0, ...)`` raises ``gaierror``.  The service is
+   passed as ``None`` so the kernel picks a transient port.
+   (#664376, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
