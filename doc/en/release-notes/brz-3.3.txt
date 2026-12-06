@@ -158,6 +158,10 @@ brz 3.3.26
    a plugin into it without having to create the directory by hand.
    (#198105, Jelmer Vernooĳ)
 
+ * ``brz info`` now shows the previously-bound master under
+   ``old bound branch`` for a branch that was unbound, mirroring what
+   ``brz bind`` (no args) would re-attach to. (#274636, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
