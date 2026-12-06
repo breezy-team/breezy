@@ -96,6 +96,28 @@ class TestWhoami(tests.TestCaseWithTransport):
             display,
         )
 
+    def test_whoami_rejects_empty(self):
+        """Setting an empty identity should error, not succeed with a warning."""
+        self.make_branch_and_tree(".")
+        out, err = self.run_bzr(["whoami", ""], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: Empty identity. "
+            "Pass a name like 'Alice <a@example.com>'.\n",
+            err,
+        )
+
+    def test_whoami_rejects_whitespace_only(self):
+        """Whitespace-only identity is treated like an empty one."""
+        self.make_branch_and_tree(".")
+        out, err = self.run_bzr(["whoami", "   "], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: Empty identity. "
+            "Pass a name like 'Alice <a@example.com>'.\n",
+            err,
+        )
+
     def test_whoami_not_set(self):
         """Ensure whoami error if username is not set and not inferred."""
         override_whoami(self)

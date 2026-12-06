@@ -4623,6 +4623,11 @@ class cmd_whoami(Command):
                 gettext("--email can only be used to display existing identity")
             )
 
+        if not name.strip():
+            raise errors.CommandError(
+                gettext("Empty identity. Pass a name like 'Alice <a@example.com>'.")
+            )
+
         # display a warning if an email address isn't included in the given name.
         try:
             _mod_config.extract_email_address(name)
@@ -6253,9 +6258,7 @@ class cmd_bind(Command):
             # Binding a branch to itself leaves commit stuck in an
             # infinite master-lookup loop; refuse up front rather than
             # letting the user discover this at commit time.
-            raise errors.CommandError(
-                gettext("Cannot bind a branch to itself.")
-            )
+            raise errors.CommandError(gettext("Cannot bind a branch to itself."))
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:
