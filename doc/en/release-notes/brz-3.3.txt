@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * When Breezy falls back to reading configuration from the legacy
+   ``~/.bazaar`` directory, emit a one-shot warning suggesting the
+   user migrate to ``~/.config/breezy``.  The warning can be suppressed
+   by adding ``legacy_bazaar_config`` to ``suppress_warnings``.
+   (#1698246, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
