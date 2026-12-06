@@ -216,6 +216,19 @@ class BranchStatus(TestCaseWithTransport):
         self.assertTrue("Empty commit 3" in message)
         self.assertEndsWith(message, "...\n")
 
+    def test_pending_with_show_ids(self):
+        """``status --show-ids`` includes pending-merge revision ids."""
+        mkdir("./branch")
+        wt = self.make_branch_and_tree("branch")
+        wt.commit("init")
+        b_2_dir = wt.branch.controldir.sprout("./copy")
+        wt2 = b_2_dir.open_workingtree()
+        new_rev = wt.commit("merge me")
+        wt2.merge_from_branch(wt.branch)
+        uio = self.make_utf8_encoded_stringio()
+        show_tree_status(wt2, to_file=uio, show_ids=True)
+        self.assertContainsRe(uio.getvalue().decode("utf-8"), new_rev.decode("utf-8"))
+
     def test_tree_status_ignores(self):
         """Tests branch status with ignores."""
         wt = self.make_branch_and_tree(".")

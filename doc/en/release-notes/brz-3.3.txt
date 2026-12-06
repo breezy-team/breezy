@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz status --show-ids`` now also shows the revision ids of
+   pending merges, not just file ids.
+   (#355649, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

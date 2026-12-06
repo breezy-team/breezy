@@ -249,7 +249,9 @@ def show_tree_status(
                     prefix = " "
                 to_file.write("{} {}\n".format(prefix, nonexistent))
             if new_is_working_tree and show_pending:
-                show_pending_merges(new, to_file, short, verbose=verbose)
+                show_pending_merges(
+                    new, to_file, short, verbose=verbose, show_ids=show_ids
+                )
             if nonexistents:
                 raise errors.PathsDoNotExist(nonexistents)
             for hook in hooks["post_status"]:
@@ -294,8 +296,13 @@ def _get_sorted_revisions(tip_revision, revision_ids, parent_map):
     return sorter.iter_topo_order()
 
 
-def show_pending_merges(new, to_file, short=False, verbose=False):
-    """Write out a display of pending merges in a working tree."""
+def show_pending_merges(new, to_file, short=False, verbose=False, show_ids=False):
+    """Write out a display of pending merges in a working tree.
+
+    :param show_ids: if True, prefix each entry with its revision id so
+        ``status --show-ids`` reflects the pending merge tips too
+       .
+    """
     parents = new.get_parent_ids()
     if len(parents) < 2:
         return
@@ -317,6 +324,8 @@ def show_pending_merges(new, to_file, short=False, verbose=False):
         else:
             width = term_width - len(prefix)
         log_message = log_formatter.log_string(None, rev, width, prefix=prefix)
+        if show_ids:
+            log_message += " " + rev.revision_id.decode("utf-8")
         to_file.write(log_message + "\n")
 
     pending = parents[1:]
