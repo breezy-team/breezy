@@ -50,6 +50,14 @@ class TestErrors(tests.TestCase):
                     ('"message" not allowed in "errors.{}._fmt"'.format(c.__name__)),
                 )
 
+    def test_paths_not_versioned_singular(self):
+        err = errors.PathsNotVersionedError(["foo"])
+        self.assertEqual("Path is not versioned: foo", str(err))
+
+    def test_paths_not_versioned_plural(self):
+        err = errors.PathsNotVersionedError(["foo", "bar"])
+        self.assertEqual("Paths are not versioned: foo bar", str(err))
+
     def test_duplicate_help_prefix(self):
         error = errors.DuplicateHelpPrefix("foo")
         self.assertEqualDiff(
