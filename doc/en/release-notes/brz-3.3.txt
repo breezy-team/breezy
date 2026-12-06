@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz break-lock --local`` breaks only the working-tree lock,
+   without connecting to the branch referenced by a checkout.
+   (#77753, Jelmer Vernooĳ)
+
  * launchpad: When an ``lp:`` URL resolves to a plain https URL and
    the user has no Launchpad login, emit a note pointing at
    ``brz launchpad-login`` so a follow-on ``Not a branch`` error is
