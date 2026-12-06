@@ -259,8 +259,8 @@ class WorkingTreeAlreadyPopulated(InternalBzrError):
 class NoWhoami(BzrError):
     _fmt = (
         "Unable to determine your name.\n"
-        "Please, set your name with the 'whoami' command.\n"
-        'E.g. brz whoami "Your Name <name@example.com>"'
+        'Please set your identity with: brz whoami "Your Name <name@example.com>"\n'
+        "or, for a single invocation, set BRZ_EMAIL in the environment."
     )
 
 

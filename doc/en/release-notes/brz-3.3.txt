@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``NoWhoami`` now also mentions the ``BRZ_EMAIL`` environment
+   variable as a one-off escape hatch for users who don't want to
+   persist an identity.
+   (#884502, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
