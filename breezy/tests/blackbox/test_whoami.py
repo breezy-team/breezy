@@ -65,6 +65,15 @@ class TestWhoami(tests.TestCaseWithTransport):
         self.assertWhoAmI("Different ID <other@environ.ment>")
         self.assertWhoAmI("other@environ.ment", "--email")
 
+    def test_whoami_tree_alias(self):
+        """``--tree`` sets the per-branch identity, just like ``--branch``."""
+        self.make_branch_and_tree(".")
+        self.run_bzr(["whoami", "--tree", "Tree Me <me@tree.example.com>"])
+        b = branch.Branch.open(".")
+        self.assertEqual(
+            "Tree Me <me@tree.example.com>", b.get_config_stack().get("email")
+        )
+
     def test_whoami_utf8(self):
         """Verify that an identity can be in utf-8."""
         self.run_bzr(
