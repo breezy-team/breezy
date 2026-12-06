@@ -61,10 +61,11 @@ class TestErrors(tests.TestCase):
                 return "FakeBranch"
 
         err = errors.TagsNotSupported(_Branch())
-        text = str(err)
-        self.assertContainsRe(text, r"FakeBranch")
-        self.assertContainsRe(text, r"brz upgrade bzr\+ssh://host/~user/project/trunk/")
-        self.assertNotIn("%7E", text)
+        self.assertEqual(
+            "Tags not supported by FakeBranch; you may be able to use "
+            "'brz upgrade bzr+ssh://host/~user/project/trunk/'.",
+            str(err),
+        )
 
     def test_duplicate_help_prefix(self):
         error = errors.DuplicateHelpPrefix("foo")
