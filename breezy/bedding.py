@@ -26,6 +26,7 @@ lazy_import(
     globals(),
     """
 from breezy import (
+    config,
     osutils,
     trace,
     win32utils,
@@ -83,6 +84,9 @@ def bazaar_config_dir():
     return osutils.pathjoin(base, ".bazaar")
 
 
+_bazaar_fallback_warned = False
+
+
 def _config_dir():
     """Return per-user configuration directory as unicode string.
 
@@ -114,8 +118,28 @@ def _config_dir():
     bazaar_dir = bazaar_config_dir()
     if osutils.isdir(bazaar_dir):
         trace.mutter("Using Bazaar configuration directory (%s)", bazaar_dir)
+        _warn_bazaar_fallback(bazaar_dir, breezy_dir)
         return (bazaar_dir, "bazaar")
     return (breezy_dir, "breezy")
+
+
+def _warn_bazaar_fallback(bazaar_dir, breezy_dir):
+    """Warn the user, once per process, about the Bazaar config fallback.
+
+    Suggests they move their configuration to the new breezy location.
+    """
+    global _bazaar_fallback_warned
+    if _bazaar_fallback_warned:
+        return
+    _bazaar_fallback_warned = True
+    if "legacy_bazaar_config" in config.GlobalStack().get("suppress_warnings"):
+        return
+    trace.warning(
+        "Using legacy Bazaar configuration in %s. "
+        "Consider moving your configuration to %s.",
+        bazaar_dir,
+        breezy_dir,
+    )
 
 
 def config_dir():
