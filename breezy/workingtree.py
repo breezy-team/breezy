@@ -252,7 +252,10 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
                 if view_files:
                     file_list = view_files
                     view_str = views.view_display_str(view_files)
-                    note(gettext("Ignoring files outside view. View is %s") % view_str)
+                    note(
+                        gettext("Operating on view %s; files outside it are ignored")
+                        % view_str
+                    )
             return tree, file_list
         if default_directory == ".":
             seed = file_list[0]

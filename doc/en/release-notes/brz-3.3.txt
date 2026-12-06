@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * Reword the view-restricted operation notice.  "Ignoring files
+   outside view" misled users into thinking their view files were
+   being skipped; the message now says "Operating on view X; files
+   outside it are ignored".
+   (#346195, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

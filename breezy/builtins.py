@@ -245,7 +245,10 @@ def tree_files_for_add(file_list):
             if view_files:
                 file_list = view_files
                 view_str = views.view_display_str(view_files)
-                note(gettext("Ignoring files outside view. View is %s"), view_str)
+                note(
+                    gettext("Operating on view %s; files outside it are ignored"),
+                    view_str,
+                )
     return tree, file_list
 
 
@@ -3540,7 +3543,10 @@ class cmd_ls(Command):
             if view_files:
                 apply_view = True
                 view_str = views.view_display_str(view_files)
-                note(gettext("Ignoring files outside view. View is %s") % view_str)
+                note(
+                    gettext("Operating on view %s; files outside it are ignored")
+                    % view_str
+                )
 
         self.enter_context(tree.lock_read())
         for fp, fc, fkind, entry in tree.list_files(
@@ -6253,9 +6259,7 @@ class cmd_bind(Command):
             # Binding a branch to itself leaves commit stuck in an
             # infinite master-lookup loop; refuse up front rather than
             # letting the user discover this at commit time.
-            raise errors.CommandError(
-                gettext("Cannot bind a branch to itself.")
-            )
+            raise errors.CommandError(gettext("Cannot bind a branch to itself."))
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:

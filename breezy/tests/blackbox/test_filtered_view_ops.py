@@ -29,7 +29,7 @@ class TestViewFileOperations(tests.TestCaseWithTransport):
     def test_view_on_status(self):
         self.make_abc_tree_with_ab_view()
         out, err = self.run_bzr("status")
-        self.assertEqual("Ignoring files outside view. View is a, b\n", err)
+        self.assertEqual("Operating on view a, b; files outside it are ignored\n", err)
         self.assertEqual("unknown:\n  a\n  b\n", out)
 
     def test_view_on_status_selected(self):
@@ -46,7 +46,7 @@ class TestViewFileOperations(tests.TestCaseWithTransport):
     def test_view_on_add(self):
         self.make_abc_tree_with_ab_view()
         out, err = self.run_bzr("add")
-        self.assertEqual("Ignoring files outside view. View is a, b\n", err)
+        self.assertEqual("Operating on view a, b; files outside it are ignored\n", err)
         self.assertEqual("adding a\nadding b\n", out)
 
     def test_view_on_add_selected(self):
@@ -64,7 +64,9 @@ class TestViewFileOperations(tests.TestCaseWithTransport):
         self.make_abc_tree_with_ab_view()
         self.run_bzr("add")
         _out, err = self.run_bzr("diff", retcode=1)
-        self.assertEqual("*** Ignoring files outside view. View is a, b\n", err)
+        self.assertEqual(
+            "*** Operating on view a, b; files outside it are ignored\n", err
+        )
 
     def test_view_on_diff_selected(self):
         self.make_abc_tree_with_ab_view()
@@ -83,7 +85,9 @@ class TestViewFileOperations(tests.TestCaseWithTransport):
         self.run_bzr("add")
         out, err = self.run_bzr('commit -m "testing commit"')
         err_lines = err.splitlines()
-        self.assertEqual("Ignoring files outside view. View is a, b", err_lines[0])
+        self.assertEqual(
+            "Operating on view a, b; files outside it are ignored", err_lines[0]
+        )
         self.assertStartsWith(err_lines[1], "Committing to:")
         # TODO(jelmer): Should 'added ' output for commit be sorted?
         self.assertIn("added a", [err_lines[2], err_lines[3]])
@@ -123,7 +127,9 @@ class TestViewFileOperations(tests.TestCaseWithTransport):
         self.run_bzr("add")
         out, err = self.run_bzr("revert")
         err_lines = err.splitlines()
-        self.assertEqual("Ignoring files outside view. View is a, b", err_lines[0])
+        self.assertEqual(
+            "Operating on view a, b; files outside it are ignored", err_lines[0]
+        )
         self.assertEqual("-   a", err_lines[1])
         self.assertEqual("-   b", err_lines[2])
         self.assertEqual("", out)
@@ -145,7 +151,7 @@ class TestViewFileOperations(tests.TestCaseWithTransport):
         self.run_bzr("add")
         out, err = self.run_bzr("ls")
         out_lines = out.splitlines()
-        self.assertEqual("Ignoring files outside view. View is a, b\n", err)
+        self.assertEqual("Operating on view a, b; files outside it are ignored\n", err)
         self.assertEqual("a", out_lines[0])
         self.assertEqual("b", out_lines[1])
 
