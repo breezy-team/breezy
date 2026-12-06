@@ -3181,6 +3181,18 @@ class TestLocationMatcher(TestStore):
         # Any simple store is good enough
         self.get_store = config.test_store_builder_registry.get("configobj")
 
+    def test_section_with_url_encoded_location(self):
+        """URL-encoded chars in the location match plain section ids."""
+        store = self.get_store(self)
+        store._load_from_string(b"""
+[sftp://host/~foo/bar]
+section=hit
+""")
+        matcher = config.LocationMatcher(store, "sftp://host/%7Efoo/bar")
+        sections = [section for _, section in matcher.get_sections()]
+        self.assertEqual(1, len(sections))
+        self.assertEqual("hit", sections[0].get("section"))
+
     def test_unrelated_section_excluded(self):
         store = self.get_store(self)
         store._load_from_string(b"""
