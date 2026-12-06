@@ -533,7 +533,10 @@ def describe_format(control, repository, branch, tree):
             continue
         candidates.append(key)
     if len(candidates) == 0:
-        return "unnamed"
+        # No registered alias matches this combination; fall back to the
+        # control format's short name (e.g. ``BzrDirMetaFormat1``) so
+        # the user has something to search for instead of ``unnamed``.
+        return control._format.__class__.__name__
     candidates.sort()
     new_candidates = [
         c for c in candidates if not controldir.format_registry.get_info(c).hidden
