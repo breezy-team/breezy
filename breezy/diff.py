@@ -510,7 +510,10 @@ def get_trees_and_branches_to_diff_locked(
             if view_files:
                 specific_files = view_files
                 view_str = views.view_display_str(view_files)
-                note(gettext("*** Ignoring files outside view. View is %s") % view_str)
+                note(
+                    gettext("*** Operating on view %s; files outside it are ignored")
+                    % view_str
+                )
 
     # Get extra trees that ought to be searched for file-ids
     extra_trees = None

@@ -245,7 +245,10 @@ def tree_files_for_add(file_list):
             if view_files:
                 file_list = view_files
                 view_str = views.view_display_str(view_files)
-                note(gettext("Ignoring files outside view. View is %s"), view_str)
+                note(
+                    gettext("Operating on view %s; files outside it are ignored"),
+                    view_str,
+                )
     return tree, file_list
 
 
@@ -3631,7 +3634,10 @@ class cmd_ls(Command):
             if view_files:
                 apply_view = True
                 view_str = views.view_display_str(view_files)
-                note(gettext("Ignoring files outside view. View is %s") % view_str)
+                note(
+                    gettext("Operating on view %s; files outside it are ignored")
+                    % view_str
+                )
 
         self.enter_context(tree.lock_read())
         entries = tree.list_files(
