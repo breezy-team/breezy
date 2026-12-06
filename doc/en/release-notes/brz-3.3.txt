@@ -78,6 +78,10 @@ brz 3.3.27
    accepted by ``--merge-type`` (``merge3``, ``weave``, ``lca``,
    ``diff3``) and when to reach for each.  (#636715, Jelmer Vernooĳ)
 
+ * ``brz tag --from LOCATION [NAME]`` copies one or all tags from
+   another branch into the current one, with ``--force`` to resolve
+   conflicts.  (#88847, Jelmer Vernooĳ)
+
  * admin guide: cross-reference between "Simple Setups" and
    "Security" so readers finding one of them discover the other.
    (#787337, Jelmer Vernooĳ)
