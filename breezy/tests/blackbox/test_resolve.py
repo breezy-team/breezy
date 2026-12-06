@@ -162,7 +162,7 @@ $ cd ../b
         self.run_script("""\
 $ brz pull
 Using saved parent location:...
-Now on revision 2.
+Now on revision 2 (1 new revision).
 2>RM  dir/file => dir/file.THIS
 2>Conflict: can't delete dir because it is not empty.  Not deleting.
 2>Conflict because dir is not versioned, but has versioned children...
