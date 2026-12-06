@@ -148,6 +148,11 @@ brz 3.3.26
    the branch's ``submit_to`` config option, so future ``brz send``
    invocations reuse it. (#151344, Jelmer Vernooĳ)
 
+ * ``get_user_plugin_path`` creates the user plugin directory (e.g.
+   ``$HOME/.config/breezy/plugins``) on first access, so users can drop
+   a plugin into it without having to create the directory by hand.
+   (#198105, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
