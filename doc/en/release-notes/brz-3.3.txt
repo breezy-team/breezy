@@ -32,6 +32,10 @@ brz 3.3.27
    passed as ``None`` so the kernel picks a transient port.
    (#664376, Jelmer Vernooĳ)
 
+ * ``brz whoami`` now rejects empty or whitespace-only identities
+   with a clear error instead of silently storing them.
+   (#674836, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)

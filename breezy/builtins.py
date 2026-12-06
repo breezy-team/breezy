@@ -4709,6 +4709,11 @@ class cmd_whoami(Command):
                 gettext("--email can only be used to display existing identity")
             )
 
+        if not name.strip():
+            raise errors.CommandError(
+                gettext("Empty identity. Pass a name like 'Alice <a@example.com>'.")
+            )
+
         # display a warning if an email address isn't included in the given name.
         try:
             _mod_config.extract_email_address(name)
