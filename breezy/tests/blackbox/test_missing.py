@@ -197,6 +197,39 @@ class TestMissing(tests.TestCaseWithTransport):
         )
         self.assertMessages(out, ("a3", "a4", "b3", "b4"), ("a2", "a5", "b2", "b5"))
 
+    def test_missing_limit(self):
+        """``--limit N`` caps the output to N revisions per side."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/a", b"initial\n")])
+        a_tree.add("a")
+        a_tree.commit(message="r1")
+        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        for i in range(2, 6):
+            a_tree.commit(message="a%d" % i)
+            b_tree.commit(message="b%d" % i)
+        out, _err = self.run_bzr("missing ../b --limit 2", retcode=1, working_dir="a")
+        # Default order is reverse chronological; limit should drop earlier ones.
+        self.assertIn("a5", out)
+        self.assertIn("a4", out)
+        self.assertNotIn("a3", out)
+        self.assertNotIn("a2", out)
+        self.assertIn("b5", out)
+        self.assertIn("b4", out)
+        self.assertNotIn("b3", out)
+
+    def test_missing_authors_option(self):
+        """``--authors committer`` is accepted and does not raise."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/a", b"initial\n")])
+        a_tree.add("a")
+        a_tree.commit(message="r1")
+        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        a_tree.commit(message="a2")
+        out, _err = self.run_bzr(
+            "missing ../b --authors committer", retcode=1, working_dir="a"
+        )
+        self.assertIn("a2", out)
+
     def test_missing_check_last_location(self):
         # check that last location shown as filepath not file URL
 

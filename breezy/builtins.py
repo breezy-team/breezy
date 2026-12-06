@@ -5965,6 +5965,19 @@ class cmd_missing(Command):
         Option(
             "include-merges", hidden=True, help="Historical alias for --include-merged."
         ),
+        Option(
+            "limit",
+            short_name="l",
+            help="Limit the output to the first N revisions per side.",
+            argname="N",
+            type=_parse_limit,
+        ),
+        RegistryOption(
+            "authors",
+            "What names to list as authors - first, all or committer.",
+            title="Authors",
+            lazy_registry=("breezy.log", "author_list_registry"),
+        ),
     ]
     encoding_type = "replace"
 
@@ -5987,6 +6000,8 @@ class cmd_missing(Command):
         revision=None,
         my_revision=None,
         directory=".",
+        limit=None,
+        authors=None,
     ):
         from breezy.missing import find_unmerged, iter_log_revisions
 
@@ -6049,7 +6064,18 @@ class cmd_missing(Command):
         if log_format is None:
             registry = log.log_formatter_registry
             log_format = registry.get_default(local_branch)
-        lf = log_format(to_file=self.outf, show_ids=show_ids, show_timezone="original")
+        # ``authors`` is already the resolved registry value (a callable)
+        # because ``RegistryOption`` performs the lookup during parsing.
+        author_list_handler = authors
+        lf = log_format(
+            to_file=self.outf,
+            show_ids=show_ids,
+            show_timezone="original",
+            author_list_handler=author_list_handler,
+        )
+        if limit is not None:
+            local_extra = local_extra[:limit]
+            remote_extra = remote_extra[:limit]
 
         status_code = 0
         if local_extra and not theirs_only:

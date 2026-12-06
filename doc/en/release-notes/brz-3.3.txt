@@ -10,6 +10,9 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz missing`` now supports the ``--limit`` and ``--authors``
+   options that ``brz log`` has.  (#324958, Jelmer Vernooĳ)
+
  * Explain what a branch nickname is in ``brz help nick`` and in
    the glossary, so new users know why it's there.
    (#50466, Jelmer Vernooĳ)
