@@ -1,0 +1,94 @@
+Colocated branches
+==================
+
+A *colocated branch* is a named branch that lives inside the same
+working-tree directory as another branch.  Rather than having a
+separate directory for each branch (e.g. ``~/project/trunk``,
+``~/project/feature-x``), you have one directory and switch between
+branches in place, similar to the way Git treats branches.
+
+This arrangement is sometimes called a "switch store" when combined
+with ``brz switch`` (see ``switch_store``).
+
+When to use colocated branches
+------------------------------
+
+Prefer colocated branches when:
+
+* You want a single working tree that you flip between branches on,
+  most naturally with ``brz switch BRANCH``, matching a Git-style
+  workflow;
+
+* You want ``brz log``, ``brz branches`` etc. for several branches of
+  the same project to share one repository directory;
+
+* You are tracking a Git upstream (git colocated branches live in
+  ``refs/heads/`` and map 1:1 onto Git branches).
+
+Creating and listing colocated branches
+---------------------------------------
+
+Initialise a repository that supports colocated branches::
+
+    $ brz init --format=2a myproject
+    $ cd myproject
+    $ brz switch -b trunk        # create and switch to 'trunk'
+
+Create another colocated branch off the current one::
+
+    $ brz switch -b feature-x
+
+List the colocated branches here::
+
+    $ brz branches
+    * feature-x
+      trunk
+
+The ``*`` marks the currently checked-out branch.
+
+Referring to a specific colocated branch
+----------------------------------------
+
+Many commands accept a URL that names a colocated branch explicitly.
+Two spellings are available:
+
+* ``co:NAME`` is a short alias for a named branch in the current
+  directory, e.g. ``brz log co:trunk``.
+
+* Any URL can carry a ``?branch=NAME`` segment parameter, e.g.
+  ``brz branch /path/to/project,branch=feature-x`` or
+  ``brz log bzr+ssh://host/project,branch=trunk``.
+
+Switching and removing
+----------------------
+
+Switch between branches::
+
+    $ brz switch trunk
+
+Delete a colocated branch (the working tree stays, pointing at whatever
+branch it was on before)::
+
+    $ brz rmbranch -d . feature-x
+
+Converting to/from colocated branches
+-------------------------------------
+
+You can convert between the "one directory per branch" layout and a
+colocated layout with ``brz reconfigure``.  See ``brz help
+reconfigure`` for details.
+
+Caveats
+-------
+
+* Colocated branches share a working tree.  Uncommitted local changes
+  carry across when you switch, which is often useful but can be
+  surprising if you expected branch-local state.
+
+* Not every format supports colocated branches.  Formats such as
+  ``2a`` do; older formats may require ``brz upgrade``.
+
+* The colocated name is distinct from the branch nickname (see
+  ``brz help nick``); the latter is a display label stored on the
+  branch, the former is the key by which the branch is identified
+  within the control directory.

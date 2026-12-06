@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * New user-guide chapter documenting colocated branches: when to
+   use them, how to create/list/switch/delete, and how to refer to
+   a specific colocated branch with ``co:`` or ``,branch=``.
+   (#1807260, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
