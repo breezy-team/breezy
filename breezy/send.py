@@ -18,7 +18,7 @@ import os
 import time
 from collections.abc import Callable
 
-from . import controldir, errors, osutils, registry, trace
+from . import controldir, directory_service, errors, osutils, registry, trace
 from .branch import Branch
 from .i18n import gettext
 from .revision import NULL_REVISION
@@ -77,6 +77,16 @@ def send(
             remembered_target_branch = "parent"
         if target_branch is None:
             raise errors.CommandError(gettext("No submit branch known or specified"))
+        # Expand directory service aliases such as ':parent' or ':push' so
+        # that the merge directive carries a real URL rather than an alias
+        # that is meaningless to the recipient.
+        target_branch = directory_service.directories.dereference(
+            target_branch, purpose="read"
+        )
+        if public_branch is not None:
+            public_branch = directory_service.directories.dereference(
+                public_branch, purpose="read"
+            )
         if remembered_target_branch is not None:
             trace.note(
                 gettext(

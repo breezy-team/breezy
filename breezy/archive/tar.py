@@ -78,7 +78,13 @@ def prepare_tarball_item(tree, root, final_path, tree_path, entry, force_mtime=N
 
 
 def tarball_generator(
-    tree, root, subdir=None, force_mtime=None, format="", recurse_nested=False
+    tree,
+    root,
+    subdir=None,
+    force_mtime=None,
+    format="",
+    recurse_nested=False,
+    exclude=None,
 ):
     """Export tree contents to a tarball.
 
@@ -95,7 +101,7 @@ def tarball_generator(
         tree.lock_read(),
     ):
         for final_path, tree_path, entry in _export_iter_entries(
-            tree, subdir, recurse_nested=recurse_nested
+            tree, subdir, recurse_nested=recurse_nested, exclude=exclude
         ):
             (item, fileobj) = prepare_tarball_item(
                 tree, root, final_path, tree_path, entry, force_mtime
@@ -108,7 +114,15 @@ def tarball_generator(
     yield buf.getvalue()
 
 
-def tgz_generator(tree, dest, root, subdir, force_mtime=None, recurse_nested=False):
+def tgz_generator(
+    tree,
+    dest,
+    root,
+    subdir,
+    force_mtime=None,
+    recurse_nested=False,
+    exclude=None,
+):
     """Export this tree to a new tar file.
 
     `dest` will be created holding the contents of this tree; if it
@@ -138,7 +152,12 @@ def tgz_generator(tree, dest, root, subdir, force_mtime=None, recurse_nested=Fal
         buf = BytesIO()
         zipstream = gzip.GzipFile(basename, "w", fileobj=buf, mtime=root_mtime)
         for chunk in tarball_generator(
-            tree, root, subdir, force_mtime, recurse_nested=recurse_nested
+            tree,
+            root,
+            subdir,
+            force_mtime,
+            recurse_nested=recurse_nested,
+            exclude=exclude,
         ):
             zipstream.write(chunk)
             # Yield the data that was written so far, rinse, repeat.
@@ -150,19 +169,14 @@ def tgz_generator(tree, dest, root, subdir, force_mtime=None, recurse_nested=Fal
         yield buf.getvalue()
 
 
-def tbz_generator(tree, dest, root, subdir, force_mtime=None, recurse_nested=False):
-    """Export this tree to a new tar file.
-
-    `dest` will be created holding the contents of this tree; if it
-    already exists, it will be clobbered, like with "tar -c".
-    """
-    return tarball_generator(
-        tree, root, subdir, force_mtime, format="bz2", recurse_nested=recurse_nested
-    )
-
-
-def plain_tar_generator(
-    tree, dest, root, subdir, force_mtime=None, recurse_nested=False
+def tbz_generator(
+    tree,
+    dest,
+    root,
+    subdir,
+    force_mtime=None,
+    recurse_nested=False,
+    exclude=None,
 ):
     """Export this tree to a new tar file.
 
@@ -170,13 +184,59 @@ def plain_tar_generator(
     already exists, it will be clobbered, like with "tar -c".
     """
     return tarball_generator(
-        tree, root, subdir, force_mtime, format="", recurse_nested=recurse_nested
+        tree,
+        root,
+        subdir,
+        force_mtime,
+        format="bz2",
+        recurse_nested=recurse_nested,
+        exclude=exclude,
     )
 
 
-def tar_xz_generator(tree, dest, root, subdir, force_mtime=None, recurse_nested=False):
+def plain_tar_generator(
+    tree,
+    dest,
+    root,
+    subdir,
+    force_mtime=None,
+    recurse_nested=False,
+    exclude=None,
+):
+    """Export this tree to a new tar file.
+
+    `dest` will be created holding the contents of this tree; if it
+    already exists, it will be clobbered, like with "tar -c".
+    """
+    return tarball_generator(
+        tree,
+        root,
+        subdir,
+        force_mtime,
+        format="",
+        recurse_nested=recurse_nested,
+        exclude=exclude,
+    )
+
+
+def tar_xz_generator(
+    tree,
+    dest,
+    root,
+    subdir,
+    force_mtime=None,
+    recurse_nested=False,
+    exclude=None,
+):
     return tar_lzma_generator(
-        tree, dest, root, subdir, force_mtime, "xz", recurse_nested=recurse_nested
+        tree,
+        dest,
+        root,
+        subdir,
+        force_mtime,
+        "xz",
+        recurse_nested=recurse_nested,
+        exclude=exclude,
     )
 
 
@@ -188,6 +248,7 @@ def tar_lzma_generator(
     force_mtime=None,
     compression_format="alone",
     recurse_nested=False,
+    exclude=None,
 ):
     """Export this tree to a new .tar.lzma file.
 
@@ -208,7 +269,12 @@ def tar_lzma_generator(
     )
 
     for chunk in tarball_generator(
-        tree, root, subdir, force_mtime=force_mtime, recurse_nested=recurse_nested
+        tree,
+        root,
+        subdir,
+        force_mtime=force_mtime,
+        recurse_nested=recurse_nested,
+        exclude=exclude,
     ):
         yield compressor.compress(chunk)
 

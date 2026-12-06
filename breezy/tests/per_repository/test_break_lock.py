@@ -25,7 +25,7 @@ class TestBreakLock(per_repository.TestCaseWithRepository):
         super().setUp()
         self.unused_repo = self.make_repository(".")
         self.repo = self.unused_repo.controldir.open_repository()
-        ui.ui_factory = ui.CannedInputUIFactory([True])
+        ui.ui_factory = ui.CannedInputUIFactory([True, True])
 
     def test_unlocked(self):
         # break lock when nothing is locked should just return
