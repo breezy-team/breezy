@@ -64,6 +64,18 @@ class TestTrace(TestCase):
         self.assertContainsRe(err, "^brz: ERROR: NotImplementedError: time travel")
         self.assertContainsRe(err, "Breezy has encountered an internal error.")
 
+    def test_format_dns_failure(self):
+        """``socket.gaierror`` is reported as a user error, not a bug."""
+        import socket
+
+        try:
+            raise socket.gaierror(-2, "Name or service not known")
+        except socket.gaierror:
+            err = _format_exception()
+        self.assertContainsRe(err, r"DNS lookup failed")
+        self.assertContainsRe(err, r"network connection")
+        self.assertNotIn("Breezy has encountered an internal error", err)
+
     def test_format_interrupt_exception(self):
         try:
             raise KeyboardInterrupt()

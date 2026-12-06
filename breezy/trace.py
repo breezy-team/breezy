@@ -543,6 +543,15 @@ def report_exception(exc_info, err_file):
         if getattr(exc_object, "errno", None) == errno.EPIPE:
             err_file.write("brz: broken pipe\n")
             return errors.EXIT_ERROR
+        import socket as _socket
+
+        if isinstance(exc_object, _socket.gaierror):
+            # DNS lookup failure: not a brz bug.
+            err_file.write(
+                "brz: ERROR: DNS lookup failed: {}\n"
+                "Check your network connection and the host name.\n".format(exc_object)
+            )
+            return errors.EXIT_ERROR
         # Might be nice to catch all of these and show them as something more
         # specific, but there are too many cases at the moment.
         report_user_error(exc_info, err_file)

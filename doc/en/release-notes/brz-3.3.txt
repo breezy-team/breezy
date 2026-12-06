@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * DNS failures (``socket.gaierror``) are now reported as a one-line
+   user error pointing at the network, instead of being blurred into
+   the generic environment-error message.  (#270329, Jelmer Vernooĳ)
+
  * ``brz info -v`` on a remote branch now reports the negotiated
    smart server protocol version alongside the local format info.
    (#308472, Jelmer Vernooĳ)
