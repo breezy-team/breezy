@@ -19,6 +19,10 @@ brz 3.3.27
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
 
+ * ``brz ls --sort=date`` lists files with the most recently
+   modified first; the default remains name-sorted.
+   (#567349, Jelmer Vernooĳ)
+
  * ``brz break-lock`` now prints which location is being checked for
    locks, so that running the command with no arguments on a local
    branch does not look like a no-op.
@@ -140,6 +144,10 @@ brz 3.3.26
 
  * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
    the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
+
+ * ``brz send --remember --mail-to=ADDRESS`` now stores the address in
+   the branch's ``submit_to`` config option, so future ``brz send``
+   invocations reuse it. (#151344, Jelmer Vernooĳ)
 
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
