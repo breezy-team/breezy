@@ -190,6 +190,11 @@ brz 3.3.27
    dirstate or fail to round-trip through the inventory XML.
    (#59968, Jelmer Vernooĳ)
 
+ * launchpad: When ``lp:`` resolves to a read-only URL because the
+   user has no Launchpad login, print a short note mentioning
+   ``launchpad-login`` instead of warning about failed writes.
+   (#346677, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)

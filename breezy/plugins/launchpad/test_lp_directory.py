@@ -94,3 +94,72 @@ class ResolveMalformedUrlTests(TestCase):
         text = str(e)
         self.assertIn("no-such-project", text)
         self.assertIn("lp:~owner/project/branch", text)
+
+
+class ResolveLoginFallbackTests(TestCase):
+    """When resolving ``lp:`` falls back to a public URL, the user should see
+
+    a short note saying so -- not a ``you must do this to write`` warning.
+    """
+
+    def _patch_resolver(self, urls):
+        from breezy.plugins.launchpad import lp_directory
+
+        self.overrideAttr(
+            lp_directory,
+            "_resolve_via_api",
+            lambda path, url, api_base_url=None: {"urls": urls},
+        )
+
+    def _notes(self):
+        from breezy import trace
+
+        captured = []
+        self.overrideAttr(trace, "note", lambda msg, *a, **kw: captured.append(msg))
+        warnings = []
+        self.overrideAttr(trace, "warning", lambda msg, *a, **kw: warnings.append(msg))
+        return captured, warnings
+
+    def test_readonly_fallback_notes_not_warns(self):
+        from breezy.plugins.launchpad import lp_directory
+
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: None)
+        self._patch_resolver(
+            [
+                "bzr+ssh://bazaar.launchpad.net/+branch/foo",
+                "http://bazaar.launchpad.net/+branch/foo",
+            ]
+        )
+        notes, warnings = self._notes()
+        result = _resolve("lp:foo")
+        self.assertEqual("http://bazaar.launchpad.net/+branch/foo", result)
+        self.assertEqual([], warnings)
+        self.assertEqual(1, len(notes))
+        self.assertIn("launchpad-login", notes[0])
+
+    def test_no_note_when_logged_in(self):
+        from breezy.plugins.launchpad import lp_directory
+
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: "alice")
+        self._patch_resolver(
+            [
+                "bzr+ssh://bazaar.launchpad.net/+branch/foo",
+                "http://bazaar.launchpad.net/+branch/foo",
+            ]
+        )
+        notes, warnings = self._notes()
+        result = _resolve("lp:foo")
+        self.assertIn("bzr+ssh://", result)
+        self.assertEqual([], notes)
+        self.assertEqual([], warnings)
+
+    def test_no_note_when_first_url_is_public(self):
+        from breezy.plugins.launchpad import lp_directory
+
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: None)
+        self._patch_resolver(["http://bazaar.launchpad.net/+branch/foo"])
+        notes, warnings = self._notes()
+        result = _resolve("lp:foo")
+        self.assertEqual("http://bazaar.launchpad.net/+branch/foo", result)
+        self.assertEqual([], notes)
+        self.assertEqual([], warnings)
