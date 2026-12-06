@@ -2400,6 +2400,10 @@ class cmd_init(Command):
             "  Append revisions to it only.",
         ),
         Option("no-tree", "Create a branch without a working tree."),
+        Option(
+            "standalone",
+            help="Do not use a shared repository, even if available.",
+        ),
     ]
 
     def run(
@@ -2409,6 +2413,7 @@ class cmd_init(Command):
         append_revisions_only=False,
         create_prefix=False,
         no_tree=False,
+        standalone=False,
     ):
         if format is None:
             format = controldir.format_registry.make_controldir("default")
@@ -2451,11 +2456,19 @@ class cmd_init(Command):
                 format=format,
                 possible_transports=[to_transport],
                 force_new_tree=force_new_tree,
+                force_new_repo=standalone,
             )
             a_controldir = branch.controldir
         else:
             from .transport.local import LocalTransport
 
+            if standalone:
+                raise errors.CommandError(
+                    gettext(
+                        "Cannot create a standalone branch at an existing"
+                        " control directory."
+                    )
+                )
             if a_controldir.has_branch():
                 if (
                     isinstance(to_transport, LocalTransport)
@@ -3059,8 +3072,9 @@ class cmd_log(Command):
       The --match option can be used for finding revisions that match a
       regular expression in a commit message, committer, author or bug.
       Specifying the option several times will match any of the supplied
-      expressions. --match-author, --match-bugs, --match-committer and
-      --match-message can be used to only match a specific field.
+      expressions.  --match-author, --match-branch-nick, --match-bugs,
+      --match-committer and --match-message can be used to only match a
+      specific field.
 
     :Tips & tricks:
 
@@ -3182,6 +3196,11 @@ class cmd_log(Command):
             help="Show revisions whose bugs match this expression.",
             type=str,
         ),
+        ListOption(
+            "match-branch-nick",
+            help="Show revisions whose branch nick matches this expression.",
+            type=str,
+        ),
     ]
     encoding_type = "replace"
 
@@ -3209,6 +3228,7 @@ class cmd_log(Command):
         match_committer=None,
         match_author=None,
         match_bugs=None,
+        match_branch_nick=None,
         omit_merges=False,
     ):
         from .log import Logger, _get_info_for_log_files, make_log_request_dict
@@ -3340,6 +3360,8 @@ class cmd_log(Command):
             match_dict["author"] = match_author
         if match_bugs:
             match_dict["bugs"] = match_bugs
+        if match_branch_nick:
+            match_dict["branch-nick"] = match_branch_nick
 
         # Build the LogRequest and execute it
         if len(files) == 0:
@@ -4460,31 +4482,9 @@ class cmd_check(Command):
     This command checks various invariants about branch and repository storage
     to detect data corruption or brz bugs.
 
-    The working tree and branch checks will only give output if a problem is
-    detected. The output fields of the repository check are:
-
-    revisions
-        This is just the number of revisions checked.  It doesn't
-        indicate a problem.
-
-    versionedfiles
-        This is just the number of versionedfiles checked.  It
-        doesn't indicate a problem.
-
-    unreferenced ancestors
-        Texts that are ancestors of other texts, but
-        are not properly referenced by the revision ancestry.  This is a
-        subtle problem that Breezy can work around.
-
-    unique file texts
-        This is the total number of unique file contents
-        seen in the checked revisions.  It does not indicate a problem.
-
-    repeated file texts
-        This is the total number of repeated texts seen
-        in the checked revisions.  Texts can be repeated when their file
-        entries are modified, but the file contents are not.  It does not
-        indicate a problem.
+    The working tree and branch checks only produce output if a problem is
+    detected.  The repository check prints a short summary of what was
+    examined; the exact fields depend on the repository format.
 
     If no restrictions are specified, all data that is found at the given
     location will be checked.
@@ -7374,6 +7374,10 @@ class cmd_switch(Command):
     takes_options = [
         "directory",
         Option("force", help="Switch even if local commits will be lost."),
+        Option(
+            "relocate",
+            help="Alias for --force; relocate a checkout to a moved branch.",
+        ),
         "revision",
         Option(
             "create-branch",
@@ -7387,11 +7391,14 @@ class cmd_switch(Command):
         self,
         to_location=None,
         force=False,
+        relocate=False,
         create_branch=False,
         revision=None,
         directory=".",
         store=False,
     ):
+        if relocate:
+            force = True
         from . import switch
 
         tree_location = directory

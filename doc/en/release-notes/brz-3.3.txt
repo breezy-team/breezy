@@ -5,6 +5,21 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``UpToDateFormat`` now says "The control directory" instead of
+   "The branch format", since the format in the message is the
+   .bzr metadir, not any individual branch.
+   (#173061, Jelmer Vernooĳ)
+
+ * Define "rich-root" in ``brz help glossary`` so users who see it
+   in error messages can find out what it means.
+   (#405456, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
@@ -102,6 +117,24 @@ brz 3.3.26
    ``brz deleted`` and ``brz renames``, matching the past-tense wording
    of ``brz status`` and the ``remove`` / ``rename`` commands.
    (#134796, Jelmer Vernooĳ)
+
+ * ``brz switch`` accepts ``--relocate`` as an alias for ``--force``,
+   matching the mental model of relocating a checkout to a moved
+   upstream branch.  (#334028, Jelmer Vernooĳ)
+
+ * ``brz init`` grows a ``--standalone`` flag, matching ``brz branch``,
+   to create a branch with its own repository even when a shared
+   repository is available in a parent directory.
+   (#333790, Jelmer Vernooĳ)
+
+ * Drop the stale, format-specific list of ``brz check`` output fields
+   from ``brz help check``.  The repository check's exact output
+   depends on the repository format, so the generic help no longer
+   tries to enumerate it.
+   (#172249, Jelmer Vernooĳ)
+
+ * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
+   the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
 
  * ``brz send --remember --mail-to=ADDRESS`` now stores the address in
    the branch's ``submit_to`` config option, so future ``brz send``
