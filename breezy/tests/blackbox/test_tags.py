@@ -118,6 +118,75 @@ class TestTagging(TestCaseWithTransport):
         remaining = sorted(branch.tags.get_tag_dict())
         self.assertEqual(["reachable"], remaining)
 
+    def test_tag_from_copies_named_tag(self):
+        """``brz tag --from LOC NAME`` copies a single tag from LOC."""
+        source = self.make_branch_and_tree("src")
+        rev1 = source.commit("c1")
+        target = self.make_branch_and_tree("tgt")
+        target.pull(source.branch)
+        # Create the tags on the source *after* the pull so the target
+        # doesn't already have them.
+        source.branch.tags.set_tag("v1", rev1)
+        source.branch.tags.set_tag("v2", rev1)
+        _out, err = self.run_bzr("tag --from ../src v1", working_dir="tgt")
+        self.assertEqual("Copied tag v1 from ../src.\n", err)
+        # Only v1 was copied.
+        self.assertEqual(
+            {"v1": rev1},
+            Branch.open("tgt").tags.get_tag_dict(),
+        )
+
+    def test_tag_from_copies_all_tags_when_no_name(self):
+        """``brz tag --from LOC`` (no name) copies every tag."""
+        source = self.make_branch_and_tree("src")
+        rev1 = source.commit("c1")
+        target = self.make_branch_and_tree("tgt")
+        target.pull(source.branch)
+        source.branch.tags.set_tag("v1", rev1)
+        source.branch.tags.set_tag("v2", rev1)
+        self.run_bzr("tag --from ../src", working_dir="tgt")
+        self.assertEqual(
+            {"v1": rev1, "v2": rev1},
+            Branch.open("tgt").tags.get_tag_dict(),
+        )
+
+    def test_tag_from_refuses_conflicting_revisions(self):
+        """Without --force, conflicting revisions error out."""
+        source = self.make_branch_and_tree("src")
+        source.commit("c1", rev_id=b"rev-a")
+        source.commit("c2", rev_id=b"rev-b")
+        source.branch.tags.set_tag("v1", b"rev-b")
+        target = self.make_branch_and_tree("tgt")
+        target.pull(source.branch)
+        target.branch.tags.set_tag("v1", b"rev-a")
+        _out, err = self.run_bzr("tag --from ../src v1", working_dir="tgt", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: Tag(s) already exist locally with different"
+            " revisions: v1; pass --force to overwrite.\n",
+            err,
+        )
+        # Target's tag is unchanged.
+        self.assertEqual(b"rev-a", Branch.open("tgt").tags.lookup_tag("v1"))
+
+    def test_tag_from_with_force_overwrites(self):
+        """With --force, conflicting tags are overwritten."""
+        source = self.make_branch_and_tree("src")
+        source.commit("c1", rev_id=b"rev-a")
+        source.commit("c2", rev_id=b"rev-b")
+        source.branch.tags.set_tag("v1", b"rev-b")
+        target = self.make_branch_and_tree("tgt")
+        target.pull(source.branch)
+        target.branch.tags.set_tag("v1", b"rev-a")
+        self.run_bzr("tag --from ../src v1 --force", working_dir="tgt")
+        self.assertEqual(b"rev-b", Branch.open("tgt").tags.lookup_tag("v1"))
+
+    def test_tag_from_missing_tag(self):
+        """Copying a tag that doesn't exist on the source yields NoSuchTag."""
+        self.make_branch_and_tree("src")
+        self.make_branch_and_tree("tgt")
+        _out, err = self.run_bzr("tag --from ../src nope", working_dir="tgt", retcode=3)
+        self.assertEqual("brz: ERROR: No such tag: nope\n", err)
+
     def test_tag_prune_dangling_rejects_combination(self):
         self.make_branch_and_tree("tree")
         _out, err = self.run_bzr(

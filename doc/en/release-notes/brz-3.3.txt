@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz tag --from LOCATION [NAME]`` copies one or all tags from
+   another branch into the current one, with ``--force`` to resolve
+   conflicts.  (#88847, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
