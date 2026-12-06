@@ -5,10 +5,25 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``UpToDateFormat`` now says "The control directory" instead of
+   "The branch format", since the format in the message is the
+   .bzr metadir, not any individual branch.
+   (#173061, Jelmer Vernooĳ)
+
+ * Define "rich-root" in ``brz help glossary`` so users who see it
+   in error messages can find out what it means.
+   (#405456, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
-:3.3.26: UNRELEASED
+:3.3.26: 2026-12-02
 
  * Document how to restrict a user to Breezy-only SSH access via an
    ``authorized_keys`` ``command=`` entry forcing ``brz serve``.
@@ -21,6 +36,105 @@ brz 3.3.26
  * launchpad: Reject ``lp://project`` and empty ``lp:`` URLs with a
    clear ``InvalidURL`` instead of a bare traceback from deeper code.
    (#1031774, Jelmer Vernooĳ)
+
+ * ``brz break-lock`` now warns and asks for an extra confirmation when
+   the lock holder process on the local machine still appears to be
+   running. (#397298, Jelmer Vernooĳ)
+
+ * ``NotBranchError`` from ``BranchFormatMetadir.find_format`` no longer
+   leaks the internal ``.bzr/branch/`` subpath; it reports the
+   user-visible control-dir URL instead. (#91614, Jelmer Vernooĳ)
+
+ * ``brz info -v`` now appends ``(needs bzr 1.16 or later)`` to the
+   format-2a repository description, matching the on-disk format
+   string, so users can tell from the summary which Breezy/Bazaar
+   version a repository needs. (#250160, Jelmer Vernooĳ)
+
+ * ``brz commit`` learned ``--add``, which adds any unknown files
+   (optionally restricted to the selected paths) before computing the
+   commit set, so an initial import can be a single step.
+   (#130617, Jelmer Vernooĳ)
+
+ * ``brz branch --stacked`` now says it is creating the *target* with
+   a stacking-capable format when the source doesn't support
+   stacking, making clear that the new branch really is stacked.
+   (#395277, Jelmer Vernooĳ)
+
+ * ``brz clean-tree --all`` is a shortcut for
+   ``--unknown --ignored --detritus``. (#331064, Jelmer Vernooĳ)
+
+ * ``brz root`` grows a ``--show-ids`` option to print the file id of
+   the tree root, which ``brz ls`` cannot show.
+   (#369612, Jelmer Vernooĳ)
+
+ * ``brz commit --strict`` now considers the specific files and
+   excludes given on the command line, so unknowns outside the
+   selection no longer block the commit.
+   (#376304, Jelmer Vernooĳ)
+
+ * ``brz init-shared-repo`` / ``init-repo`` no longer requires a
+   ``LOCATION`` argument; without one it creates the shared repository
+   in the current directory, matching ``brz init``.
+   (#247150, Jelmer Vernooĳ)
+
+ * When the commit-message editor exits with a non-zero status (killed
+   or crashed), ``brz commit`` now reports "Editor '...' exited with
+   status X; aborting commit." instead of the misleading
+   "Could not start any editor". (#176350, Jelmer Vernooĳ)
+
+ * ``brz unshelve --list`` lists active shelves, matching ``brz
+   shelve --list``. (#330254, Jelmer Vernooĳ)
+
+ * ``brz bind .`` (or binding a branch to any URL resolving to the
+   same branch) now errors with ``Cannot bind a branch to itself.``
+   instead of silently setting up a loop that later ``brz commit``
+   had to catch. (#325835, Jelmer Vernooĳ)
+
+ * ``brz export`` learned ``--exclude=PATH`` (``-x``), which omits the
+   given tree-relative paths (files or directories) from the exported
+   tree for dir, tar family and zip formats. (#174153, Jelmer Vernooĳ)
+
+ * Pack repository autopacks are now announced with a ``note`` so the
+   user can see which operation is taking extra time, instead of
+   staring at an apparently-stuck ``brz commit`` / ``brz push``.
+   (#215323, Jelmer Vernooĳ)
+
+ * ``authentication.conf`` now warns when a ``host`` entry contains a
+   colon-separated port (for example ``server:8080``) instead of the
+   dedicated ``port`` key, since the port in ``host`` is silently
+   ignored during matching.  (#374139, Jelmer Vernooĳ)
+
+ * ``brz version-info --custom --template '{tags}'`` now expands to a
+   comma-separated list of tags pointing at the selected revision.
+   (#294221, Jelmer Vernooĳ)
+
+ * ``brz merge --pull`` now lists each changed path (``+N``, ``M``,
+   ``-D`` etc.) like ``brz pull`` and ``brz merge`` already do, by
+   passing the change reporter through to ``tree.pull``.
+   (#203152, Jelmer Vernooĳ)
+
+ * ``brz removed`` and ``brz renamed`` are now aliases for
+   ``brz deleted`` and ``brz renames``, matching the past-tense wording
+   of ``brz status`` and the ``remove`` / ``rename`` commands.
+   (#134796, Jelmer Vernooĳ)
+
+ * ``brz switch`` accepts ``--relocate`` as an alias for ``--force``,
+   matching the mental model of relocating a checkout to a moved
+   upstream branch.  (#334028, Jelmer Vernooĳ)
+
+ * ``brz init`` grows a ``--standalone`` flag, matching ``brz branch``,
+   to create a branch with its own repository even when a shared
+   repository is available in a parent directory.
+   (#333790, Jelmer Vernooĳ)
+
+ * Drop the stale, format-specific list of ``brz check`` output fields
+   from ``brz help check``.  The repository check's exact output
+   depends on the repository format, so the generic help no longer
+   tries to enumerate it.
+   (#172249, Jelmer Vernooĳ)
+
+ * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
+   the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
 
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
@@ -236,6 +350,12 @@ brz 3.3.26
    now reported as a ``ParseConfigError`` instead of propagating the
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
+
+ * ``brz send`` now expands directory-service aliases such as
+   ``:parent``, ``:push`` or ``lp:...`` for the submit and public
+   branches before writing the merge directive, so recipients get a
+   real URL rather than an opaque alias.
+   (#494802, Jelmer Vernooĳ)
 
  * ``delta._ChangeReporter`` no longer crashes with ``AttributeError``
    or ``TypeError`` when a view-filtered report encounters a removed

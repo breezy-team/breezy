@@ -65,7 +65,7 @@ class _TestLockableFiles_mixin:
         l2 = self.get_lockable()
         orig_factory = breezy.ui.ui_factory
         # silent ui - no need for stdout
-        breezy.ui.ui_factory = breezy.ui.CannedInputUIFactory([True])
+        breezy.ui.ui_factory = breezy.ui.CannedInputUIFactory([True, True])
         try:
             l2.break_lock()
         finally:

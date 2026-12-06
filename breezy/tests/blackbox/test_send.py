@@ -87,6 +87,12 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         self.assertEqual(stderr.count("Using saved parent location"), 1)
         self.assertBundleContains([b"rev3"], [], cmd=["bundle"])
 
+    def test_expands_parent_alias(self):
+        """'brz send :parent' expands ':parent' before writing the directive."""
+        md = self.get_MD([":parent"])
+        expected = branch.Branch.open("branch").get_parent()
+        self.assertEqual(expected, md.target_branch)
+
     def test_uses_submit(self):
         """Submit location can be used and set."""
         self.assertBundleContains([b"rev3"], [])

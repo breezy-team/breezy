@@ -127,7 +127,9 @@ class Tags:
             overwrite=overwrite, ignore_master=ignore_master, selector=selector
         )
 
-    def set_tag(self, tag_name: str, revision: RevisionID, *, local: bool = False) -> None:
+    def set_tag(
+        self, tag_name: str, revision: RevisionID, *, local: bool = False
+    ) -> None:
         """Set a tag.
 
         :param tag_name: Tag name

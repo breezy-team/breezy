@@ -1691,7 +1691,7 @@ Format:
        control: Meta directory format 1
   working tree: Working tree format 6
         branch: Branch format 7
-    repository: Repository format 2a - rich roots, group compression and chk inventories
+    repository: Repository format 2a - rich roots, group compression and chk inventories (needs bzr 1.16 or later)
 
 Control directory:
          1 branches
@@ -1725,7 +1725,7 @@ Location:
 Format:
        control: Meta directory format 1 with support for colocated branches
         branch: Branch format 7
-    repository: Repository format 2a - rich roots, group compression and chk inventories
+    repository: Repository format 2a - rich roots, group compression and chk inventories (needs bzr 1.16 or later)
 
 Control directory:
          4 branches

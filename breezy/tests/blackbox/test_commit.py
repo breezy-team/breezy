@@ -31,6 +31,18 @@ from ..test_bedding import override_whoami
 
 
 class TestCommit(TestCaseWithTransport):
+    def test_commit_add_adds_unknowns(self):
+        """``brz commit --add`` adds unknowns before committing."""
+        self.make_branch_and_tree(".")
+        self.build_tree(["hello.txt", "other.txt"])
+        out, err = self.run_bzr("commit --add -m initial")
+        self.assertContainsRe(err, "added hello.txt")
+        self.assertContainsRe(err, "added other.txt")
+        self.assertContainsRe(err, "Committed revision 1")
+        # Nothing unknown should remain.
+        out, err = self.run_bzr("status")
+        self.assertNotContainsRe(out, "unknown:")
+
     def test_05_empty_commit(self):
         """Commit of tree with no versioned files should fail."""
         # If forced, it should succeed, but this is not tested here.
@@ -969,10 +981,10 @@ altered in u2
 
     def test_commit_recursive_checkout(self):
         """Ensure that a commit to a recursive checkout fails cleanly."""
-        self.run_bzr(["init", "test_branch"])
-        self.run_bzr(["checkout", "test_branch", "test_checkout"])
-        # bind to self
-        self.run_bzr(["bind", "."], working_dir="test_checkout")
+        tree = self.make_branch_and_tree("test_checkout")
+        # Construct a self-bound branch directly: ``brz bind .`` now refuses
+        # this, but the state can still arise from a hand-edited bound file.
+        tree.branch.set_bound_location(tree.branch.base)
         with open("test_checkout/foo.txt", "w") as f:
             f.write("hello")
         self.run_bzr(["add"], working_dir="test_checkout")

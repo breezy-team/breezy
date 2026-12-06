@@ -795,6 +795,7 @@ class Tree:
         subdir: str | None = None,
         force_mtime: int | float | None = None,
         recurse_nested: bool = False,
+        exclude: "list[str] | None" = None,
     ) -> Iterator[bytes]:
         """Create an archive of this tree.
 
@@ -803,6 +804,7 @@ class Tree:
           name: target file name
           root: Root directory name (or None)
           subdir: Subdirectory to export (or None)
+          exclude: Tree-relative paths to leave out of the archive.
         Returns: Iterator over archive chunks
         """
         from .archive import create_archive
@@ -816,6 +818,7 @@ class Tree:
                 subdir,
                 force_mtime=force_mtime,
                 recurse_nested=recurse_nested,
+                exclude=exclude,
             )
 
     @classmethod
