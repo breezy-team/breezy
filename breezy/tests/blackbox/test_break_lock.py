@@ -67,6 +67,41 @@ class TestBreakLock(tests.TestCaseWithTransport):
         # shouldn't fail and should not produce error output
         self.assertEqual("", err)
 
+    def test_break_lock_local_succeeds_on_unlocked_tree(self):
+        """``brz break-lock --local`` is a no-op (success) when nothing is locked.
+
+        Primarily this asserts the flag exists and doesn't trigger a
+        connection to the branch's master (which would be the user-visible
+        problem on a checkout of a remote branch).
+        """
+        self.run_bzr("init standalone")
+        _out, err = self.run_bzr("break-lock --local --force standalone")
+        self.assertEqual(
+            f"Checking for locks at {osutils.abspath('standalone')}/\n", err
+        )
+
+    def test_break_lock_local_requires_working_tree(self):
+        """``--local`` fails with a clear error on a branch-only location."""
+        # Create a branch with no working tree (shared-repo setup).
+        self.run_bzr("init-shared-repo --no-trees treeless")
+        self.run_bzr("init treeless/branch")
+        _out, err = self.run_bzr(
+            "break-lock --local --force treeless/branch", retcode=3
+        )
+        self.assertEqual(
+            f"Checking for locks at {osutils.abspath('treeless/branch')}/\n"
+            "brz: ERROR: --local requires a local working tree\n",
+            err,
+        )
+
+    def test_break_lock_local_rejects_config(self):
+        """``--local`` and ``--config`` are mutually exclusive."""
+        _out, err = self.run_bzr("break-lock --local --config /nonexistent", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: --local cannot be combined with --config\n",
+            err,
+        )
+
     def test_break_lock_no_interaction(self):
         """With --force, the user isn't asked for confirmation."""
         self.master_branch.lock_write()
