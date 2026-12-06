@@ -140,6 +140,10 @@ brz 3.3.26
  * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
    the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
 
+ * ``brz send --remember --mail-to=ADDRESS`` now stores the address in
+   the branch's ``submit_to`` config option, so future ``brz send``
+   invocations reuse it. (#151344, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
