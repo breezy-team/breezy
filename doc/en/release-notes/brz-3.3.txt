@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``UpToDateFormat`` now says "The control directory" instead of
+   "The branch format", since the format in the message is the
+   .bzr metadir, not any individual branch.
+   (#173061, Jelmer Vernooĳ)
+
  * ``brz info`` falls back to the control format's class name instead
    of ``unnamed`` when no registered alias matches the combination
    of branch/repository/tree formats. (#202083, Jelmer Vernooĳ)
@@ -131,6 +136,9 @@ brz 3.3.26
    depends on the repository format, so the generic help no longer
    tries to enumerate it.
    (#172249, Jelmer Vernooĳ)
+
+ * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
+   the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
 
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
