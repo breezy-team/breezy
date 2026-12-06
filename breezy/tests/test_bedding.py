@@ -18,10 +18,9 @@
 """Tests for deriving user configuration from system environment."""
 
 import os
-import re
 import sys
 
-from .. import bedding, get_global_state, osutils, tests, trace
+from .. import bedding, osutils, tests
 
 if sys.platform == "win32":
     from .. import win32utils
@@ -74,12 +73,15 @@ class TestConfigPathFallback(tests.TestCaseInTempDir):
         self.overrideEnv("XDG_CACHE_HOME", "")
         self.bzr_home = os.path.join(self.test_dir, ".bazaar")
         os.mkdir(self.bzr_home)
-        # The warning is suppressed after the first call; reset it so each
-        # test can observe the warning if it needs to.
-        self.overrideAttr(bedding, "_bazaar_fallback_warned", False)
 
     def test_config_dir(self):
         self.assertEqual(bedding.config_dir(), self.bzr_home)
+
+    def test_breezy_config_dir(self):
+        self.assertEqual(
+            bedding.breezy_config_dir(),
+            osutils.pathjoin(self.test_home_dir, "breezy"),
+        )
 
     def test_config_dir_is_unicode(self):
         self.assertIsInstance(bedding.config_dir(), str)
@@ -97,42 +99,10 @@ class TestConfigPathFallback(tests.TestCaseInTempDir):
             bedding.authentication_config_path(), self.bzr_home + "/authentication.conf"
         )
 
-    def test_warns_about_bazaar_fallback(self):
-        """Falling back to ~/.bazaar emits a warning once per process."""
-        messages = []
-        self.overrideAttr(
-            trace, "warning", lambda msg, *args: messages.append(msg % args)
-        )
-        bedding.config_dir()
-        self.assertEqual(1, len(messages))
-        self.assertContainsRe(messages[0], r"Using legacy Bazaar configuration")
-        self.assertContainsRe(messages[0], re.escape(self.bzr_home))
-        # Second call does not re-warn.
-        bedding.config_dir()
-        self.assertEqual(1, len(messages))
-
-    def test_warns_about_bazaar_fallback_suppressed(self):
-        """The ~/.bazaar fallback warning can be suppressed via config."""
+    def test_config_dir_ignores_broken_bazaar_conf(self):
         with open(os.path.join(self.bzr_home, "bazaar.conf"), "w") as f:
-            f.write("[DEFAULT]\nsuppress_warnings = legacy_bazaar_config\n")
-        messages = []
-        self.overrideAttr(
-            trace, "warning", lambda msg, *args: messages.append(msg % args)
-        )
-        bedding.config_dir()
-        self.assertEqual([], messages)
-
-    def test_warns_about_bazaar_fallback_suppressed_cmdline(self):
-        """The ~/.bazaar fallback warning can be suppressed via -O."""
-        get_global_state().cmdline_overrides._from_cmdline(
-            ["suppress_warnings=legacy_bazaar_config"]
-        )
-        messages = []
-        self.overrideAttr(
-            trace, "warning", lambda msg, *args: messages.append(msg % args)
-        )
-        bedding.config_dir()
-        self.assertEqual([], messages)
+            f.write("[unclosed\n")
+        self.assertEqual(bedding.config_dir(), self.bzr_home)
 
 
 class TestConfigPathFallbackWindows(tests.TestCaseInTempDir):
