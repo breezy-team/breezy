@@ -3072,8 +3072,9 @@ class cmd_log(Command):
       The --match option can be used for finding revisions that match a
       regular expression in a commit message, committer, author or bug.
       Specifying the option several times will match any of the supplied
-      expressions. --match-author, --match-bugs, --match-committer and
-      --match-message can be used to only match a specific field.
+      expressions.  --match-author, --match-branch-nick, --match-bugs,
+      --match-committer and --match-message can be used to only match a
+      specific field.
 
     :Tips & tricks:
 
@@ -3195,6 +3196,11 @@ class cmd_log(Command):
             help="Show revisions whose bugs match this expression.",
             type=str,
         ),
+        ListOption(
+            "match-branch-nick",
+            help="Show revisions whose branch nick matches this expression.",
+            type=str,
+        ),
     ]
     encoding_type = "replace"
 
@@ -3222,6 +3228,7 @@ class cmd_log(Command):
         match_committer=None,
         match_author=None,
         match_bugs=None,
+        match_branch_nick=None,
         omit_merges=False,
     ):
         from .log import Logger, _get_info_for_log_files, make_log_request_dict
@@ -3353,6 +3360,8 @@ class cmd_log(Command):
             match_dict["author"] = match_author
         if match_bugs:
             match_dict["bugs"] = match_bugs
+        if match_branch_nick:
+            match_dict["branch-nick"] = match_branch_nick
 
         # Build the LogRequest and execute it
         if len(files) == 0:
