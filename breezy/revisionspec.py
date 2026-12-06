@@ -553,6 +553,12 @@ class RevisionSpec_head(RevisionSpec):
     # colon would mismatch the no-colon syntax users want.
 
     def _match_on(self, branch, revs):
+        trace.warning(
+            gettext(
+                "Revision spec '%s' is an alias for 'last:1'; use 'last:1' instead."
+            ),
+            self.user_spec,
+        )
         last_revno, last_revision_id = branch.last_revision_info()
         if not last_revno:
             raise errors.NoCommits(branch)
