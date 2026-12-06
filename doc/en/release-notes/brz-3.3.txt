@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz init`` in a directory that also contains a foreign VCS
+   working copy (Subversion, Mercurial, ...) no longer errors out
+   with ``UnsupportedVcs``; it creates the bzr control directory
+   alongside. (#278858, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
