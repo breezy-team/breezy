@@ -26,7 +26,6 @@ lazy_import(
     globals(),
     """
 from breezy import (
-    config,
     osutils,
     trace,
     win32utils,
@@ -84,15 +83,11 @@ def bazaar_config_dir():
     return osutils.pathjoin(base, ".bazaar")
 
 
-_bazaar_fallback_warned = False
-
-
-def _config_dir():
-    """Return per-user configuration directory as unicode string.
+def breezy_config_dir():
+    """Return the Breezy per-user configuration directory without Bazaar fallback.
 
     By default this is %APPDATA%/breezy on Windows, $XDG_CONFIG_HOME/breezy on
-    Mac OS X and Linux. If the breezy config directory doesn't exist but
-    the bazaar one (see bazaar_config_dir()) does, use that instead.
+    Mac OS X and Linux.
     """
     # TODO: Global option --config-dir to override this.
     base = os.environ.get("BRZ_HOME")
@@ -111,35 +106,25 @@ def _config_dir():
         base = os.environ.get("XDG_CONFIG_HOME")
         if base is None:
             base = osutils.pathjoin(osutils._get_home_dir(), ".config")
-    breezy_dir = osutils.pathjoin(base, "breezy")
+    return osutils.pathjoin(base, "breezy")
+
+
+def _config_dir():
+    """Return per-user configuration directory as unicode string.
+
+    By default this is %APPDATA%/breezy on Windows, $XDG_CONFIG_HOME/breezy on
+    Mac OS X and Linux. If the breezy config directory doesn't exist but
+    the bazaar one (see bazaar_config_dir()) does, use that instead.
+    """
+    breezy_dir = breezy_config_dir()
     if osutils.isdir(breezy_dir):
         return (breezy_dir, "breezy")
     # If the breezy directory doesn't exist, but the bazaar one does, use that:
     bazaar_dir = bazaar_config_dir()
     if osutils.isdir(bazaar_dir):
         trace.mutter("Using Bazaar configuration directory (%s)", bazaar_dir)
-        _warn_bazaar_fallback(bazaar_dir, breezy_dir)
         return (bazaar_dir, "bazaar")
     return (breezy_dir, "breezy")
-
-
-def _warn_bazaar_fallback(bazaar_dir, breezy_dir):
-    """Warn the user, once per process, about the Bazaar config fallback.
-
-    Suggests they move their configuration to the new breezy location.
-    """
-    global _bazaar_fallback_warned
-    if _bazaar_fallback_warned:
-        return
-    _bazaar_fallback_warned = True
-    if "legacy_bazaar_config" in config.GlobalStack().get("suppress_warnings"):
-        return
-    trace.warning(
-        "Using legacy Bazaar configuration in %s. "
-        "Consider moving your configuration to %s.",
-        bazaar_dir,
-        breezy_dir,
-    )
 
 
 def config_dir():
