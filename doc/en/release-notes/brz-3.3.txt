@@ -380,6 +380,10 @@ brz 3.3.27
    ``breezy.conf``.
    (#1698246, Jelmer Vernooĳ)
 
+ * ``brz status --show-ids`` now also shows the revision ids of
+   pending merges, not just file ids.
+   (#355649, Jelmer Vernooĳ)
+
  * ``brz branch`` and ``brz info -v`` now say "mainline revision"
    when they report the branch tip's revno, to avoid confusion
    with repository total counts (which include merged revisions).
