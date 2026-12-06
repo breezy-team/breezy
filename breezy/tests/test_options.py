@@ -37,7 +37,17 @@ class OptionTests(TestCase):
         # to cmd_commit, when they are meant to be about option parsing in
         # general.
         self.assertEqual(
-            ([], {"author": [], "exclude": [], "fixes": [], "help": True, "bugs": []}),
+            (
+                [],
+                {
+                    "author": [],
+                    "exclude": [],
+                    "fixes": [],
+                    "help": True,
+                    "bugs": [],
+                    "commit_property": [],
+                },
+            ),
             parse_args(cmd_commit(), ["--help"]),
         )
         self.assertEqual(
@@ -49,6 +59,7 @@ class OptionTests(TestCase):
                     "fixes": [],
                     "message": "biter",
                     "bugs": [],
+                    "commit_property": [],
                 },
             ),
             parse_args(cmd_commit(), ["--message=biter"]),
@@ -59,7 +70,13 @@ class OptionTests(TestCase):
         self.assertEqual(
             (
                 ["-file-with-dashes"],
-                {"author": [], "exclude": [], "fixes": [], "bugs": []},
+                {
+                    "author": [],
+                    "exclude": [],
+                    "fixes": [],
+                    "bugs": [],
+                    "commit_property": [],
+                },
             ),
             parse_args(cmd_commit(), ["--", "-file-with-dashes"]),
         )
