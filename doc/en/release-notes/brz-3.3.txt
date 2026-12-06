@@ -5,6 +5,17 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``UnknownFormatError`` now mentions the running Breezy version
+   and hints that the repository may have been created by a newer
+   Breezy or by a plugin not installed here.
+   (#89570, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
