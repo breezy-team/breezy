@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz mv`` output appends ``/`` to directory sources/destinations,
+   matching the way ``brz status`` renders renames.
+   (#40507, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

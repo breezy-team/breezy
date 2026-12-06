@@ -37,6 +37,17 @@ class TestMove(TestCaseWithTransport):
         self.assertPathExists(to_path)
         self.assertInWorkingTree(to_path)
 
+    def test_mv_shows_directory_indicator(self):
+        """``brz mv dir newdir`` appends ``/`` to directories."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["dir/", "f"])
+        tree.add(["dir", "f"])
+        tree.commit("init")
+        out, _err = self.run_bzr(["mv", "dir", "newdir"])
+        self.assertEqual("dir/ => newdir/\n", out)
+        out, _err = self.run_bzr(["mv", "f", "g"])
+        self.assertEqual("f => g\n", out)
+
     def test_mv_modes(self):
         """Test two modes of operation for mv."""
         tree = self.make_branch_and_tree(".")
