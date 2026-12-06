@@ -181,7 +181,7 @@ class TestErrors(tests.TestCase):
     def test_up_to_date(self):
         error = errors.UpToDateFormat("someformat")
         self.assertEqualDiff(
-            "The branch format someformat is already at the most recent format.",
+            "The control directory someformat is already at the most recent format.",
             str(error),
         )
 

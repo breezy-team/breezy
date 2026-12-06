@@ -3072,8 +3072,9 @@ class cmd_log(Command):
       The --match option can be used for finding revisions that match a
       regular expression in a commit message, committer, author or bug.
       Specifying the option several times will match any of the supplied
-      expressions. --match-author, --match-bugs, --match-committer and
-      --match-message can be used to only match a specific field.
+      expressions.  --match-author, --match-branch-nick, --match-bugs,
+      --match-committer and --match-message can be used to only match a
+      specific field.
 
     :Tips & tricks:
 
@@ -3195,6 +3196,11 @@ class cmd_log(Command):
             help="Show revisions whose bugs match this expression.",
             type=str,
         ),
+        ListOption(
+            "match-branch-nick",
+            help="Show revisions whose branch nick matches this expression.",
+            type=str,
+        ),
     ]
     encoding_type = "replace"
 
@@ -3222,6 +3228,7 @@ class cmd_log(Command):
         match_committer=None,
         match_author=None,
         match_bugs=None,
+        match_branch_nick=None,
         omit_merges=False,
     ):
         from .log import Logger, _get_info_for_log_files, make_log_request_dict
@@ -3353,6 +3360,8 @@ class cmd_log(Command):
             match_dict["author"] = match_author
         if match_bugs:
             match_dict["bugs"] = match_bugs
+        if match_branch_nick:
+            match_dict["branch-nick"] = match_branch_nick
 
         # Build the LogRequest and execute it
         if len(files) == 0:
@@ -3483,6 +3492,15 @@ class cmd_ls(Command):
         "null",
         "show-ids",
         "directory",
+        Option(
+            "sort",
+            type=str,
+            help=(
+                "Sort entries by SORT: 'name' (default, alphabetical) "
+                "or 'date' (most recently modified first)."
+            ),
+            argname="SORT",
+        ),
     ]
     aliases = ["dir"]
 
@@ -3501,9 +3519,14 @@ class cmd_ls(Command):
         show_ids=False,
         path=None,
         directory=None,
+        sort="name",
     ):
         if kind and kind not in ("file", "directory", "symlink", "tree-reference"):
             raise errors.CommandError(gettext("invalid kind specified"))
+        if sort not in ("name", "date"):
+            raise errors.CommandError(
+                gettext("--sort must be 'name' or 'date', not %r") % sort
+            )
 
         if verbose and null:
             raise errors.CommandError(gettext("Cannot set both --verbose and --null"))
@@ -3543,9 +3566,28 @@ class cmd_ls(Command):
                 note(gettext("Ignoring files outside view. View is %s") % view_str)
 
         self.enter_context(tree.lock_read())
-        for fp, fc, fkind, entry in tree.list_files(
+        entries = tree.list_files(
             include_root=False, from_dir=relpath, recursive=recursive
-        ):
+        )
+        if sort == "date":
+            # Materialise, then sort by file mtime descending (newest first).
+            # Fall back to zero for entries with no mtime (symlinks, missing
+            # kinds, etc.).
+            def _mtime(item):
+                fp, _fc, fkind, _entry = item
+                if fkind != "file":
+                    return 0.0
+                from .tree import FileTimestampUnavailable
+
+                try:
+                    return tree.get_file_mtime(
+                        osutils.pathjoin(relpath, fp) if relpath else fp
+                    )
+                except FileTimestampUnavailable:
+                    return 0.0
+
+            entries = sorted(entries, key=_mtime, reverse=True)
+        for fp, fc, fkind, entry in entries:
             # Apply additional masking
             if not all and not selection[fc]:
                 continue
