@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``LockContention`` now replaces the raw
+   ``[Errno 11] Resource temporarily unavailable`` that fcntl returns
+   with a hint pointing at ``brz break-lock``.  (#317731,
+   Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)

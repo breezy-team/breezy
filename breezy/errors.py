@@ -19,6 +19,8 @@ __docformat__ = "google"
 """Exceptions for bzr, and reporting of them.
 """
 
+import errno
+
 from vcsgraph.errors import (  # noqa: F401
     GraphCycleError,
     NoCommonAncestor,
@@ -759,7 +761,21 @@ class LockContention(LockError):
 
     def __init__(self, lock, msg=""):
         self.lock = lock
-        self.msg = msg
+        self.msg = self._friendly_msg(msg)
+
+    @staticmethod
+    def _friendly_msg(msg):
+        """Turn an OSError like ``[Errno 11] Resource temporarily unavailable``
+
+        into something an end user can act on: another ``brz`` process (or a
+        plugin running in the same tree) is already holding the lock.
+        """
+        if isinstance(msg, OSError) and msg.errno in (errno.EAGAIN, errno.EACCES):
+            return (
+                "another brz process is holding this lock; wait for it to "
+                "finish, or use ``brz break-lock`` if you are sure it is gone"
+            )
+        return msg
 
 
 class LockBroken(LockError):

@@ -50,6 +50,24 @@ class TestErrors(tests.TestCase):
                     ('"message" not allowed in "errors.{}._fmt"'.format(c.__name__)),
                 )
 
+    def test_lock_contention_translates_eagain(self):
+        """An ``[Errno 11]`` OSError becomes a human-readable hint."""
+        import errno as _errno
+
+        err = errors.LockContention(
+            "/tmp/tree/.bzr/dirstate",
+            OSError(_errno.EAGAIN, "Resource temporarily unavailable"),
+        )
+        text = str(err)
+        self.assertNotIn("Errno 11", text)
+        self.assertContainsRe(text, r"another brz process is holding this lock")
+        self.assertContainsRe(text, r"brz break-lock")
+
+    def test_lock_contention_preserves_plain_message(self):
+        """Non-OSError messages are left unchanged."""
+        err = errors.LockContention("/tmp/tree/.bzr/dirstate", "something else")
+        self.assertIn("something else", str(err))
+
     def test_duplicate_help_prefix(self):
         error = errors.DuplicateHelpPrefix("foo")
         self.assertEqualDiff(
