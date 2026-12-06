@@ -6957,7 +6957,11 @@ class cmd_send(Command):
             " the working tree, --no-strict disables the check.",
         ),
         Option("mail-to", help="Mail the request to this address.", type=str),
-        "revision",
+        custom_help(
+            "revision",
+            help="Revisions to include in the merge directive "
+            "(``-r X`` sends from submit branch to X; ``-r X..Y`` sends X+1..Y).",
+        ),
         "message",
         Option("body", help="Body for the email.", type=str),
         RegistryOption(
