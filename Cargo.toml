@@ -18,7 +18,7 @@ documentation = "https://www.breezy-vcs.org/doc/"
 members = ["lib-rio"]
 
 [workspace.package]
-version = "3.3.25"
+version = "3.3.26"
 
 [[bin]]
 name = "brz"

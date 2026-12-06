@@ -591,7 +591,7 @@ class TestPackRepository(TestCaseWithTransport):
     def prepare_for_break_lock(self):
         # Setup the global ui factory state so that a break-lock method call
         # will find usable input in the input stream.
-        ui.ui_factory = ui.CannedInputUIFactory([True])
+        ui.ui_factory = ui.CannedInputUIFactory([True, True])
 
     def test_break_lock_breaks_physical_lock(self):
         repo = self.make_repository(".", format=self.get_format())

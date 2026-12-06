@@ -58,6 +58,12 @@ Location:
         dir = ControlDir.open(".")
         self.assertTrue(dir.open_repository())
 
+    def test_init_repo_default_location(self):
+        """LOCATION defaults to the current directory. (#247150)"""
+        _out, _err = self.run_bzr("init-shared-repository")
+        dir = ControlDir.open(".")
+        self.assertIs(dir.open_repository().is_shared(), True)
+
     def test_init(self):
         self.run_bzr("init-shared-repo a")
         self.run_bzr("init --format=default a/b")

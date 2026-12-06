@@ -413,6 +413,55 @@ class TestExport(TestCaseWithTransport):
             "export --uncommitted latest",
         )
 
+    def test_dir_export_exclude(self):
+        tree = self.make_branch_and_tree("branch")
+        self.build_tree(["branch/a", "branch/b/", "branch/b/c", "branch/b/d"])
+        tree.add(["a", "b", "b/c", "b/d"])
+        tree.commit("1")
+        self.run_bzr(["export", "--exclude", "b/c", "out", "branch"])
+        self.assertPathExists("out/a")
+        self.assertPathExists("out/b/d")
+        self.assertPathDoesNotExist("out/b/c")
+
+    def test_dir_export_exclude_short(self):
+        tree = self.make_branch_and_tree("branch")
+        self.build_tree(["branch/a", "branch/b/", "branch/b/c"])
+        tree.add(["a", "b", "b/c"])
+        tree.commit("1")
+        self.run_bzr(["export", "-x", "b", "out", "branch"])
+        self.assertPathExists("out/a")
+        self.assertPathDoesNotExist("out/b")
+
+    def test_tar_export_exclude(self):
+        tree = self.make_branch_and_tree("branch")
+        self.build_tree(["branch/a", "branch/b/", "branch/b/c", "branch/b/d"])
+        tree.add(["a", "b", "b/c", "b/d"])
+        tree.commit("1")
+        self.run_bzr(["export", "-x", "b/c", "out.tar", "branch"])
+        with tarfile.open("out.tar") as tf:
+            self.assertEqual(
+                ["out/a", "out/b", "out/b/d"], sorted(tf.getnames())
+            )
+
+    def test_zip_export_exclude(self):
+        tree = self.make_branch_and_tree("branch")
+        self.build_tree(["branch/a", "branch/b/", "branch/b/c", "branch/b/d"])
+        tree.add(["a", "b", "b/c", "b/d"])
+        tree.commit("1")
+        self.run_bzr(["export", "-x", "b/c", "out.zip", "branch"])
+        with zipfile.ZipFile("out.zip") as zf:
+            self.assertEqual(
+                ["out/a", "out/b/", "out/b/d"], sorted(zf.namelist())
+            )
+
+    def test_export_exclude_multiple(self):
+        tree = self.make_branch_and_tree("branch")
+        self.build_tree(["branch/a", "branch/b", "branch/c"])
+        tree.add(["a", "b", "c"])
+        tree.commit("1")
+        self.run_bzr(["export", "-x", "a", "-x", "c", "out", "branch"])
+        self.assertEqual(["b"], sorted(os.listdir("out")))
+
     def test_zip_export_per_file_timestamps(self):
         tree = self.example_branch()
         self.build_tree_contents([("branch/har", b"foo")])
