@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * launchpad: When an ``lp:`` path has no matching git repository,
+   name the path and show the ``lp:~owner/project/branch`` syntax so
+   typos are easier to spot. (#93609, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
