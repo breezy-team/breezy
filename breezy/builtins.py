@@ -721,6 +721,25 @@ class cmd_revno(Command):
         self.outf.write(revno + "\n")
 
 
+class cmd_parents(Command):
+    __doc__ = """Show the parent revision-ids of the working tree.
+
+    The first line is the base revision; any subsequent lines are
+    pending merge revisions.  This is useful when preparing a partial
+    commit while a merge is in progress.
+    """
+
+    _see_also = ["info", "revision-info"]
+    takes_options = ["directory"]
+
+    @display_command
+    def run(self, directory="."):
+        tree, _rel = WorkingTree.open_containing(directory)
+        self.enter_context(tree.lock_read())
+        for parent_id in tree.get_parent_ids():
+            self.outf.write(parent_id.decode("ascii") + "\n")
+
+
 class cmd_revision_info(Command):
     __doc__ = """Show revision number and revision id for a given revision identifier.
     """

@@ -428,6 +428,11 @@ brz 3.3.27
    "no supported schemes".
    (#854713, Jelmer Vernooĳ)
 
+ * New command ``brz parents`` prints the working tree's parent
+   revision ids (basis + pending merges).  Previously the only way
+   to get this was a Python one-liner.
+   (#83874, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
