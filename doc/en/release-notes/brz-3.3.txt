@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``Contents conflict`` messages now say *why* they fired --
+   "file kinds disagree, or binary files differ" -- so users can
+   distinguish them from the better-understood text conflict.
+   (#745491, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
