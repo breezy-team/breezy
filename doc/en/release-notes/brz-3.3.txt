@@ -5,6 +5,18 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz commit`` now accepts ``--commit-property name=value`` to
+   attach custom revision properties, e.g. ``--commit-property
+   reviewer=alice``.  Reserved names (``branch-nick``, ``authors``,
+   ``bugs``) remain managed by brz.
+   (#86652, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 

@@ -4158,6 +4158,14 @@ class cmd_commit(Command):
             type=str,
             help="Set the author's name, if it's different from the committer.",
         ),
+        ListOption(
+            "commit-property",
+            type=str,
+            help="Set a custom revision property, as ``name=value``.  "
+            "May be given more than once.  Reserved names like "
+            "``branch-nick``, ``authors`` and ``bugs`` cannot be set "
+            "this way.",
+        ),
         Option(
             "local",
             help="Perform a local commit in a bound "
@@ -4260,6 +4268,7 @@ class cmd_commit(Command):
         message_encoding=None,
         edit=False,
         add=False,
+        commit_property=None,
     ):
         import itertools
 
@@ -4282,6 +4291,26 @@ class cmd_commit(Command):
                 ) from exc
 
         properties = {}
+
+        # Apply any --commit-property name=value overrides.  Refuse to
+        # overwrite properties Breezy manages itself.
+        if commit_property:
+            reserved = {"branch-nick", "authors", "author", "bugs"}
+            for entry in commit_property:
+                if "=" not in entry:
+                    raise errors.CommandError(
+                        gettext("--commit-property expects name=value, got %r") % entry
+                    )
+                name, _, value = entry.partition("=")
+                if name in reserved:
+                    raise errors.CommandError(
+                        gettext(
+                            "revision property %r is set by brz; "
+                            "cannot override via --commit-property"
+                        )
+                        % name
+                    )
+                properties[name] = value
 
         tree, selected_list = WorkingTree.open_containing_paths(selected_list)
         if selected_list == [""]:
@@ -6253,9 +6282,7 @@ class cmd_bind(Command):
             # Binding a branch to itself leaves commit stuck in an
             # infinite master-lookup loop; refuse up front rather than
             # letting the user discover this at commit time.
-            raise errors.CommandError(
-                gettext("Cannot bind a branch to itself.")
-            )
+            raise errors.CommandError(gettext("Cannot bind a branch to itself."))
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:
