@@ -675,9 +675,11 @@ class cmd_parents(Command):
 
     @display_command
     def run(self, directory=".", revision=None):
-        if revision is not None:
-            rev_spec = _get_one_revision("parents", revision)
-            branch, _rel = Branch.open_containing(directory)
+        rev_spec = _get_one_revision("parents", revision)
+        tree, branch, _relpath = controldir.ControlDir.open_containing_tree_or_branch(
+            directory
+        )
+        if rev_spec is not None:
             self.enter_context(branch.lock_read())
             rev_id = rev_spec.as_revision_id(branch)
             if _mod_revision.is_null(rev_id):
@@ -685,10 +687,8 @@ class cmd_parents(Command):
             else:
                 parent_ids = branch.repository.get_revision(rev_id).parent_ids
         else:
-            try:
-                tree, _rel = WorkingTree.open_containing(directory)
-            except (errors.NoWorkingTree, errors.NotLocalUrl) as exc:
-                raise errors.NoWorkingTree(directory) from exc
+            if tree is None:
+                raise errors.NoWorkingTree(directory)
             self.enter_context(tree.lock_read())
             parent_ids = tree.get_parent_ids()
         self.cleanup_now()
