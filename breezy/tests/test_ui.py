@@ -157,6 +157,18 @@ class TestTextUIFactory(tests.TestCase):
             # return None on EOF
             self.assertEqual(None, choose())
 
+    def test_text_ui_choose_question_mark_prints_help(self):
+        """Typing '?' at a prompt lists each shortcut and what it does."""
+        stdin_text = "?\ny\n"
+        with ui_testing.TextUIFactory(stdin_text) as factory:
+            result = factory.choose("Shelve?", "&yes\n&No\n&edit manually\n&finish")
+            self.assertEqual(0, result)
+            err = factory.stderr.getvalue()
+            self.assertContainsRe(err, r"y - yes")
+            self.assertContainsRe(err, r"n - no")
+            self.assertContainsRe(err, r"e - edit manually")
+            self.assertContainsRe(err, r"f - finish")
+
     def test_text_ui_choose_no_default(self):
         stdin_text = (
             " \n"  # no default, invalid!

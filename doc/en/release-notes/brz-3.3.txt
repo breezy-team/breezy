@@ -190,6 +190,11 @@ brz 3.3.27
    dirstate or fail to round-trip through the inventory XML.
    (#59968, Jelmer Vernooĳ)
 
+ * Interactive prompts (e.g. ``brz shelve`` hunk selection) now
+   respond to ``?`` by printing the shortcut list, so the ``[e]dit
+   manually`` option is discoverable when ``change_editor`` is set.
+   (#517652, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
