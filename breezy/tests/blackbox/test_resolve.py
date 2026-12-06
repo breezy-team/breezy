@@ -94,7 +94,7 @@ $ brz commit -q -m second trunk
 $ echo modified > tree/foo
 $ brz update tree
 2>RM  foo => foo.THIS
-2>Contents conflict in foo
+2>Contents conflict in foo (file kinds disagree, or binary files differ)
 2>1 conflicts encountered.
 2>Updated to revision 2 of branch ...
 $ rm tree/foo.BASE tree/foo.THIS
@@ -122,7 +122,7 @@ $ echo modified > tree/foo
 $ brz update tree
 2>+N  .bzrignore
 2>RM  foo => foo.THIS
-2>Contents conflict in foo
+2>Contents conflict in foo (file kinds disagree, or binary files differ)
 2>1 conflicts encountered.
 2>Updated to revision 2 of branch ...
 $ brz resolve --take-other --all -d tree
@@ -166,7 +166,7 @@ Now on revision 2 (1 new revision).
 2>RM  dir/file => dir/file.THIS
 2>Conflict: can't delete dir because it is not empty.  Not deleting.
 2>Conflict because dir is not versioned, but has versioned children...
-2>Contents conflict in dir/file
+2>Contents conflict in dir/file (file kinds disagree, or binary files differ)
 2>3 conflicts encountered.
 """)
         self.run_script("""\

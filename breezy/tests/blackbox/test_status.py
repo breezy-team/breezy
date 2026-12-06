@@ -331,14 +331,18 @@ class BranchStatus(TestCaseWithTransport):
         tof = StringIO()
         show_tree_status(tree, specific_files=["dir2"], to_file=tof)
         self.assertEqualDiff(
-            "conflicts:\n  Contents conflict in dir2\n", tof.getvalue()
+            "conflicts:\n"
+            "  Contents conflict in dir2 (file kinds disagree, or binary files differ)\n",
+            tof.getvalue(),
         )
 
         tree.set_conflicts([conflicts.ContentsConflict("dir2/file1")])
         tof = StringIO()
         show_tree_status(tree, specific_files=["dir2"], to_file=tof)
         self.assertEqualDiff(
-            "conflicts:\n  Contents conflict in dir2/file1\n", tof.getvalue()
+            "conflicts:\n"
+            "  Contents conflict in dir2/file1 (file kinds disagree, or binary files differ)\n",
+            tof.getvalue(),
         )
 
     def _prepare_nonexistent(self):
