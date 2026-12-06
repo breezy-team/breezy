@@ -50,6 +50,21 @@ class TestErrors(tests.TestCase):
                     ('"message" not allowed in "errors.{}._fmt"'.format(c.__name__)),
                 )
 
+    def test_unsupported_format_hints_both_directions(self):
+        """``UnsupportedFormatError`` hints at both 'brz upgrade' and brz itself.
+
+        The old wording told users to run ``brz upgrade``, which is wrong
+        when the on-disk format is newer than the installed brz.
+        """
+        err = errors.UnsupportedFormatError(format="FancyNewFormat")
+        self.assertEqualDiff(
+            "Unsupported branch format: FancyNewFormat\n"
+            "If this is an older format, run 'brz upgrade'; if it is newer "
+            "(created by a later Breezy or a plugin), upgrade Breezy or "
+            "install the plugin.",
+            str(err),
+        )
+
     def test_duplicate_help_prefix(self):
         error = errors.DuplicateHelpPrefix("foo")
         self.assertEqualDiff(
