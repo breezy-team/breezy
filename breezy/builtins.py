@@ -661,6 +661,41 @@ class cmd_revno(Command):
         self.outf.write(revno + "\n")
 
 
+class cmd_parents(Command):
+    __doc__ = """Show the parent revision-ids of the working tree or a revision.
+
+    Without --revision, the first line is the base revision and any
+    subsequent lines are pending merge revisions.  With --revision,
+    prints the parent revision-ids of that revision.
+    """
+
+    hidden = True
+    _see_also = ["status", "revision-info"]
+    takes_options = ["directory", "revision"]
+
+    @display_command
+    def run(self, directory=".", revision=None):
+        if revision is not None:
+            rev_spec = _get_one_revision("parents", revision)
+            branch, _rel = Branch.open_containing(directory)
+            self.enter_context(branch.lock_read())
+            rev_id = rev_spec.as_revision_id(branch)
+            if _mod_revision.is_null(rev_id):
+                parent_ids = []
+            else:
+                parent_ids = branch.repository.get_revision(rev_id).parent_ids
+        else:
+            try:
+                tree, _rel = WorkingTree.open_containing(directory)
+            except (errors.NoWorkingTree, errors.NotLocalUrl) as exc:
+                raise errors.NoWorkingTree(directory) from exc
+            self.enter_context(tree.lock_read())
+            parent_ids = tree.get_parent_ids()
+        self.cleanup_now()
+        for parent_id in parent_ids:
+            self.outf.write(parent_id.decode("utf-8") + "\n")
+
+
 class cmd_revision_info(Command):
     __doc__ = """Show revision number and revision id for a given revision identifier.
     """
