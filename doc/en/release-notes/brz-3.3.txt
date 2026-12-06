@@ -365,6 +365,12 @@ brz 3.3.26
    real URL rather than an opaque alias.
    (#494802, Jelmer Vernooĳ)
 
+ * ``brz shelve``'s final confirmation prompt now says "Shelve the N
+   selected change(s)?" (matching ``brz unshelve --preview``), and
+   ``brz shelve --destroy`` asks "Destroy the N selected change(s)?"
+   to make the destructive action more obvious.
+   (#519919, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
