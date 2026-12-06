@@ -102,7 +102,7 @@ def _resolve(url, _lp_login=None):
     if "launchpad" in debug.debug_flags:
         trace.mutter("resolve_lp_path(%r) == %r", url, result)
 
-    _warned_login = False
+    skipped_login_required = False
     chosen_scheme = None
     saw_login_required = False
     for url in result["urls"]:
@@ -114,13 +114,7 @@ def _resolve(url, _lp_login=None):
             if _lp_login is not None:
                 chosen_scheme = scheme
                 break
-            if _lp_login is None:
-                if not _warned_login:
-                    trace.warning(
-                        "You have not informed brz of your Launchpad ID, and you must do this to\n"
-                        'write to Launchpad or access private data.  See "brz help launchpad-login".'
-                    )
-                    _warned_login = True
+            skipped_login_required = True
         else:
             chosen_scheme = scheme
             break
@@ -144,6 +138,11 @@ def _resolve(url, _lp_login=None):
             "Using anonymous HTTP(S) access to Launchpad. If you get a "
             '"Not a branch" error for a private repository, try '
             '"brz launchpad-login YOUR_ID" to use SSH.'
+        )
+    elif skipped_login_required:
+        trace.note(
+            'Using read-only %s access; set a Launchpad ID with "brz launchpad-login" to push.'
+            % chosen_scheme
         )
     return url
 
