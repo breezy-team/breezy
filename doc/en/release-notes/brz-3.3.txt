@@ -27,6 +27,11 @@ brz 3.3.27
    modified first; the default remains name-sorted.
    (#567349, Jelmer Vernooĳ)
 
+ * ``UnknownFormatError`` now mentions the running Breezy version
+   and hints that the repository may have been created by a newer
+   Breezy or by a plugin not installed here.
+   (#89570, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
