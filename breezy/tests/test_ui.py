@@ -163,11 +163,15 @@ class TestTextUIFactory(tests.TestCase):
         with ui_testing.TextUIFactory(stdin_text) as factory:
             result = factory.choose("Shelve?", "&yes\n&No\n&edit manually\n&finish")
             self.assertEqual(0, result)
-            err = factory.stderr.getvalue()
-            self.assertContainsRe(err, r"y - yes")
-            self.assertContainsRe(err, r"n - no")
-            self.assertContainsRe(err, r"e - edit manually")
-            self.assertContainsRe(err, r"f - finish")
+            self.assertEqual(
+                "Shelve? ([y]es, [N]o, [e]dit manually, [f]inish): "
+                "  y - yes\n"
+                "  n - no\n"
+                "  e - edit manually\n"
+                "  f - finish\n"
+                "Shelve? ([y]es, [N]o, [e]dit manually, [f]inish): yes\n",
+                factory.stderr.getvalue(),
+            )
 
     def test_text_ui_choose_no_default(self):
         stdin_text = (
