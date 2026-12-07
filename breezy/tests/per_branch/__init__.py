@@ -171,6 +171,7 @@ def load_tests(loader, standard_tests, pattern):
         "dotted_revno_to_revision_id",
         "get_rev_id",
         "get_revision_id_to_revno_map",
+        "has_revision",
         "hooks",
         "http",
         "iter_merge_sorted_revisions",
