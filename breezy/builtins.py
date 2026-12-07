@@ -6479,11 +6479,11 @@ class cmd_break_lock(Command):
                     gettext("--local requires a local working tree")
                 ) from exc
             wt.break_lock()
-            return
-        try:
-            control.break_lock()
-        except NotImplementedError:
-            pass
+        else:
+            try:
+                control.break_lock()
+            except NotImplementedError:
+                pass
 
 
 class cmd_wait_until_signalled(Command):
