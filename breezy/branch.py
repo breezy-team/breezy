@@ -2052,7 +2052,7 @@ class PullResult(_Result):
         tag_updates = getattr(self, "tag_updates", None)
         if not is_quiet():
             if self.old_revid != self.new_revid:
-                old_revno = getattr(self, "old_revno", None)
+                old_revno = self.old_revno
                 new_revno = self.new_revno
                 if (
                     isinstance(old_revno, int)
