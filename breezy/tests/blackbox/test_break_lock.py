@@ -86,12 +86,12 @@ class TestBreakLock(tests.TestCaseWithTransport):
         _out, err = self.run_bzr(
             "break-lock --local --force treeless/branch", retcode=3
         )
-        self.assertContainsRe(err, r"--local requires a local working tree")
+        self.assertEqual("brz: ERROR: --local requires a local working tree\n", err)
 
     def test_break_lock_local_rejects_config(self):
         """``--local`` and ``--config`` are mutually exclusive."""
         _out, err = self.run_bzr("break-lock --local --config /nonexistent", retcode=3)
-        self.assertContainsRe(err, r"--local cannot be combined with --config")
+        self.assertEqual("brz: ERROR: --local cannot be combined with --config\n", err)
 
     def test_break_lock_no_interaction(self):
         """With --force, the user isn't asked for confirmation."""
