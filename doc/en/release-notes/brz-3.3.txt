@@ -5,17 +5,6 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
-brz 3.3.27
-##########
-
-:3.3.27: UNRELEASED
-
- * ``brz annotate -r X..Y`` now works: it annotates the file at
-   the upper bound of the range.  Previously it refused with
-   "takes exactly one revision identifier".
-   (#700878, Jelmer Vernooĳ)
-
-
 brz 3.3.26
 ##########
 

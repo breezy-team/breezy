@@ -6138,11 +6138,6 @@ class cmd_annotate(Command):
             self.enter_context(wt.lock_read())
         else:
             self.enter_context(branch.lock_read())
-        # Accept a two-revision range (``-r X..Y``) by using the upper
-        # bound; annotate is inherently point-in-time so there is no
-        # natural "range" meaning (bug 700878).
-        if revision is not None and len(revision) == 2:
-            revision = [revision[1] if revision[1].spec else revision[0]]
         tree = _get_one_revision_tree("annotate", revision, branch=branch)
         self.enter_context(tree.lock_read())
         if wt is not None and revision is None:
