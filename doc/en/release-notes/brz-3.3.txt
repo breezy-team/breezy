@@ -405,6 +405,10 @@ brz 3.3.26
    to make the destructive action more obvious.
    (#519919, Jelmer Vernooĳ)
 
+ * ``delta._ChangeReporter`` no longer crashes with ``AttributeError``
+   or ``TypeError`` when a view-filtered report encounters a removed
+   file (whose new-side path is ``None``). (#1030689, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
