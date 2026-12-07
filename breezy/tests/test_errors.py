@@ -54,7 +54,7 @@ class TestErrors(tests.TestCase):
         """An ``[Errno 11]`` OSError becomes a human-readable hint."""
         import errno as _errno
 
-        err = errors.LockContention(
+        err = errors.LockContention.from_oserror(
             "/tmp/tree/.bzr/dirstate",
             OSError(_errno.EAGAIN, "Resource temporarily unavailable"),
         )

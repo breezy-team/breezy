@@ -761,21 +761,17 @@ class LockContention(LockError):
 
     def __init__(self, lock, msg=""):
         self.lock = lock
-        self.msg = self._friendly_msg(msg)
+        self.msg = msg
 
-    @staticmethod
-    def _friendly_msg(msg):
-        """Turn an OSError like ``[Errno 11] Resource temporarily unavailable``
-
-        into something an end user can act on: another ``brz`` process (or a
-        plugin running in the same tree) is already holding the lock.
-        """
-        if isinstance(msg, OSError) and msg.errno in (errno.EAGAIN, errno.EACCES):
-            return (
+    @classmethod
+    def from_oserror(cls, lock, error):
+        """Create a lock contention error from a failed fcntl lock attempt."""
+        if error.errno in (errno.EAGAIN, errno.EACCES):
+            error = (
                 "another brz process is holding this lock; wait for it to "
                 "finish, or use ``brz break-lock`` if you are sure it is gone"
             )
-        return msg
+        return cls(lock, error)
 
 
 class LockBroken(LockError):
