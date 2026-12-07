@@ -70,3 +70,26 @@ class ResolveMalformedUrlTests(TestCase):
 
     def test_lp_slash_only_rejected(self):
         self.assertRaises(InvalidURL, _resolve, "lp:///")
+
+    def test_missing_project_mentions_path_and_syntax(self):
+        """When the project has no git repo, name the path and show the
+        full lp:~owner/project/branch syntax so users can fix typos."""
+        from . import lp_api, lp_directory
+
+        class _Repos:
+            def getByPath(self, path):
+                return None
+
+        class _Launchpad:
+            git_repositories = _Repos()
+
+        self.overrideAttr(lp_api, "connect_launchpad", lambda *a, **kw: _Launchpad())
+        e = self.assertRaises(
+            InvalidURL,
+            lp_directory._resolve_via_api,
+            "no-such-project",
+            "lp:no-such-project",
+        )
+        text = str(e)
+        self.assertIn("no-such-project", text)
+        self.assertIn("lp:~owner/project/branch", text)

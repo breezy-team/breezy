@@ -181,7 +181,7 @@ class TestErrors(tests.TestCase):
     def test_up_to_date(self):
         error = errors.UpToDateFormat("someformat")
         self.assertEqualDiff(
-            "The branch format someformat is already at the most recent format.",
+            "The control directory someformat is already at the most recent format.",
             str(error),
         )
 
@@ -334,8 +334,13 @@ class TestErrors(tests.TestCase):
         )
 
     def test_unknown_format(self):
+        """``UnknownFormatError`` mentions the running brz version."""
         err = errors.UnknownFormatError("bar", kind="foo")
-        self.assertEqual("Unknown foo format: 'bar'", str(err))
+        text = str(err)
+        self.assertContainsRe(text, r"Unknown foo format: 'bar'")
+        import breezy
+
+        self.assertContainsRe(text, re.escape(breezy.__version__))
 
     def test_tip_change_rejected(self):
         err = errors.TipChangeRejected("Unicode message\N{INTERROBANG}")
