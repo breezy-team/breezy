@@ -15,9 +15,22 @@ brz 3.3.27
    .bzr metadir, not any individual branch.
    (#173061, Jelmer Vernooĳ)
 
+ * launchpad: When an ``lp:`` path has no matching git repository,
+   name the path and show the ``lp:~owner/project/branch`` syntax so
+   typos are easier to spot. (#93609, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
+
+ * ``brz ls --sort=date`` lists files with the most recently
+   modified first; the default remains name-sorted.
+   (#567349, Jelmer Vernooĳ)
+
+ * ``UnknownFormatError`` now mentions the running Breezy version
+   and hints that the repository may have been created by a newer
+   Breezy or by a plugin not installed here.
+   (#89570, Jelmer Vernooĳ)
 
 
 brz 3.3.26
@@ -135,6 +148,23 @@ brz 3.3.26
 
  * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
    the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
+
+ * ``brz send --remember --mail-to=ADDRESS`` now stores the address in
+   the branch's ``submit_to`` config option, so future ``brz send``
+   invocations reuse it. (#151344, Jelmer Vernooĳ)
+
+ * ``get_user_plugin_path`` creates the user plugin directory (e.g.
+   ``$HOME/.config/breezy/plugins``) on first access, so users can drop
+   a plugin into it without having to create the directory by hand.
+   (#198105, Jelmer Vernooĳ)
+
+ * ``brz info`` now shows the previously-bound master under
+   ``old bound branch`` for a branch that was unbound, mirroring what
+   ``brz bind`` (no args) would re-attach to. (#274636, Jelmer Vernooĳ)
+
+ * ``brz ls -v`` now prints the file size (right-justified, ``-`` for
+   non-regular entries) between the status flag and the path.
+   (#224965, Jelmer Vernooĳ)
 
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
@@ -356,6 +386,12 @@ brz 3.3.26
    branches before writing the merge directive, so recipients get a
    real URL rather than an opaque alias.
    (#494802, Jelmer Vernooĳ)
+
+ * ``brz shelve``'s final confirmation prompt now says "Shelve the N
+   selected change(s)?" (matching ``brz unshelve --preview``), and
+   ``brz shelve --destroy`` asks "Destroy the N selected change(s)?"
+   to make the destructive action more obvious.
+   (#519919, Jelmer Vernooĳ)
 
  * ``brz modified`` and ``brz added`` no longer quote filenames
    containing spaces or special characters. Use ``--null`` with

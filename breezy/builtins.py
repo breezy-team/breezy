@@ -3492,6 +3492,15 @@ class cmd_ls(Command):
         "null",
         "show-ids",
         "directory",
+        Option(
+            "sort",
+            type=str,
+            help=(
+                "Sort entries by SORT: 'name' (default, alphabetical) "
+                "or 'date' (most recently modified first)."
+            ),
+            argname="SORT",
+        ),
     ]
     aliases = ["dir"]
 
@@ -3510,9 +3519,14 @@ class cmd_ls(Command):
         show_ids=False,
         path=None,
         directory=None,
+        sort="name",
     ):
         if kind and kind not in ("file", "directory", "symlink", "tree-reference"):
             raise errors.CommandError(gettext("invalid kind specified"))
+        if sort not in ("name", "date"):
+            raise errors.CommandError(
+                gettext("--sort must be 'name' or 'date', not %r") % sort
+            )
 
         if verbose and null:
             raise errors.CommandError(gettext("Cannot set both --verbose and --null"))
@@ -3552,9 +3566,28 @@ class cmd_ls(Command):
                 note(gettext("Ignoring files outside view. View is %s") % view_str)
 
         self.enter_context(tree.lock_read())
-        for fp, fc, fkind, entry in tree.list_files(
+        entries = tree.list_files(
             include_root=False, from_dir=relpath, recursive=recursive
-        ):
+        )
+        if sort == "date":
+            # Materialise, then sort by file mtime descending (newest first).
+            # Fall back to zero for entries with no mtime (symlinks, missing
+            # kinds, etc.).
+            def _mtime(item):
+                fp, _fc, fkind, _entry = item
+                if fkind != "file":
+                    return 0.0
+                from .tree import FileTimestampUnavailable
+
+                try:
+                    return tree.get_file_mtime(
+                        osutils.pathjoin(relpath, fp) if relpath else fp
+                    )
+                except FileTimestampUnavailable:
+                    return 0.0
+
+            entries = sorted(entries, key=_mtime, reverse=True)
+        for fp, fc, fkind, entry in entries:
             # Apply additional masking
             if not all and not selection[fc]:
                 continue
@@ -3570,6 +3603,19 @@ class cmd_ls(Command):
                 except views.FileOutsideView:
                     continue
 
+            # For verbose, figure out the size (before we mangle fp with
+            # the display prefix).
+            if verbose:
+                if fkind == "file":
+                    try:
+                        size = tree.get_file_size(fp)
+                    except (errors.NoSuchFile, NotImplementedError):
+                        size_str = "-"
+                    else:
+                        size_str = str(size) if size is not None else "-"
+                else:
+                    size_str = "-"
+
             # Output the entry
             if prefix:
                 fp = osutils.pathjoin(prefix, fp)
@@ -3577,7 +3623,7 @@ class cmd_ls(Command):
             outstring = fp + kindch
             ui.ui_factory.clear_term()
             if verbose:
-                outstring = f"{fc:<8} {outstring}"
+                outstring = f"{fc:<8} {size_str:>10}  {outstring}"
                 if show_ids and getattr(entry, "file_id", None) is not None:
                     outstring = f"{outstring:<50} {entry.file_id.decode('utf-8')}"
                 self.outf.write(outstring + "\n")
