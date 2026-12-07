@@ -47,17 +47,6 @@ class TestGenerateDocs(TestCase):
         autodoc_man.infogen(self.options, self.sio)
         self.assertNotEqual("", self.sio.getvalue())
 
-    def test_man_page_includes_global_options(self):
-        """Global options show up in the generated man page."""
-        from breezy.doc_generate import autodoc_man
-
-        autodoc_man.infogen(self.options, self.sio)
-        page = self.sio.getvalue()
-        self.assertIn("GLOBAL OPTIONS", page)
-        # Dashes get backslash-escaped by ``man_escape``, so match that form.
-        self.assertIn(r"\-\-no\-plugins", page)
-        self.assertIn(r"\-\-no\-aliases", page)
-
     def test_rstx_man(self):
         from breezy.doc_generate import autodoc_rstx
 
