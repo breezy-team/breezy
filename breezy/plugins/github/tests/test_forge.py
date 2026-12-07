@@ -21,7 +21,22 @@ from datetime import datetime
 from ....errors import UnexpectedHttpStatus
 from ....tests import TestCase, http_server
 from ....transport import get_transport
+from .. import _ssh_authentication_hint
 from ..forge import GitHub, parse_timestring
+
+
+class SSHAuthenticationHintTests(TestCase):
+    def test_github_host(self):
+        for host in ("github.com", "GitHub.COM."):
+            with self.subTest(host=host):
+                hint = _ssh_authentication_hint(host)
+                self.assertIn("https://github.com/settings/keys", hint)
+                self.assertIn("'git' as the SSH username", hint)
+
+    def test_other_hosts(self):
+        for host in ("notgithub.com", "github.com.example.net", "", None):
+            with self.subTest(host=host):
+                self.assertIsNone(_ssh_authentication_hint(host))
 
 
 class ParseTimestringTests(TestCase):

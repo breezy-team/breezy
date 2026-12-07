@@ -14,6 +14,10 @@ brz 3.3.27
    ``bazaar.launchpad.net`` now point at ``launchpad-login`` and
    ``+editsshkeys``. (#238776, Jelmer Vernooĳ)
 
+ * With the GitHub plugin enabled, Paramiko SSH authentication errors
+   against ``github.com`` point to GitHub's SSH key settings and suggest
+   using the ``git`` SSH username.
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
