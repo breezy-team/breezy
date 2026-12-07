@@ -10,10 +10,9 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
- * SSH authentication errors against ``bazaar.launchpad.net`` now
-   point at ``launchpad-login`` and ``+editsshkeys`` instead of
-   leaving the user to guess why ``lp:`` resolved to a URL they
-   cannot authenticate against. (#238776, Jelmer Vernooĳ)
+ * With the Launchpad plugin enabled, SSH authentication errors against
+   ``bazaar.launchpad.net`` now point at ``launchpad-login`` and
+   ``+editsshkeys``. (#238776, Jelmer Vernooĳ)
 
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.

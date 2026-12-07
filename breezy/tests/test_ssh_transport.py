@@ -17,6 +17,7 @@
 from breezy import config
 from breezy.errors import SSHVendorNotFound, UnknownSSH
 from breezy.tests import TestCase, TestCaseWithTransport
+from breezy.transport import ssh
 from breezy.transport.ssh import (
     LSHSubprocessVendor,
     OpenSSHSubprocessVendor,
@@ -24,26 +25,24 @@ from breezy.transport.ssh import (
     SSHCorpSubprocessVendor,
     SSHVendorManager,
     StrangeHostname,
-    _launchpad_ssh_hint,
 )
 
 
-class TestLaunchpadSSHHint(TestCase):
-    def test_launchpad_host_hint(self):
-        hint = _launchpad_ssh_hint("bazaar.launchpad.net")
-        self.assertIn("launchpad-login", hint)
-        self.assertIn("+editsshkeys", hint)
+class TestSSHAuthenticationHints(TestCase):
+    def test_no_hooks(self):
+        self.assertEqual("", ssh._authentication_failure_hints("example.com"))
 
-    def test_launchpad_host_subdomain_hint(self):
-        hint = _launchpad_ssh_hint("codehost.bazaar.launchpad.net")
-        self.assertIn("launchpad-login", hint)
-
-    def test_other_host_no_hint(self):
-        self.assertEqual("", _launchpad_ssh_hint("example.com"))
-
-    def test_empty_host_no_hint(self):
-        self.assertEqual("", _launchpad_ssh_hint(""))
-        self.assertEqual("", _launchpad_ssh_hint(None))
+    def test_combines_hints_for_host(self):
+        for callback, name in [
+            (lambda host: "First hint for " + host, "first"),
+            (lambda host: None, "skip"),
+            (lambda host: "Second hint for " + host, "second"),
+        ]:
+            ssh.hooks.install_named_hook("authentication_failure_hint", callback, name)
+        self.assertEqual(
+            "\nFirst hint for example.com\nSecond hint for example.com",
+            ssh._authentication_failure_hints("example.com"),
+        )
 
 
 class TestSSHVendorManager(SSHVendorManager):

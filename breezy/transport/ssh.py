@@ -27,6 +27,7 @@ import sys
 from binascii import hexlify
 
 from .. import bedding, config, errors, osutils, trace, ui
+from ..hooks import Hooks
 
 try:
     import paramiko
@@ -524,15 +525,28 @@ class PLinkSubprocessVendor(SubprocessVendor):
 register_ssh_vendor("plink", PLinkSubprocessVendor())
 
 
-def _launchpad_ssh_hint(host):
-    """Appended to SSH auth errors when ``host`` is a Launchpad bazaar host."""
-    if host and host.endswith("bazaar.launchpad.net"):
-        return (
-            "\nUpload an SSH public key at "
-            "https://launchpad.net/~<your-id>/+editsshkeys and set "
-            "``brz launchpad-login`` to that id."
+class SSHHooks(Hooks):
+    def __init__(self):
+        super().__init__("breezy.transport.ssh", "hooks")
+        self.add_hook(
+            "authentication_failure_hint",
+            "Called on the client when Paramiko SSH authentication fails. "
+            "The callback receives the SSH hostname and returns a hint string "
+            "without a leading newline, or None if it has no hint.",
+            (3, 3, 27),
         )
-    return ""
+
+
+hooks = SSHHooks()
+
+
+def _authentication_failure_hints(host):
+    hints = []
+    for callback in hooks["authentication_failure_hint"]:
+        hint = callback(host)
+        if hint:
+            hints.append("\n" + hint)
+    return "".join(hints)
 
 
 def _paramiko_auth(username, password, host, port, paramiko_transport):
@@ -594,7 +608,10 @@ def _paramiko_auth(username, password, host, port, paramiko_transport):
         raise errors.ConnectionError(
             "Unable to authenticate to SSH host as"
             "\n  {}@{}\nsupported auth types: {}{}".format(
-                username, host, supported_auth_types, _launchpad_ssh_hint(host)
+                username,
+                host,
+                supported_auth_types,
+                _authentication_failure_hints(host),
             )
         )
 
@@ -614,14 +631,14 @@ def _paramiko_auth(username, password, host, port, paramiko_transport):
         except paramiko.SSHException as e:
             raise errors.ConnectionError(
                 "Unable to authenticate to SSH host as\n  {}@{}\n{}".format(
-                    username, host, _launchpad_ssh_hint(host)
+                    username, host, _authentication_failure_hints(host)
                 ),
                 e,
             )
     else:
         raise errors.ConnectionError(
             "Unable to authenticate to SSH host as  {}@{}{}".format(
-                username, host, _launchpad_ssh_hint(host)
+                username, host, _authentication_failure_hints(host)
             )
         )
 
