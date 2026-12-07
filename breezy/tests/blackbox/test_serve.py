@@ -130,6 +130,13 @@ class TestBzrServe(TestBzrServeBase):
         self.assertEqual(b"", result[0])
         self.assertEqual(b"", result[1])
 
+    def _read_stderr_skipping_accept(self, process):
+        """Read a line of stderr, skipping any 'accepted connection' notes."""
+        while True:
+            line = process.stderr.readline()
+            if not line.startswith(b"accepted connection from "):
+                return line
+
     def assertServerFinishesCleanly(self, process):
         """Shutdown the brz serve instance process looking for errors."""
         # Shutdown the server
@@ -137,7 +144,14 @@ class TestBzrServe(TestBzrServeBase):
             process, retcode=3, send_signal=signal.SIGINT
         )
         self.assertEqual(b"", result[0])
-        self.assertEqual(b"brz: interrupted\n", result[1])
+        # Strip any 'accepted connection from X:Y' lines that were emitted as
+        # clients connected during the test.
+        stderr_lines = [
+            line
+            for line in result[1].splitlines(keepends=True)
+            if not line.startswith(b"accepted connection from ")
+        ]
+        self.assertEqual(b"brz: interrupted\n", b"".join(stderr_lines))
 
     def make_read_requests(self, branch):
         """Do some read only requests."""
@@ -271,7 +285,7 @@ class TestBzrServe(TestBzrServeBase):
         m = t.get_smart_medium()
         m.read_bytes(1)
         # Now, we wait for timeout to trigger
-        err = process.stderr.readline()
+        err = self._read_stderr_skipping_accept(process)
         self.assertEqual(
             b"Connection Timeout: disconnecting client after 0.2 seconds\n", err
         )
@@ -291,7 +305,7 @@ class TestBzrServe(TestBzrServeBase):
         m = t.get_smart_medium()
         m.read_bytes(1)
         # Now, we wait for timeout to trigger
-        err = process.stderr.readline()
+        err = self._read_stderr_skipping_accept(process)
         self.assertEqual(
             b"Connection Timeout: disconnecting client after 0.1 seconds\n", err
         )
@@ -312,7 +326,10 @@ class TestBzrServe(TestBzrServeBase):
         # Wait for the server to notice the signal, and then read the actual
         # body of the response. That way we know that it is waiting for the
         # request to finish
-        self.assertEqual(b"Requested to stop gracefully\n", process.stderr.readline())
+        self.assertEqual(
+            b"Requested to stop gracefully\n",
+            self._read_stderr_skipping_accept(process),
+        )
         self.assertIn(
             process.stderr.readline(), (b"", b"Waiting for 1 client(s) to finish\n")
         )
