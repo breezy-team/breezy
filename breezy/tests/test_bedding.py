@@ -20,7 +20,7 @@
 import os
 import sys
 
-from .. import bedding, osutils, tests
+from .. import bedding, osutils, tests, trace
 
 if sys.platform == "win32":
     from .. import win32utils
@@ -73,15 +73,35 @@ class TestConfigPathFallback(tests.TestCaseInTempDir):
         self.overrideEnv("XDG_CACHE_HOME", "")
         self.bzr_home = os.path.join(self.test_dir, ".bazaar")
         os.mkdir(self.bzr_home)
+        self.brz_home = osutils.pathjoin(self.test_home_dir, "breezy")
+        self.overrideAttr(bedding, "_bazaar_fallback_warned", False)
+        self.warnings = []
+        self.overrideAttr(
+            trace, "warning", lambda msg, *args: self.warnings.append(msg % args)
+        )
 
     def test_config_dir(self):
         self.assertEqual(bedding.config_dir(), self.bzr_home)
 
-    def test_breezy_config_dir(self):
+    def test_warns_once_about_bazaar_fallback(self):
+        # Selecting the config directory does not need to parse bazaar.conf.
+        with open(os.path.join(self.bzr_home, "bazaar.conf"), "w") as f:
+            f.write("[unclosed\n")
+        self.assertEqual(self.bzr_home, bedding.config_dir())
+        self.assertEqual(self.bzr_home, bedding.config_dir())
         self.assertEqual(
-            bedding.breezy_config_dir(),
-            osutils.pathjoin(self.test_home_dir, "breezy"),
+            [
+                f"Using legacy Bazaar configuration in {self.bzr_home}. "
+                f"Consider moving it to {self.brz_home} "
+                "(and renaming bazaar.conf to breezy.conf)."
+            ],
+            self.warnings,
         )
+
+    def test_no_warning_when_breezy_dir_exists(self):
+        os.mkdir(self.brz_home)
+        self.assertEqual(self.brz_home, bedding.config_dir())
+        self.assertEqual([], self.warnings)
 
     def test_config_dir_is_unicode(self):
         self.assertIsInstance(bedding.config_dir(), str)
@@ -98,11 +118,6 @@ class TestConfigPathFallback(tests.TestCaseInTempDir):
         self.assertEqual(
             bedding.authentication_config_path(), self.bzr_home + "/authentication.conf"
         )
-
-    def test_config_dir_ignores_broken_bazaar_conf(self):
-        with open(os.path.join(self.bzr_home, "bazaar.conf"), "w") as f:
-            f.write("[unclosed\n")
-        self.assertEqual(bedding.config_dir(), self.bzr_home)
 
 
 class TestConfigPathFallbackWindows(tests.TestCaseInTempDir):
