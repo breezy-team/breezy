@@ -27,6 +27,10 @@ brz 3.3.27
    against ``github.com`` point to GitHub's SSH key settings and suggest
    using the ``git`` SSH username.
 
+ * ``brz info`` falls back to the control format's class name instead
+   of ``unnamed`` when no registered alias matches the combination
+   of branch/repository/tree formats. (#202083, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
