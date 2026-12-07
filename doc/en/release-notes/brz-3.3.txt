@@ -32,6 +32,10 @@ brz 3.3.27
    Breezy or by a plugin not installed here.
    (#89570, Jelmer Vernooĳ)
 
+ * ``brz mv`` output appends ``/`` to directory sources/destinations,
+   matching the way ``brz status`` renders renames.
+   (#40507, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
