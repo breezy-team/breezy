@@ -19,6 +19,14 @@ brz 3.3.27
    name the path and show the ``lp:~owner/project/branch`` syntax so
    typos are easier to spot. (#93609, Jelmer Vernooĳ)
 
+ * With the Launchpad plugin enabled, SSH authentication errors against
+   ``bazaar.launchpad.net`` now point at ``launchpad-login`` and
+   ``+editsshkeys``. (#238776, Jelmer Vernooĳ)
+
+ * With the GitHub plugin enabled, Paramiko SSH authentication errors
+   against ``github.com`` point to GitHub's SSH key settings and suggest
+   using the ``git`` SSH username.
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
@@ -31,6 +39,10 @@ brz 3.3.27
    and hints that the repository may have been created by a newer
    Breezy or by a plugin not installed here.
    (#89570, Jelmer Vernooĳ)
+
+ * ``brz mv`` output appends ``/`` to directory sources/destinations,
+   matching the way ``brz status`` renders renames.
+   (#40507, Jelmer Vernooĳ)
 
  * Document that ``brz resolve --auto`` refuses to mark a file
    containing a line of seven or more ``<``, ``=`` or ``>``
