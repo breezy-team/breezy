@@ -633,7 +633,7 @@ def import_git_objects(
             try:
                 for i, head in enumerate(revision_ids[offset : offset + batch_size]):
                     if pb is not None:
-                        pb.update("fetching revisions", offset + i, len(revision_ids))
+                        pb.update("transferring revisions", offset + i, len(revision_ids))
                     import_git_commit(
                         repo,
                         mapping,
