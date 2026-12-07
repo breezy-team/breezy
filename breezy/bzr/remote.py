@@ -2891,6 +2891,16 @@ class RemoteRepository(_mod_repository.Repository, _RpcHelper, lock._RelockDebug
             if response != (b"ok",):
                 raise errors.UnexpectedSmartServerResponse(response)
 
+    def count_obsolete_pack_files(self):
+        """Return the number of obsolete pack files in the backing repository."""
+        if not vfs.vfs_enabled():
+            return 0
+        try:
+            self._ensure_real()
+            return self._real_repository.count_obsolete_pack_files()
+        except (errors.NoSuchFile, errors.TransportError):
+            return 0
+
     @property
     def revisions(self):
         """Decorate the real repository for now.
