@@ -3603,6 +3603,19 @@ class cmd_ls(Command):
                 except views.FileOutsideView:
                     continue
 
+            # For verbose, figure out the size (before we mangle fp with
+            # the display prefix).
+            if verbose:
+                if fkind == "file":
+                    try:
+                        size = tree.get_file_size(fp)
+                    except (errors.NoSuchFile, NotImplementedError):
+                        size_str = "-"
+                    else:
+                        size_str = str(size) if size is not None else "-"
+                else:
+                    size_str = "-"
+
             # Output the entry
             if prefix:
                 fp = osutils.pathjoin(prefix, fp)
@@ -3610,7 +3623,7 @@ class cmd_ls(Command):
             outstring = fp + kindch
             ui.ui_factory.clear_term()
             if verbose:
-                outstring = f"{fc:<8} {outstring}"
+                outstring = f"{fc:<8} {size_str:>10}  {outstring}"
                 if show_ids and getattr(entry, "file_id", None) is not None:
                     outstring = f"{outstring:<50} {entry.file_id.decode('utf-8')}"
                 self.outf.write(outstring + "\n")
