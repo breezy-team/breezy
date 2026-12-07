@@ -330,9 +330,7 @@ class Branch(ControlComponent):
         # stop_revision must be a descendant of last_revision
         graph = self.repository.get_graph()
         if last_rev is not None:
-            if not graph.is_ancestor(last_rev, revision_id):
-                # our previous tip is not merged into stop_revision
-                self._raise_divergence(graph, last_rev, revision_id, other_branch)
+            self._require_descendant(last_rev, revision_id, graph, other_branch)
         # make a new revision history from the graph
         parents_map = graph.get_parent_map([revision_id])
         if revision_id not in parents_map:
@@ -831,9 +829,7 @@ class Branch(ControlComponent):
                 (_mod_revision.NULL_REVISION, 0),
             ]
             if last_rev is not None:
-                if not graph.is_ancestor(last_rev, revision_id):
-                    # our previous tip is not merged into stop_revision
-                    self._raise_divergence(graph, last_rev, revision_id, other_branch)
+                self._require_descendant(last_rev, revision_id, graph, other_branch)
             try:
                 revno = graph.find_distance_to_null(revision_id, known_revision_ids)
             except vcsgraph.errors.GhostRevisionsHaveNoRevno as e:
@@ -1485,16 +1481,22 @@ class Branch(ControlComponent):
         relation = self._revision_relations(revision_a, revision_b, graph)
         if relation == "b_descends_from_a":
             return True
-        elif relation == "diverged":
-            self._raise_divergence(graph, revision_a, revision_b, other_branch)
+        elif relation in ("diverged", "unrelated"):
+            self._raise_divergence(relation, other_branch)
         elif relation == "a_descends_from_b":
             return False
         else:
             raise AssertionError("invalid relation: {!r}".format(relation))
 
-    def _raise_divergence(self, graph, revision_a, revision_b, other_branch):
+    def _require_descendant(self, last_rev, revision_id, graph, other_branch):
+        """Reject replacing the previous tip with a non-descendant."""
+        relation = self._revision_relations(last_rev, revision_id, graph)
+        if relation != "b_descends_from_a":
+            self._raise_divergence(relation, other_branch)
+
+    def _raise_divergence(self, relation, other_branch):
         """Raise the error for a rejected update between these revisions."""
-        if not graph.find_lca(revision_a, revision_b) - {_mod_revision.NULL_REVISION}:
+        if relation == "unrelated":
             from .i18n import gettext
 
             raise errors.UnrelatedBranches(
@@ -1508,13 +1510,15 @@ class Branch(ControlComponent):
     def _revision_relations(self, revision_a, revision_b, graph):
         """Determine the relationship between two revisions.
 
-        Returns: One of: 'a_descends_from_b', 'b_descends_from_a', 'diverged'
+        Returns: One of 'a_descends_from_b', 'b_descends_from_a', 'diverged',
+            or 'unrelated'.
         """
         heads = graph.heads([revision_a, revision_b])
         if heads == {revision_b}:
             return "b_descends_from_a"
         elif heads == {revision_a, revision_b}:
-            # These branches have diverged
+            if not graph.find_lca(revision_a, revision_b) - {_mod_revision.NULL_REVISION}:
+                return "unrelated"
             return "diverged"
         elif heads == {revision_a}:
             return "a_descends_from_b"

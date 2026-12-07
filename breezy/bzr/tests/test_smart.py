@@ -1358,6 +1358,22 @@ class TestSmartServerBranchRequestSetLastRevisionEx(
         # The branch tip was not changed.
         self.assertEqual(b"child-2", self.tree.branch.last_revision())
 
+    def test_not_allow_unrelated(self):
+        with self.tree.lock_write():
+            self.tree.add("")
+            original_rev = self.tree.commit("original root")
+        other = self.make_branch_and_memory_tree("other")
+        with other.lock_write():
+            other.add("")
+            unrelated_rev = other.commit("unrelated root")
+        self.tree.branch.fetch(other.branch)
+
+        self.assertEqual(
+            smart_req.FailedSmartServerResponse((b"Diverged",)),
+            self.set_last_revision(unrelated_rev, 1),
+        )
+        self.assertEqual(original_rev, self.tree.branch.last_revision())
+
     def test_allow_diverged(self):
         """If allow_diverged is passed, then setting a divergent history
         succeeds.

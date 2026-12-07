@@ -334,7 +334,7 @@ class SmartServerBranchRequestSetLastRevisionEx(SmartServerSetTipRequest):
                 relation = branch._revision_relations(
                     last_rev, new_last_revision_id, graph
                 )
-                if relation == "diverged" and not allow_divergence:
+                if relation in ("diverged", "unrelated") and not allow_divergence:
                     return FailedSmartServerResponse((b"Diverged",))
                 if relation == "a_descends_from_b" and do_not_overwrite_descendant:
                     return SuccessfulSmartServerResponse((b"ok", last_revno, last_rev))

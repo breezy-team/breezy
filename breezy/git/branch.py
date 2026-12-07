@@ -530,9 +530,7 @@ class GitBranch(ForeignBranch):
     def generate_revision_history(self, revid, last_rev=None, other_branch=None):
         if last_rev is not None:
             graph = self.repository.get_graph()
-            if not graph.is_ancestor(last_rev, revid):
-                # our previous tip is not merged into stop_revision
-                self._raise_divergence(graph, last_rev, revid, other_branch)
+            self._require_descendant(last_rev, revid, graph, other_branch)
 
         self.set_last_revision(revid)
 

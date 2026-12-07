@@ -172,6 +172,17 @@ def _show_push_branch(
             push_result = dir_to.push_branch(
                 br_from, revision_id, overwrite, remember, create_prefix, lossy=lossy
             )
+        except errors.UnrelatedBranches as exc:
+            raise errors.CommandError(
+                gettext(
+                    "These branches have no common ancestor and may be unrelated:\n"
+                    "  local:  %(local)s\n"
+                    "  remote: %(remote)s\n"
+                    "Check that you are operating on the intended branches. "
+                    "Use 'brz push --overwrite %(remote)s' to overwrite the remote."
+                )
+                % {"local": br_from.user_url, "remote": dir_to.user_url}
+            ) from exc
         except errors.DivergedBranches:
             raise errors.CommandError(
                 gettext(

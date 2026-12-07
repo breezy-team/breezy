@@ -145,6 +145,20 @@ class TestPush(tests.TestCaseWithTransport):
             branch_a.get_push_location(), branch_c.controldir.root_transport.base
         )
 
+    def test_push_unrelated_branches_shows_locations_and_overwrite(self):
+        source = self.make_branch_and_tree("source")
+        source.commit("source root")
+        target = self.make_branch_and_tree("target")
+        target_rev = target.commit("target root")
+
+        _, err = self.run_bzr("push ../target", working_dir="source", retcode=3)
+
+        self.assertIn("no common ancestor", err)
+        self.assertIn(f"local:  {source.branch.user_url}", err)
+        self.assertIn(f"remote: {target.branch.user_url}", err)
+        self.assertIn(f"brz push --overwrite {target.branch.user_url}", err)
+        self.assertEqual(target_rev, branch.Branch.open("target").last_revision())
+
     def test_push_without_tree(self):
         # brz push from a branch that does not have a checkout should work.
         self.make_branch(".")
