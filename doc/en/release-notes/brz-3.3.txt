@@ -44,6 +44,12 @@ brz 3.3.27
    matching the way ``brz status`` renders renames.
    (#40507, Jelmer Vernooĳ)
 
+ * New hidden command ``brz parents`` prints the working tree's parent
+   revision ids (basis + pending merges), or the parent revision ids
+   of a specified ``-r``/``--revision``.  Previously the only way
+   to get this was a Python one-liner.
+   (#83874, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
