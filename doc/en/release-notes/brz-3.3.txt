@@ -5,6 +5,16 @@ Breezy Release Notes
 .. toctree::
    :maxdepth: 1
 
+brz 3.3.27
+##########
+
+:3.3.27: UNRELEASED
+
+ * ``brz commit --fixes lp:{1,2,3}`` is now short for three
+   ``--fixes lp:N`` arguments.  Works for ``--bugs`` as well.
+   (#1191998, Jelmer Vernooĳ)
+
+
 brz 3.3.26
 ##########
 
