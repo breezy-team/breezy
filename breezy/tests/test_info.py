@@ -17,7 +17,7 @@
 import sys
 
 from .. import branch as _mod_branch
-from .. import controldir, info, tests, workingtree
+from .. import controldir, errors, info, tests, workingtree
 from .. import repository as _mod_repository
 from ..bzr import branch as _mod_bzrbranch
 
@@ -448,3 +448,33 @@ class TestInfo(tests.TestCaseWithTransport):
             ],
             info._gather_related_branches(branch).locs,
         )
+
+    def test_gather_related_branches_old_bound(self):
+        branch = self.make_branch("branch")
+        master = self.make_branch("master")
+        try:
+            branch.bind(master)
+        except _mod_branch.BindingUnsupported:
+            raise tests.TestNotApplicable("format does not support bound branches")
+        branch.unbind()
+        self.assertEqual(
+            [("old bound branch", "master")],
+            info._gather_related_branches(branch).locs,
+        )
+
+    def test_gather_related_branches_currently_bound(self):
+        """A currently bound branch's master is shown in the Location block."""
+        branch = self.make_branch("branch")
+        master = self.make_branch("master")
+        try:
+            branch.bind(master)
+        except _mod_branch.BindingUnsupported:
+            raise tests.TestNotApplicable("format does not support bound branches")
+        self.assertEqual([], info._gather_related_branches(branch).locs)
+
+    def test_gather_related_branches_old_format(self):
+        # Older formats don't remember a previous bound location and
+        # raise UpgradeRequired; info should silently skip the entry.
+        branch = self.make_branch(".", format="knit")
+        self.assertRaises(errors.UpgradeRequired, branch.get_old_bound_location)
+        self.assertEqual([], info._gather_related_branches(branch).locs)
