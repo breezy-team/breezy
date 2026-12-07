@@ -5783,24 +5783,16 @@ class cmd_pack(Command):
         except errors.NotBranchError:
             repository = dir.open_repository()
         repository.pack(clean_obsolete_packs=clean_obsolete_packs)
-        # Pack copies the old pack files into ``obsolete_packs/`` and leaves
-        # them there so a mid-pack crash can be recovered from.  If the user
-        # didn't ask us to clean them up, point out they can reclaim the
-        # space.
         if not clean_obsolete_packs:
-            try:
-                obsolete_dir = repository.controldir.transport.clone(
-                    "repository/obsolete_packs"
-                )
-                count = len(obsolete_dir.list_dir(""))
-            except (errors.NoSuchFile, errors.TransportError):
-                count = 0
+            count = repository.count_obsolete_pack_files()
             if count:
                 note(
-                    gettext(
-                        "{0} obsolete pack files remain under "
-                        "``.bzr/repository/obsolete_packs/``; pass "
-                        "``--clean-obsolete-packs`` to reclaim the space."
+                    ngettext(
+                        "{0} obsolete pack file remains. Pass "
+                        "``--clean-obsolete-packs`` to reclaim the space.",
+                        "{0} obsolete pack files remain. Pass "
+                        "``--clean-obsolete-packs`` to reclaim the space.",
+                        count,
                     ).format(count)
                 )
 

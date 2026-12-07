@@ -2032,6 +2032,13 @@ class PackRepository(MetaDirVersionedFileRepository):
                 hint=hint, clean_obsolete_packs=clean_obsolete_packs
             )
 
+    def count_obsolete_pack_files(self):
+        """Return the number of files retained from obsolete packs."""
+        try:
+            return len(self._pack_collection.transport.list_dir("obsolete_packs"))
+        except (_mod_transport.NoSuchFile, errors.TransportError):
+            return 0
+
     def reconcile(self, other=None, thorough=False):
         """Reconcile this repository."""
         from .reconcile import PackReconciler
