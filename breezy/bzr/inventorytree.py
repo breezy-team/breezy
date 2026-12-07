@@ -17,7 +17,6 @@
 """Tree classes, representing directory at point in time."""
 
 import os
-import re
 from collections import deque
 
 from .. import branch as _mod_branch
@@ -872,10 +871,6 @@ class _SmartAddHelper:
 
         things_to_add = list(self._gather_dirs_to_add(user_dirs))
 
-        # Match any ASCII control character; ``\n`` and ``\r`` silently
-        # break the dirstate, and others (e.g. ^C) have broken the
-        # inventory XML parser in the past.
-        illegalpath_re = re.compile(r"[\x00-\x1f\x7f]")
         for directory, inv_path, this_ie, parent_ie in things_to_add:
             # directory is tree-relative
             abspath = self.tree.abspath(directory)
@@ -899,11 +894,12 @@ class _SmartAddHelper:
                     "skipping %s (can't add file of kind '%s')", abspath, kind
                 )
                 continue
-            if illegalpath_re.search(directory):
+            # Newlines and carriage returns break the dirstate. Other ASCII
+            # control characters (e.g. ^C) can break the inventory XML parser.
+            if any(ord(char) < 0x20 or char == "\x7f" for char in directory):
                 trace.warning(
-                    "skipping {!r} (contains an ASCII control character)".format(
-                        abspath
-                    )
+                    f"skipping {abspath!r} "
+                    "(contains \\n, \\r, or another ASCII control character)"
                 )
                 continue
             if directory in self.conflicts_related:

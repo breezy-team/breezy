@@ -205,7 +205,11 @@ class TestAdd(tests.TestCaseWithTransport):
         bad_name = "weird\x03name"
         self.build_tree([bad_name])
         _out, err = self.run_bzr("add .")
-        self.assertContainsRe(err, r"skipping .*control character")
+        self.assertIn(
+            f"skipping {tree.abspath(bad_name)!r} "
+            "(contains \\n, \\r, or another ASCII control character)",
+            err,
+        )
         self.assertFalse(tree.is_versioned(bad_name))
 
     def test_add_via_symlink(self):
