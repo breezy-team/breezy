@@ -593,10 +593,6 @@ Valid values:
     whether a warning is shown if ``authentication.conf`` can be read
     by other users.
 
-* ``legacy_bazaar_config``:
-    whether a warning is shown when falling back to a legacy Bazaar
-    configuration directory (such as ``~/.bazaar``).
-
 default_format
 ~~~~~~~~~~~~~~
 

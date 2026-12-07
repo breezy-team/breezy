@@ -83,11 +83,15 @@ def bazaar_config_dir():
     return osutils.pathjoin(base, ".bazaar")
 
 
-def breezy_config_dir():
-    """Return the Breezy per-user configuration directory without Bazaar fallback.
+_bazaar_fallback_warned = False
+
+
+def _config_dir():
+    """Return per-user configuration directory as unicode string.
 
     By default this is %APPDATA%/breezy on Windows, $XDG_CONFIG_HOME/breezy on
-    Mac OS X and Linux.
+    Mac OS X and Linux. If the breezy config directory doesn't exist but
+    the bazaar one (see bazaar_config_dir()) does, use that instead.
     """
     # TODO: Global option --config-dir to override this.
     base = os.environ.get("BRZ_HOME")
@@ -106,25 +110,30 @@ def breezy_config_dir():
         base = os.environ.get("XDG_CONFIG_HOME")
         if base is None:
             base = osutils.pathjoin(osutils._get_home_dir(), ".config")
-    return osutils.pathjoin(base, "breezy")
-
-
-def _config_dir():
-    """Return per-user configuration directory as unicode string.
-
-    By default this is %APPDATA%/breezy on Windows, $XDG_CONFIG_HOME/breezy on
-    Mac OS X and Linux. If the breezy config directory doesn't exist but
-    the bazaar one (see bazaar_config_dir()) does, use that instead.
-    """
-    breezy_dir = breezy_config_dir()
+    breezy_dir = osutils.pathjoin(base, "breezy")
     if osutils.isdir(breezy_dir):
         return (breezy_dir, "breezy")
     # If the breezy directory doesn't exist, but the bazaar one does, use that:
     bazaar_dir = bazaar_config_dir()
     if osutils.isdir(bazaar_dir):
         trace.mutter("Using Bazaar configuration directory (%s)", bazaar_dir)
+        _warn_bazaar_fallback(bazaar_dir, breezy_dir)
         return (bazaar_dir, "bazaar")
     return (breezy_dir, "breezy")
+
+
+def _warn_bazaar_fallback(bazaar_dir, breezy_dir):
+    """Warn once per process when falling back to a legacy Bazaar config dir."""
+    global _bazaar_fallback_warned
+    if _bazaar_fallback_warned:
+        return
+    _bazaar_fallback_warned = True
+    trace.warning(
+        "Using legacy Bazaar configuration in %s. "
+        "Consider moving it to %s (and renaming bazaar.conf to breezy.conf).",
+        bazaar_dir,
+        breezy_dir,
+    )
 
 
 def config_dir():

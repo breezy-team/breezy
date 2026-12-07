@@ -32,7 +32,6 @@ from .. import (
     controldir,
     diff,
     errors,
-    get_global_state,
     lock,
     mail_client,
     osutils,
@@ -4242,72 +4241,6 @@ class TestSharedStores(tests.TestCaseInTempDir):
         g2 = config.GlobalStack()
         # The two stacks share the same store
         self.assertIs(g1.store, g2.store)
-
-
-class TestBazaarConfigFallbackWarning(tests.TestCaseInTempDir):
-    def setUp(self):
-        super().setUp()
-        self.overrideEnv("HOME", self.test_dir)
-        self.overrideEnv("XDG_CACHE_HOME", "")
-        self.bzr_home = osutils.pathjoin(self.test_dir, ".bazaar")
-        self.brz_home = osutils.pathjoin(self.test_home_dir, "breezy")
-        os.mkdir(self.bzr_home)
-        self.overrideAttr(config, "_bazaar_fallback_warned", False)
-        self.warnings = []
-        self.overrideAttr(
-            trace, "warning", lambda msg, *args: self.warnings.append(msg % args)
-        )
-        self.expected_warning = (
-            f"Using legacy Bazaar configuration in {self.bzr_home}. "
-            f"Consider moving it to {self.brz_home} "
-            "(and renaming bazaar.conf to breezy.conf)."
-        )
-
-    def test_global_stack_warns_once(self):
-        config.GlobalStack()
-        self.assertEqual([self.expected_warning], self.warnings)
-        # Second call does not re-warn.
-        config.GlobalStack()
-        self.assertEqual([self.expected_warning], self.warnings)
-
-    def test_global_stack_suppressed_by_config(self):
-        with open(os.path.join(self.bzr_home, "bazaar.conf"), "w") as f:
-            f.write("[DEFAULT]\nsuppress_warnings = legacy_bazaar_config\n")
-        config.GlobalStack()
-        self.assertEqual([], self.warnings)
-
-    def test_global_stack_suppressed_by_cmdline(self):
-        get_global_state().cmdline_overrides._from_cmdline(
-            ["suppress_warnings=legacy_bazaar_config"]
-        )
-        config.GlobalStack()
-        self.assertEqual([], self.warnings)
-
-    def test_global_stack_unrelated_suppress_warnings_still_warns(self):
-        with open(os.path.join(self.bzr_home, "bazaar.conf"), "w") as f:
-            f.write("[DEFAULT]\nsuppress_warnings = format_deprecation\n")
-        config.GlobalStack()
-        self.assertEqual([self.expected_warning], self.warnings)
-
-    def test_global_stack_no_warning_when_breezy_dir_exists(self):
-        os.mkdir(self.brz_home)
-        config.GlobalStack()
-        self.assertEqual([], self.warnings)
-
-    def test_global_config_warns_once(self):
-        conf = config.GlobalConfig()
-        conf.get_user_option("email")
-        self.assertEqual([self.expected_warning], self.warnings)
-        conf2 = config.GlobalConfig()
-        conf2.get_user_option("email")
-        self.assertEqual([self.expected_warning], self.warnings)
-
-    def test_global_config_suppressed_by_config(self):
-        with open(os.path.join(self.bzr_home, "bazaar.conf"), "w") as f:
-            f.write("[DEFAULT]\nsuppress_warnings = legacy_bazaar_config\n")
-        conf = config.GlobalConfig()
-        conf.get_user_option("email")
-        self.assertEqual([], self.warnings)
 
 
 class TestAuthenticationConfigFilePermissions(tests.TestCaseInTempDir):

@@ -1000,56 +1000,11 @@ class LockableConfig(IniBasedConfig):
         super()._write_config_file()
 
 
-_bazaar_fallback_warned = False
-
-
-def _warn_bazaar_fallback(bazaar_dir, suppressed):
-    """Warn once per process when falling back to a legacy Bazaar config dir."""
-    global _bazaar_fallback_warned
-    if _bazaar_fallback_warned:
-        return
-    _bazaar_fallback_warned = True
-    if suppressed:
-        return
-    trace.warning(
-        "Using legacy Bazaar configuration in %s. "
-        "Consider moving it to %s (and renaming bazaar.conf to breezy.conf).",
-        bazaar_dir,
-        bedding.breezy_config_dir(),
-    )
-
-
-def _maybe_warn_bazaar_fallback(stack, gstore):
-    if gstore._config_dir_kind == "bazaar" and not _bazaar_fallback_warned:
-        _warn_bazaar_fallback(
-            gstore._config_dir_path,
-            "legacy_bazaar_config" in stack.get("suppress_warnings"),
-        )
-
-
 class GlobalConfig(LockableConfig):
     """The configuration that should be used for a specific location."""
 
     def __init__(self):
-        path, kind = bedding._config_dir()
-        self._config_dir_path = path
-        self._config_dir_kind = kind
-        super().__init__(file_name=osutils.pathjoin(path, kind + ".conf"))
-
-    def _get_parser(self):
-        need_warn = (
-            self._parser is None
-            and self._content is None
-            and self._config_dir_kind == "bazaar"
-            and not _bazaar_fallback_warned
-        )
-        parser = super()._get_parser()
-        if need_warn:
-            _warn_bazaar_fallback(
-                self._config_dir_path,
-                self.suppress_warning("legacy_bazaar_config"),
-            )
-        return parser
+        super().__init__(file_name=bedding.config_path())
 
     def config_id(self):
         return "breezy"
@@ -3467,8 +3422,6 @@ class GlobalStore(LockableIniFileStore):
 
     def __init__(self, possible_transports=None):
         path, kind = bedding._config_dir()
-        self._config_dir_path = path
-        self._config_dir_kind = kind
         t = transport.get_transport_from_path(
             path, possible_transports=possible_transports
         )
@@ -4024,7 +3977,6 @@ class GlobalStack(Stack):
             gstore,
             mutable_section_id="DEFAULT",
         )
-        _maybe_warn_bazaar_fallback(self, gstore)
 
 
 class LocationStack(Stack):
@@ -4064,7 +4016,6 @@ class LocationStack(Stack):
             lstore,
             mutable_section_id=location,
         )
-        _maybe_warn_bazaar_fallback(self, gstore)
 
 
 class BranchStack(Stack):
@@ -4100,7 +4051,6 @@ class BranchStack(Stack):
             bstore,
         )
         self.branch = branch
-        _maybe_warn_bazaar_fallback(self, gstore)
 
     def lock_write(self, token=None):
         return self.branch.lock_write(token)
