@@ -51,17 +51,24 @@ def send(
     with branch.lock_write():
         if output is None:
             config_stack = branch.get_config_stack()
+            stored_mail_to = config_stack.get("submit_to")
             if mail_to is None:
-                mail_to = config_stack.get("submit_to")
+                mail_to = stored_mail_to
+            elif remember or (remember is None and stored_mail_to is None):
+                # Remember the explicit --mail-to address if asked, or
+                # if nothing has been stored yet.
+                config_stack.set("submit_to", mail_to)
             mail_client = config_stack.get("mail_client")(config_stack)
             if not getattr(mail_client, "supports_body", False) and body is not None:
                 raise errors.CommandError(
                     gettext('Mail client "%s" does not support specifying body')
                     % mail_client.__class__.__name__
                 )
-        if remember and target_branch is None:
+        if remember and target_branch is None and mail_to is None:
             raise errors.CommandError(
-                gettext("--remember requires a branch to be specified.")
+                gettext(
+                    "--remember requires a branch or --mail-to to be specified."
+                )
             )
         stored_target_branch = branch.get_submit_branch()
         remembered_target_branch = None
