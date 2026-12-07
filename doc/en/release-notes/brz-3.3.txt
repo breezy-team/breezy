@@ -44,6 +44,11 @@ brz 3.3.27
    matching the way ``brz status`` renders renames.
    (#40507, Jelmer Vernooĳ)
 
+ * ``brz break-lock`` now prints which location is being checked for
+   locks, so that running the command with no arguments on a local
+   branch does not look like a no-op.
+   (#532318, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########

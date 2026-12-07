@@ -75,6 +75,7 @@ class TestBreakLock(tests.TestCaseWithTransport):
             """
         $ brz break-lock --force master-repo/master-branch
         Broke lock ...master-branch/.bzr/...
+        2>Checking for locks at ...master-branch/
         """,
         )
         # lock should now be dead
@@ -103,6 +104,12 @@ class TestBreakLock(tests.TestCaseWithTransport):
         mb.unlock()
         self.assertRaises(errors.LockBroken, self.wt.unlock)
         self.assertRaises(errors.LockBroken, self.master_branch.unlock)
+
+    def test_break_lock_reports_target(self):
+        """``brz break-lock`` names the location even when no lock is held (bug 532318)."""
+        tree = self.make_branch_and_tree("unlocked-tree")
+        _out, err = self.run_bzr(["break-lock"], working_dir="unlocked-tree")
+        self.assertContainsRe(err, r"Checking for locks at .*unlocked-tree")
 
 
 class TestConfigBreakLock(tests.TestCaseWithTransport):
