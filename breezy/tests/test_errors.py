@@ -386,12 +386,15 @@ class TestErrors(tests.TestCase):
         err = errors.NotBranchError("path", controldir=FakeBzrDir())
         self.assertEqual('Not a branch: "path": NotBranchError.', str(err))
 
-    def test_ssh_vendor_not_found_mentions_paramiko(self):
-        """``SSHVendorNotFound`` points at paramiko."""
-        e = errors.SSHVendorNotFound()
-        s = str(e)
-        self.assertContainsRe(s, r"paramiko")
-        self.assertContainsRe(s, r"BRZ_SSH")
+    def test_ssh_vendor_not_found(self):
+        self.assertEqual(
+            "No SSH implementation available.  "
+            "Install the paramiko Python library (preferred) or ensure an "
+            "OpenSSH/PuTTY plink client is on PATH.  You can also set the "
+            "BRZ_SSH environment variable to pick a specific vendor; "
+            "see `brz help env-variables`.",
+            str(errors.SSHVendorNotFound()),
+        )
 
     def test_recursive_bind(self):
         error = errors.RecursiveBind("foo_bar_branch")
