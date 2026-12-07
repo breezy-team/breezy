@@ -1179,9 +1179,20 @@ class cmd_mv(Command):
             # All entries reference existing inventory items, so fix them up
             # for cicp file-systems.
             rel_names = list(tree.get_canonical_paths(rel_names))
+            # Record the kind of each source before we rename, so the
+            # output can indicate directories with a trailing slash
+            #.
+            src_kinds = {}
+            for src in rel_names[:-1]:
+                try:
+                    src_kinds[src] = tree.kind(src)
+                except (errors.BzrError, OSError):
+                    src_kinds[src] = None
             for src, dest in tree.move(rel_names[:-1], rel_names[-1], after=after):
                 if not is_quiet():
-                    self.outf.write("{} => {}\n".format(src, dest))
+                    kind = src_kinds.get(src)
+                    suffix = "/" if kind == "directory" else ""
+                    self.outf.write(f"{src}{suffix} => {dest}{suffix}\n")
         else:
             if len(names_list) != 2:
                 raise errors.CommandError(
@@ -1234,9 +1245,16 @@ class cmd_mv(Command):
                 dest_tail = os.path.basename(canon_dest)
             dest = osutils.pathjoin(dest_parent, dest_tail)
             mutter("attempting to move %s => %s", src, dest)
+            # Capture the source kind before the rename so the output can
+            # append ``/`` for directories.
+            try:
+                src_kind = tree.kind(src)
+            except (errors.BzrError, OSError):
+                src_kind = None
             tree.rename_one(src, dest, after=after)
             if not is_quiet():
-                self.outf.write("{} => {}\n".format(src, dest))
+                suffix = "/" if src_kind == "directory" else ""
+                self.outf.write(f"{src}{suffix} => {dest}{suffix}\n")
 
 
 class cmd_pull(Command):
@@ -6343,9 +6361,7 @@ class cmd_bind(Command):
             # Binding a branch to itself leaves commit stuck in an
             # infinite master-lookup loop; refuse up front rather than
             # letting the user discover this at commit time.
-            raise errors.CommandError(
-                gettext("Cannot bind a branch to itself.")
-            )
+            raise errors.CommandError(gettext("Cannot bind a branch to itself."))
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:
