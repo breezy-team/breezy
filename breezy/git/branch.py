@@ -532,7 +532,7 @@ class GitBranch(ForeignBranch):
             graph = self.repository.get_graph()
             if not graph.is_ancestor(last_rev, revid):
                 # our previous tip is not merged into stop_revision
-                raise errors.DivergedBranches(self, other_branch)
+                self._raise_divergence(graph, last_rev, revid, other_branch)
 
         self.set_last_revision(revid)
 

@@ -10,10 +10,8 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
- * ``DivergedBranches`` now reports "no common ancestor and may be
-   unrelated" when the two branches share no history, instead of
-   just saying "diverged" -- the common case of a user accidentally
-   pulling from the wrong directory is now obvious.
+ * Pulling a revision with no common ancestor now raises
+   ``UnrelatedBranches`` and suggests checking the branch locations.
    (#157027, Jelmer Vernooĳ)
 
 

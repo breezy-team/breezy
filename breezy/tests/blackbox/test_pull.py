@@ -20,7 +20,7 @@
 import os
 import sys
 
-from breezy import branch, debug, osutils, tests, uncommit, urlutils, workingtree
+from breezy import branch, debug, errors, osutils, tests, uncommit, urlutils, workingtree
 from breezy.bzr import remote
 from breezy.directory_service import directories
 from breezy.tests import fixtures, script
@@ -275,6 +275,23 @@ class TestPull(tests.TestCaseWithTransport):
         out, err = self.run_bzr("pull ../branch_a", retcode=3, working_dir="branch_b")
         self.assertContainsRe(err, r"no common ancestor")
         self.assertContainsRe(err, r"unrelated")
+
+    def test_pull_unrelated_revision_when_source_tip_shares_history(self):
+        source = self.make_branch_and_tree("source")
+        source_rev = source.commit("source root")
+        target = self.make_branch_and_tree("target")
+        target_rev = target.commit("target root")
+        source.branch.fetch(target.branch)
+        source.set_parent_ids([source_rev, target_rev])
+        source.commit("join histories")
+
+        self.assertRaises(
+            errors.UnrelatedBranches,
+            target.branch.pull,
+            source.branch,
+            stop_revision=source_rev,
+        )
+        self.assertEqual(target_rev, target.branch.last_revision())
 
     def test_pull_bundle(self):
         from breezy.bzr.testament import Testament

@@ -4586,7 +4586,7 @@ class RemoteBranch(branch.Branch, _RpcHelper, lock._RelockDebugMixin):
             if last_rev is not None:
                 if not graph.is_ancestor(last_rev, revision_id):
                     # our previous tip is not merged into stop_revision
-                    raise errors.DivergedBranches(self, other_branch)
+                    self._raise_divergence(graph, last_rev, revision_id, other_branch)
             try:
                 revno = graph.find_distance_to_null(revision_id, known_revision_ids)
             except vcsgraph.errors.GhostRevisionsHaveNoRevno as e:

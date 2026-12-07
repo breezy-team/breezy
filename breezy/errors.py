@@ -883,52 +883,15 @@ class AppendRevisionsOnlyViolation(BzrError):
 
 
 class DivergedBranches(BzrError):
-    _fmt = "%(msg)s"
-
-    _default_msg = (
+    _fmt = (
         "These branches have diverged."
         " Use the missing command to see how.\n"
         "Use the merge command to reconcile them."
     )
-    _unrelated_msg = (
-        "These branches have no common ancestor and may be unrelated.  "
-        "Check that you are operating on the intended branches."
-    )
 
-    def __init__(self, branch1, branch2, msg=None):
+    def __init__(self, branch1, branch2):
         self.branch1 = branch1
         self.branch2 = branch2
-        if msg is None:
-            msg = self._pick_message()
-        self.msg = msg
-
-    def _pick_message(self):
-        """Choose a message depending on whether the branches are unrelated.
-
-        If the two branches don't actually share a common ancestor we're
-        not talking about classic divergence; say so.
-        Failures of the probe fall back to the default message.
-        """
-        try:
-            if self.branch1 is None or self.branch2 is None:
-                return self._default_msg
-            graph = self.branch1.repository.get_graph(self.branch2.repository)
-            lca = graph.find_lca(
-                self.branch1.last_revision(), self.branch2.last_revision()
-            )
-            # ``find_lca`` returns a set of common ancestors; the NULL
-            # revision is "every revision descends from it", not useful
-            # ancestry.
-            from .revision import NULL_REVISION
-
-            real_lca = {r for r in lca if r != NULL_REVISION}
-            if not real_lca:
-                return self._unrelated_msg
-        except BzrError:
-            # Repository or graph trouble; we are only producing an error
-            # message so fall through to the plain text.
-            pass
-        return self._default_msg
 
 
 class NotLefthandHistory(InternalBzrError):
