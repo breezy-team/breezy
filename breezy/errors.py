@@ -528,11 +528,19 @@ class UnsupportedVcs(UnsupportedFormatError):
 
 
 class UnknownFormatError(BzrError):
-    _fmt = "Unknown %(kind)s format: %(format)r"
+    _fmt = (
+        "Unknown %(kind)s format: %(format)r.  This running Breezy "
+        "(%(brz_version)s) does not know how to read it; the "
+        "repository may have been created with a newer Breezy or by "
+        "a plugin that is not installed here."
+    )
 
     def __init__(self, format, kind="branch"):
+        import breezy as _breezy
+
         self.kind = kind
         self.format = format
+        self.brz_version = _breezy.__version__
 
 
 class IncompatibleFormat(BzrError):
@@ -829,7 +837,7 @@ class UpgradeReadonly(BzrError):
 
 
 class UpToDateFormat(BzrError):
-    _fmt = "The branch format %(format)s is already at the most recent format."
+    _fmt = "The control directory %(format)s is already at the most recent format."
 
     def __init__(self, format):
         BzrError.__init__(self)
