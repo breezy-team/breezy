@@ -1138,6 +1138,19 @@ class cmd_mv(Command):
                     and tree.stored_kind(from_path) == "directory"
                 ):
                     into_existing = False
+                elif (
+                    after
+                    and not osutils.lexists(names_list[0])
+                    and not tree.is_versioned(from_path)
+                ):
+                    # ``mv --after SRC DEST`` where SRC is neither on disk
+                    # nor versioned: the user almost certainly mistyped
+                    # SRC, so complain about SRC rather than DEST.
+                    raise errors.BzrMoveFailedError(
+                        rel_names[0],
+                        rel_names[1],
+                        errors.NotVersionedError(path=rel_names[0]),
+                    )
         # move/rename
         if into_existing:
             # move into existing directory

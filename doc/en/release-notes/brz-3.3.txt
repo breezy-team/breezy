@@ -178,6 +178,11 @@ brz 3.3.26
    non-regular entries) between the status flag and the path.
    (#224965, Jelmer Vernooĳ)
 
+ * ``brz mv --after SRC DEST`` with a mistyped SRC now reports the
+   mistyped *source* path as "not versioned" instead of complaining
+   that the (already-renamed) destination isn't versioned.
+   (#225929, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
