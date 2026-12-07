@@ -151,9 +151,9 @@ class TestTransport(tests.TestCase):
 
 class TestGetBytes(tests.TestCaseInTempDir):
     def test_local_path(self):
-        with open("afile", "wb") as f:
+        with open("patch%20file", "wb") as f:
             f.write(b"hello")
-        self.assertEqual(b"hello", transport.get_bytes("afile"))
+        self.assertEqual(b"hello", transport.get_bytes("patch%20file"))
 
     def test_url(self):
         server = memory.MemoryServer()

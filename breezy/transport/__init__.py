@@ -1725,6 +1725,8 @@ def get_bytes(location, possible_transports=None):
     :param possible_transports: Optional reusable transports list.
     :return: The contents of the file as bytes.
     """
+    if not urlutils.is_url(location):
+        location = urlutils.local_path_to_url(location)
     base, filename = urlutils.split(location)
     return get_transport(base, possible_transports).get_bytes(filename)
 

@@ -8432,11 +8432,8 @@ class cmd_patch(Command):
             strip = 1
         if filename is None:
             patch_bytes = getattr(sys.stdin, "buffer", sys.stdin).read()
-        elif "://" in filename:
-            patch_bytes = get_bytes(filename)
         else:
-            with open(filename, "rb") as my_file:
-                patch_bytes = my_file.read()
+            patch_bytes = get_bytes(filename)
         return patch_tree(wt, [patch_bytes], strip, quiet=is_quiet(), out=self.outf)
 
 
