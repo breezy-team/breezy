@@ -58,15 +58,20 @@ class TestErrors(tests.TestCase):
             "/tmp/tree/.bzr/dirstate",
             OSError(_errno.EAGAIN, "Resource temporarily unavailable"),
         )
-        text = str(err)
-        self.assertNotIn("Errno 11", text)
-        self.assertContainsRe(text, r"another brz process is holding this lock")
-        self.assertContainsRe(text, r"brz break-lock")
+        self.assertEqual(
+            'Could not acquire lock "/tmp/tree/.bzr/dirstate": '
+            "another brz process is holding this lock; wait for it to "
+            "finish, or use ``brz break-lock`` if you are sure it is gone",
+            str(err),
+        )
 
     def test_lock_contention_preserves_plain_message(self):
         """Non-OSError messages are left unchanged."""
         err = errors.LockContention("/tmp/tree/.bzr/dirstate", "something else")
-        self.assertIn("something else", str(err))
+        self.assertEqual(
+            'Could not acquire lock "/tmp/tree/.bzr/dirstate": something else',
+            str(err),
+        )
 
     def test_duplicate_help_prefix(self):
         error = errors.DuplicateHelpPrefix("foo")
