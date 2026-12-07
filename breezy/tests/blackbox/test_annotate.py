@@ -164,14 +164,18 @@ class TestAnnotate(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertContainsRe(err, "Requested revision: '10' does not exist")
 
-    def test_annotate_cmd_two_revisions(self):
-        out, err = self.run_bzr("annotate hello.txt -r1..2", retcode=3)
-        self.assertEqual("", out)
-        self.assertEqual(
-            "brz: ERROR: brz annotate --revision takes"
-            " exactly one revision identifier\n",
-            err,
-        )
+    def test_annotate_cmd_revision_ranges(self):
+        for revision_range in ("1..2", "1..", "..2"):
+            with self.subTest(revision_range=revision_range):
+                out, err = self.run_bzr(
+                    ["annotate", "hello.txt", "-r", revision_range], retcode=3
+                )
+                self.assertEqual("", out)
+                self.assertEqual(
+                    "brz: ERROR: brz annotate --revision takes"
+                    " exactly one revision identifier\n",
+                    err,
+                )
 
 
 class TestSimpleAnnotate(tests.TestCaseWithTransport):
