@@ -95,6 +95,7 @@ _builtin_known_hooks = (
     ("breezy.bzr.smart.server", "SmartTCPServer.hooks", "SmartServerHooks"),
     ("breezy.status", "hooks", "StatusHooks"),
     ("breezy.transport", "Transport.hooks", "TransportHooks"),
+    ("breezy.transport.ssh", "hooks", "SSHHooks"),
     (
         "breezy.version_info_formats.format_rio",
         "RioVersionInfoBuilder.hooks",

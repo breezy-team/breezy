@@ -19,6 +19,14 @@ brz 3.3.27
    name the path and show the ``lp:~owner/project/branch`` syntax so
    typos are easier to spot. (#93609, Jelmer Vernooĳ)
 
+ * With the Launchpad plugin enabled, SSH authentication errors against
+   ``bazaar.launchpad.net`` now point at ``launchpad-login`` and
+   ``+editsshkeys``. (#238776, Jelmer Vernooĳ)
+
+ * With the GitHub plugin enabled, Paramiko SSH authentication errors
+   against ``github.com`` point to GitHub's SSH key settings and suggest
+   using the ``git`` SSH username.
+
  * ``brz serve --port 0`` now works on macOS, where
    ``getaddrinfo(host, 0, ...)`` raises ``gaierror``.  The service is
    passed as ``None`` so the kernel picks a transient port.
@@ -36,6 +44,10 @@ brz 3.3.27
    and hints that the repository may have been created by a newer
    Breezy or by a plugin not installed here.
    (#89570, Jelmer Vernooĳ)
+
+ * ``brz mv`` output appends ``/`` to directory sources/destinations,
+   matching the way ``brz status`` renders renames.
+   (#40507, Jelmer Vernooĳ)
 
 
 brz 3.3.26
