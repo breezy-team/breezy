@@ -10,6 +10,32 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``UpToDateFormat`` now says "The control directory" instead of
+   "The branch format", since the format in the message is the
+   .bzr metadir, not any individual branch.
+   (#173061, Jelmer Vernooĳ)
+
+ * launchpad: When an ``lp:`` path has no matching git repository,
+   name the path and show the ``lp:~owner/project/branch`` syntax so
+   typos are easier to spot. (#93609, Jelmer Vernooĳ)
+
+ * With the Launchpad plugin enabled, SSH authentication errors against
+   ``bazaar.launchpad.net`` now point at ``launchpad-login`` and
+   ``+editsshkeys``. (#238776, Jelmer Vernooĳ)
+
+ * With the GitHub plugin enabled, Paramiko SSH authentication errors
+   against ``github.com`` point to GitHub's SSH key settings and suggest
+   using the ``git`` SSH username.
+
+ * ``brz serve --port 0`` now works on macOS, where
+   ``getaddrinfo(host, 0, ...)`` raises ``gaierror``.  The service is
+   passed as ``None`` so the kernel picks a transient port.
+   (#664376, Jelmer Vernooĳ)
+
+ * ``brz whoami`` now rejects empty or whitespace-only identities
+   with a clear error instead of silently storing them.
+   (#674836, Jelmer Vernooĳ)
+
  * ``brz add`` skips paths containing ASCII characters 0x00–0x1f,
    including explicitly named paths. These characters can corrupt the
    dirstate or fail to round-trip through the inventory XML.
@@ -18,6 +44,24 @@ brz 3.3.27
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
+
+ * ``brz ls --sort=date`` lists files with the most recently
+   modified first; the default remains name-sorted.
+   (#567349, Jelmer Vernooĳ)
+
+ * ``UnknownFormatError`` now mentions the running Breezy version
+   and hints that the repository may have been created by a newer
+   Breezy or by a plugin not installed here.
+   (#89570, Jelmer Vernooĳ)
+
+ * ``brz mv`` output appends ``/`` to directory sources/destinations,
+   matching the way ``brz status`` renders renames.
+   (#40507, Jelmer Vernooĳ)
+
+ * Progress messages during fetch/push say "Transferring revisions"
+   rather than "Fetching revisions"; "fetch" has always been a
+   bit direction-centric for operations that may actually push.
+   (#669255, Jelmer Vernooĳ)
 
 
 brz 3.3.26
@@ -133,6 +177,31 @@ brz 3.3.26
    tries to enumerate it.
    (#172249, Jelmer Vernooĳ)
 
+ * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
+   the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
+
+ * ``brz send --remember --mail-to=ADDRESS`` now stores the address in
+   the branch's ``submit_to`` config option, so future ``brz send``
+   invocations reuse it. (#151344, Jelmer Vernooĳ)
+
+ * ``get_user_plugin_path`` creates the user plugin directory (e.g.
+   ``$HOME/.config/breezy/plugins``) on first access, so users can drop
+   a plugin into it without having to create the directory by hand.
+   (#198105, Jelmer Vernooĳ)
+
+ * ``brz info`` now shows the previously-bound master under
+   ``old bound branch`` for a branch that was unbound, mirroring what
+   ``brz bind`` (no args) would re-attach to. (#274636, Jelmer Vernooĳ)
+
+ * ``brz ls -v`` now prints the file size (right-justified, ``-`` for
+   non-regular entries) between the status flag and the path.
+   (#224965, Jelmer Vernooĳ)
+
+ * ``brz mv --after SRC DEST`` with a mistyped SRC now reports the
+   mistyped *source* path as "not versioned" instead of complaining
+   that the (already-renamed) destination isn't versioned.
+   (#225929, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
@@ -161,6 +230,11 @@ brz 3.3.26
  * git: Write the working tree index through its transport when flushing a
    write locked tree. A failed write truncated the index and reported
    ``AttributeError`` rather than the write error.
+   (Zainab Mehmut)
+
+ * http: brz no longer fails to connect to a proxy given as an IPv6
+   address without a port, such as ``http://[::1]``. It now uses the
+   default port instead of the last part of the address.
    (Zainab Mehmut)
 
  * gitlab: Find a GitLab instance on an IPv6 address, such as
@@ -353,6 +427,16 @@ brz 3.3.26
    branches before writing the merge directive, so recipients get a
    real URL rather than an opaque alias.
    (#494802, Jelmer Vernooĳ)
+
+ * ``brz shelve``'s final confirmation prompt now says "Shelve the N
+   selected change(s)?" (matching ``brz unshelve --preview``), and
+   ``brz shelve --destroy`` asks "Destroy the N selected change(s)?"
+   to make the destructive action more obvious.
+   (#519919, Jelmer Vernooĳ)
+
+ * ``delta._ChangeReporter`` no longer crashes with ``AttributeError``
+   or ``TypeError`` when a view-filtered report encounters a removed
+   file (whose new-side path is ``None``). (#1030689, Jelmer Vernooĳ)
 
 brz 3.3.25
 ##########

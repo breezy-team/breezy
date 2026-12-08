@@ -1138,15 +1138,39 @@ class cmd_mv(Command):
                     and tree.stored_kind(from_path) == "directory"
                 ):
                     into_existing = False
+                elif (
+                    after
+                    and not osutils.lexists(names_list[0])
+                    and not tree.is_versioned(from_path)
+                ):
+                    # ``mv --after SRC DEST`` where SRC is neither on disk
+                    # nor versioned: the user almost certainly mistyped
+                    # SRC, so complain about SRC rather than DEST.
+                    raise errors.BzrMoveFailedError(
+                        rel_names[0],
+                        rel_names[1],
+                        errors.NotVersionedError(path=rel_names[0]),
+                    )
         # move/rename
         if into_existing:
             # move into existing directory
             # All entries reference existing inventory items, so fix them up
             # for cicp file-systems.
             rel_names = list(tree.get_canonical_paths(rel_names))
+            # Record the kind of each source before we rename, so the
+            # output can indicate directories with a trailing slash
+            #.
+            src_kinds = {}
+            for src in rel_names[:-1]:
+                try:
+                    src_kinds[src] = tree.kind(src)
+                except (errors.BzrError, OSError):
+                    src_kinds[src] = None
             for src, dest in tree.move(rel_names[:-1], rel_names[-1], after=after):
                 if not is_quiet():
-                    self.outf.write("{} => {}\n".format(src, dest))
+                    kind = src_kinds.get(src)
+                    suffix = "/" if kind == "directory" else ""
+                    self.outf.write(f"{src}{suffix} => {dest}{suffix}\n")
         else:
             if len(names_list) != 2:
                 raise errors.CommandError(
@@ -1199,9 +1223,16 @@ class cmd_mv(Command):
                 dest_tail = os.path.basename(canon_dest)
             dest = osutils.pathjoin(dest_parent, dest_tail)
             mutter("attempting to move %s => %s", src, dest)
+            # Capture the source kind before the rename so the output can
+            # append ``/`` for directories.
+            try:
+                src_kind = tree.kind(src)
+            except (errors.BzrError, OSError):
+                src_kind = None
             tree.rename_one(src, dest, after=after)
             if not is_quiet():
-                self.outf.write("{} => {}\n".format(src, dest))
+                suffix = "/" if src_kind == "directory" else ""
+                self.outf.write(f"{src}{suffix} => {dest}{suffix}\n")
 
 
 class cmd_pull(Command):
@@ -3072,8 +3103,9 @@ class cmd_log(Command):
       The --match option can be used for finding revisions that match a
       regular expression in a commit message, committer, author or bug.
       Specifying the option several times will match any of the supplied
-      expressions. --match-author, --match-bugs, --match-committer and
-      --match-message can be used to only match a specific field.
+      expressions.  --match-author, --match-branch-nick, --match-bugs,
+      --match-committer and --match-message can be used to only match a
+      specific field.
 
     :Tips & tricks:
 
@@ -3195,6 +3227,11 @@ class cmd_log(Command):
             help="Show revisions whose bugs match this expression.",
             type=str,
         ),
+        ListOption(
+            "match-branch-nick",
+            help="Show revisions whose branch nick matches this expression.",
+            type=str,
+        ),
     ]
     encoding_type = "replace"
 
@@ -3222,6 +3259,7 @@ class cmd_log(Command):
         match_committer=None,
         match_author=None,
         match_bugs=None,
+        match_branch_nick=None,
         omit_merges=False,
     ):
         from .log import Logger, _get_info_for_log_files, make_log_request_dict
@@ -3353,6 +3391,8 @@ class cmd_log(Command):
             match_dict["author"] = match_author
         if match_bugs:
             match_dict["bugs"] = match_bugs
+        if match_branch_nick:
+            match_dict["branch-nick"] = match_branch_nick
 
         # Build the LogRequest and execute it
         if len(files) == 0:
@@ -3483,6 +3523,15 @@ class cmd_ls(Command):
         "null",
         "show-ids",
         "directory",
+        Option(
+            "sort",
+            type=str,
+            help=(
+                "Sort entries by SORT: 'name' (default, alphabetical) "
+                "or 'date' (most recently modified first)."
+            ),
+            argname="SORT",
+        ),
     ]
     aliases = ["dir"]
 
@@ -3501,9 +3550,14 @@ class cmd_ls(Command):
         show_ids=False,
         path=None,
         directory=None,
+        sort="name",
     ):
         if kind and kind not in ("file", "directory", "symlink", "tree-reference"):
             raise errors.CommandError(gettext("invalid kind specified"))
+        if sort not in ("name", "date"):
+            raise errors.CommandError(
+                gettext("--sort must be 'name' or 'date', not %r") % sort
+            )
 
         if verbose and null:
             raise errors.CommandError(gettext("Cannot set both --verbose and --null"))
@@ -3543,9 +3597,28 @@ class cmd_ls(Command):
                 note(gettext("Ignoring files outside view. View is %s") % view_str)
 
         self.enter_context(tree.lock_read())
-        for fp, fc, fkind, entry in tree.list_files(
+        entries = tree.list_files(
             include_root=False, from_dir=relpath, recursive=recursive
-        ):
+        )
+        if sort == "date":
+            # Materialise, then sort by file mtime descending (newest first).
+            # Fall back to zero for entries with no mtime (symlinks, missing
+            # kinds, etc.).
+            def _mtime(item):
+                fp, _fc, fkind, _entry = item
+                if fkind != "file":
+                    return 0.0
+                from .tree import FileTimestampUnavailable
+
+                try:
+                    return tree.get_file_mtime(
+                        osutils.pathjoin(relpath, fp) if relpath else fp
+                    )
+                except FileTimestampUnavailable:
+                    return 0.0
+
+            entries = sorted(entries, key=_mtime, reverse=True)
+        for fp, fc, fkind, entry in entries:
             # Apply additional masking
             if not all and not selection[fc]:
                 continue
@@ -3561,6 +3634,19 @@ class cmd_ls(Command):
                 except views.FileOutsideView:
                     continue
 
+            # For verbose, figure out the size (before we mangle fp with
+            # the display prefix).
+            if verbose:
+                if fkind == "file":
+                    try:
+                        size = tree.get_file_size(fp)
+                    except (errors.NoSuchFile, NotImplementedError):
+                        size_str = "-"
+                    else:
+                        size_str = str(size) if size is not None else "-"
+                else:
+                    size_str = "-"
+
             # Output the entry
             if prefix:
                 fp = osutils.pathjoin(prefix, fp)
@@ -3568,7 +3654,7 @@ class cmd_ls(Command):
             outstring = fp + kindch
             ui.ui_factory.clear_term()
             if verbose:
-                outstring = f"{fc:<8} {outstring}"
+                outstring = f"{fc:<8} {size_str:>10}  {outstring}"
                 if show_ids and getattr(entry, "file_id", None) is not None:
                     outstring = f"{outstring:<50} {entry.file_id.decode('utf-8')}"
                 self.outf.write(outstring + "\n")
@@ -4621,6 +4707,11 @@ class cmd_whoami(Command):
         if email:
             raise errors.CommandError(
                 gettext("--email can only be used to display existing identity")
+            )
+
+        if not name.strip():
+            raise errors.CommandError(
+                gettext("Empty identity. Pass a name like 'Alice <a@example.com>'.")
             )
 
         # display a warning if an email address isn't included in the given name.
@@ -6253,9 +6344,7 @@ class cmd_bind(Command):
             # Binding a branch to itself leaves commit stuck in an
             # infinite master-lookup loop; refuse up front rather than
             # letting the user discover this at commit time.
-            raise errors.CommandError(
-                gettext("Cannot bind a branch to itself.")
-            )
+            raise errors.CommandError(gettext("Cannot bind a branch to itself."))
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:
