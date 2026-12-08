@@ -19,10 +19,21 @@ __docformat__ = "google"
 """Exceptions for bzr, and reporting of them.
 """
 
+from typing import TYPE_CHECKING, Optional
+
 from vcsgraph.errors import (  # noqa: F401
     GraphCycleError,
     NoCommonAncestor,
 )
+
+if TYPE_CHECKING:
+    from .branch import Branch, InterBranch
+    from .bzr.smart.medium import SmartClientMediumRequest as MediumRequest
+    from .controldir import ControlDir
+    from .repository import Repository
+    from .transport import Transport
+    from .tree import Tree
+    from .workingtree import WorkingTree
 
 # TODO: is there any value in providing the .args field used by standard
 # python exceptions?   A list of values with no names seems less useful
@@ -57,9 +68,11 @@ class BzrError(Exception):
             by the instance's dict.
     """
 
-    internal_error = False
+    internal_error: bool = False
 
-    def __init__(self, msg=None, **kwds):
+    _preformatted_string: Optional[str]
+
+    def __init__(self, msg: Optional[str] = None, **kwds) -> None:
         """Construct a new BzrError.
 
         There are two alternative forms for constructing these objects.
@@ -89,7 +102,7 @@ class BzrError(Exception):
             for key, value in kwds.items():
                 setattr(self, key, value)
 
-    def _format(self):
+    def _format(self) -> str:
         s = getattr(self, "_preformatted_string", None)
         if s is not None:
             # contains a preformatted message
@@ -114,23 +127,24 @@ class BzrError(Exception):
 
     __str__ = _format
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "{}({})".format(self.__class__.__name__, str(self))
 
-    def _get_format_string(self):
+    def _get_format_string(self) -> Optional[str]:
         """Return format string for this exception or None."""
         fmt = getattr(self, "_fmt", None)
         if fmt is not None:
             from breezy.i18n import gettext
 
             return gettext(fmt)  # _fmt strings should be ascii
+        return None
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if self.__class__ is not other.__class__:
             return NotImplemented
         return self.__dict__ == other.__dict__
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return id(self)
 
 
@@ -148,14 +162,14 @@ class InternalBzrError(BzrError):
 class BranchError(BzrError):
     """Base class for concrete 'errors about a branch'."""
 
-    def __init__(self, branch):
+    def __init__(self, branch: "Branch") -> None:
         BzrError.__init__(self, branch=branch)
 
 
 class BzrCheckError(InternalBzrError):
     _fmt = "Internal check failed: %(msg)s"
 
-    def __init__(self, msg):
+    def __init__(self, msg: str) -> None:
         BzrError.__init__(self)
         self.msg = msg
 
@@ -166,7 +180,7 @@ class IncompatibleVersion(BzrError):
         "is required, but current version is %(current)r."
     )
 
-    def __init__(self, api, wanted, current):
+    def __init__(self, api: str, wanted, current) -> None:
         self.api = api
         self.wanted = wanted
         self.current = current
@@ -175,14 +189,14 @@ class IncompatibleVersion(BzrError):
 class InProcessTransport(BzrError):
     _fmt = "The transport '%(transport)s' is only accessible within this process."
 
-    def __init__(self, transport):
+    def __init__(self, transport: "Transport") -> None:
         self.transport = transport
 
 
 class InvalidRevisionNumber(BzrError):
     _fmt = "Invalid revision number %(revno)s"
 
-    def __init__(self, revno):
+    def __init__(self, revno: int) -> None:
         BzrError.__init__(self)
         self.revno = revno
 
@@ -190,7 +204,7 @@ class InvalidRevisionNumber(BzrError):
 class InvalidRevisionId(BzrError):
     _fmt = "Invalid revision-id {%(revision_id)s} in %(branch)s"
 
-    def __init__(self, revision_id, branch):
+    def __init__(self, revision_id: bytes, branch: "Branch") -> None:
         # branch can be any string or object with __str__ defined
         BzrError.__init__(self)
         self.revision_id = revision_id
@@ -200,7 +214,7 @@ class InvalidRevisionId(BzrError):
 class ReservedId(BzrError):
     _fmt = "Reserved revision-id {%(revision_id)s}"
 
-    def __init__(self, revision_id):
+    def __init__(self, revision_id: bytes) -> None:
         self.revision_id = revision_id
 
 
@@ -214,7 +228,7 @@ class RootMissing(InternalBzrError):
 class NoPublicBranch(BzrError):
     _fmt = 'There is no public branch set for "%(branch_url)s".'
 
-    def __init__(self, branch):
+    def __init__(self, branch: "Branch") -> None:
         from . import urlutils
 
         public_location = urlutils.unescape_for_display(branch.base, "ascii")
@@ -224,7 +238,7 @@ class NoPublicBranch(BzrError):
 class NoSuchId(BzrError):
     _fmt = 'The file id "%(file_id)s" is not present in the tree %(tree)s.'
 
-    def __init__(self, tree, file_id):
+    def __init__(self, tree: "Tree", file_id: bytes) -> None:
         BzrError.__init__(self)
         self.file_id = file_id
         self.tree = tree
@@ -237,7 +251,7 @@ class NotStacked(BranchError):
 class NoWorkingTree(BzrError):
     _fmt = 'No WorkingTree exists for "%(base)s".'
 
-    def __init__(self, base):
+    def __init__(self, base: str) -> None:
         BzrError.__init__(self)
         self.base = base
 
@@ -245,14 +259,14 @@ class NoWorkingTree(BzrError):
 class NotLocalUrl(BzrError):
     _fmt = "%(url)s is not a local path."
 
-    def __init__(self, url):
+    def __init__(self, url: str) -> None:
         self.url = url
 
 
 class WorkingTreeAlreadyPopulated(InternalBzrError):
     _fmt = 'Working tree already populated in "%(base)s"'
 
-    def __init__(self, base):
+    def __init__(self, base: str) -> None:
         self.base = base
 
 
@@ -283,7 +297,7 @@ BzrCommandError = CommandError
 class NotWriteLocked(BzrError):
     _fmt = """%(not_locked)r is not write locked but needs to be."""
 
-    def __init__(self, not_locked):
+    def __init__(self, not_locked) -> None:
         self.not_locked = not_locked
 
 
@@ -300,7 +314,7 @@ class StrictCommitFailed(BzrError):
 class PathError(BzrError):
     _fmt = "Generic path error: %(path)r%(extra)s)"
 
-    def __init__(self, path, extra=None):
+    def __init__(self, path: str, extra: Optional[str] = None) -> None:
         BzrError.__init__(self)
         self.path = path
         if extra:
@@ -318,7 +332,7 @@ class RenameFailedFilesExist(BzrError):
         " happened)%(extra)s"
     )
 
-    def __init__(self, source, dest, extra=None):
+    def __init__(self, source: str, dest: str, extra: Optional[str] = None) -> None:
         BzrError.__init__(self)
         self.source = str(source)
         self.dest = str(dest)
@@ -351,7 +365,7 @@ class ReadingCompleted(InternalBzrError):
         "data may be read."
     )
 
-    def __init__(self, request):
+    def __init__(self, request: "MediumRequest") -> None:
         self.request = request
 
 
@@ -366,7 +380,7 @@ class PermissionDenied(PathError):
 class UnstackableLocationError(BzrError):
     _fmt = "The branch '%(branch_url)s' cannot be stacked on '%(target_url)s'."
 
-    def __init__(self, branch_url, target_url):
+    def __init__(self, branch_url: str, target_url: str) -> None:
         BzrError.__init__(self)
         self.branch_url = branch_url
         self.target_url = target_url
@@ -378,7 +392,7 @@ class UnstackableRepositoryFormat(BzrError):
         "You will need to upgrade the repository to permit branch stacking."
     )
 
-    def __init__(self, format, url):
+    def __init__(self, format, url: str) -> None:
         BzrError.__init__(self)
         self.format = format
         self.url = url
@@ -396,7 +410,14 @@ class ShortReadvError(PathError):
 
     internal_error = True
 
-    def __init__(self, path, offset, length, actual, extra=None):
+    def __init__(
+        self,
+        path: str,
+        offset: int,
+        length: int,
+        actual: int,
+        extra: Optional[str] = None,
+    ) -> None:
         PathError.__init__(self, path, extra=extra)
         self.offset = offset
         self.length = length
@@ -408,7 +429,7 @@ class PathNotChild(PathError):
 
     internal_error = False
 
-    def __init__(self, path, base, extra=None):
+    def __init__(self, path: str, base: str, extra: Optional[str] = None) -> None:
         BzrError.__init__(self)
         self.path = path
         self.base = base
@@ -428,7 +449,12 @@ class InvalidNormalization(PathError):
 class NotBranchError(PathError):
     _fmt = 'Not a branch: "%(path)s"%(detail)s.'
 
-    def __init__(self, path, detail=None, controldir=None):
+    def __init__(
+        self,
+        path: str,
+        detail: Optional[str] = None,
+        controldir: Optional["ControlDir"] = None,
+    ) -> None:
         from . import urlutils
 
         path = urlutils.unescape_for_display(path, "ascii")
@@ -438,16 +464,16 @@ class NotBranchError(PathError):
         self.controldir = controldir
         PathError.__init__(self, path=path)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "<{} {!r}>".format(self.__class__.__name__, self.__dict__)
 
-    def _get_format_string(self):
+    def _get_format_string(self) -> Optional[str]:
         # GZ 2017-06-08: Not the best place to lazy fill detail in.
         if self.detail is None:
             self.detail = self._get_detail()
         return super()._get_format_string()
 
-    def _get_detail(self):
+    def _get_detail(self) -> str:
         if self.controldir is not None:
             try:
                 self.controldir.open_repository()
@@ -470,7 +496,7 @@ class NotBranchError(PathError):
 class NoSubmitBranch(PathError):
     _fmt = 'No submit branch available for branch "%(path)s"'
 
-    def __init__(self, branch):
+    def __init__(self, branch: "Branch") -> None:
         from . import urlutils
 
         self.path = urlutils.unescape_for_display(branch.base, "ascii")
@@ -487,7 +513,7 @@ class AlreadyBranchError(PathError):
 class InvalidBranchName(PathError):
     _fmt = "Invalid branch name: %(name)s"
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
         BzrError.__init__(self)
         self.name = name
 
@@ -504,7 +530,7 @@ class BranchExistsWithoutWorkingTree(PathError):
 class InaccessibleParent(PathError):
     _fmt = 'Parent not accessible given base "%(base)s" and relative path "%(path)s"'
 
-    def __init__(self, path, base):
+    def __init__(self, path: str, base: str) -> None:
         PathError.__init__(self, path)
         self.base = base
 
@@ -512,9 +538,11 @@ class InaccessibleParent(PathError):
 class NoRepositoryPresent(BzrError):
     _fmt = 'No repository present: "%(path)s"'
 
-    def __init__(self, controldir):
+    def __init__(self, controldir: "ControlDir") -> None:
         BzrError.__init__(self)
-        self.path = controldir.transport.clone("..").base
+        # BzrDir-like controldirs expose a ``.transport`` attribute pointing
+        # at the metadata directory; walk up one level for the user path.
+        self.path = controldir.transport.clone("..").base  # type: ignore[attr-defined]
 
 
 class UnsupportedFormatError(BzrError):
@@ -535,7 +563,7 @@ class UnknownFormatError(BzrError):
         "a plugin that is not installed here."
     )
 
-    def __init__(self, format, kind="branch"):
+    def __init__(self, format, kind: str = "branch") -> None:
         import breezy as _breezy
 
         self.kind = kind
@@ -546,7 +574,7 @@ class UnknownFormatError(BzrError):
 class IncompatibleFormat(BzrError):
     _fmt = "Format %(format)s is not compatible with .bzr version %(controldir)s."
 
-    def __init__(self, format, controldir_format):
+    def __init__(self, format, controldir_format) -> None:
         BzrError.__init__(self)
         self.format = format
         self.controldir = controldir_format
@@ -555,7 +583,7 @@ class IncompatibleFormat(BzrError):
 class ParseFormatError(BzrError):
     _fmt = "Parse error on line %(lineno)d of %(format)s format: %(line)s"
 
-    def __init__(self, format, lineno, line, text):
+    def __init__(self, format, lineno: int, line: str, text: str) -> None:
         BzrError.__init__(self)
         self.format = format
         self.lineno = lineno
@@ -573,7 +601,7 @@ class IncompatibleRepositories(BzrError):
 
     _fmt = "%(target)s\nis not compatible with\n%(source)s\n%(details)s"
 
-    def __init__(self, source, target, details=None):
+    def __init__(self, source, target, details: Optional[str] = None) -> None:
         if details is None:
             details = "(no details)"
         BzrError.__init__(self, target=target, source=source, details=details)
@@ -582,7 +610,7 @@ class IncompatibleRepositories(BzrError):
 class IncompatibleRevision(BzrError):
     _fmt = "Revision is not compatible with %(repo_format)s"
 
-    def __init__(self, repo_format):
+    def __init__(self, repo_format) -> None:
         BzrError.__init__(self)
         self.repo_format = repo_format
 
@@ -592,7 +620,7 @@ class AlreadyVersionedError(BzrError):
 
     _fmt = "%(context_info)s%(path)s is already versioned."
 
-    def __init__(self, path, context_info=None):
+    def __init__(self, path: str, context_info: Optional[str] = None) -> None:
         """Construct a new AlreadyVersionedError.
 
         :param path: This is the path which is versioned,
@@ -613,7 +641,7 @@ class NotVersionedError(BzrError):
 
     _fmt = "%(context_info)s%(path)s is not versioned."
 
-    def __init__(self, path, context_info=None):
+    def __init__(self, path: str, context_info: Optional[str] = None) -> None:
         """Construct a new NotVersionedError.
 
         :param path: This is the path which is not versioned,
@@ -634,7 +662,7 @@ class PathsNotVersionedError(BzrError):
 
     _fmt = "Path(s) are not versioned: %(paths_as_string)s"
 
-    def __init__(self, paths):
+    def __init__(self, paths: list) -> None:
         from breezy.osutils import quotefn
 
         BzrError.__init__(self)
@@ -648,7 +676,7 @@ class PathsDoNotExist(BzrError):
     # used when reporting that paths are neither versioned nor in the working
     # tree
 
-    def __init__(self, paths, extra=None):
+    def __init__(self, paths: list, extra: Optional[str] = None) -> None:
         # circular import
         from breezy.osutils import quotefn
 
@@ -664,7 +692,7 @@ class PathsDoNotExist(BzrError):
 class BadFileKindError(BzrError):
     _fmt = 'Cannot operate on "%(filename)s" of unsupported kind "%(kind)s"'
 
-    def __init__(self, filename, kind):
+    def __init__(self, filename: str, kind: str) -> None:
         BzrError.__init__(self, filename=filename, kind=kind)
 
 
@@ -680,7 +708,7 @@ class LockError(InternalBzrError):
     # original exception is available as e.original_error
     #
     # New code should prefer to raise specific subclasses
-    def __init__(self, msg):
+    def __init__(self, msg: str) -> None:
         self.msg = msg
 
 
@@ -689,21 +717,21 @@ class LockActive(LockError):
 
     internal_error = False
 
-    def __init__(self, lock_description):
+    def __init__(self, lock_description: str) -> None:
         self.lock_description = lock_description
 
 
 class CommitNotPossible(LockError):
     _fmt = "A commit was attempted but we do not have a write lock open."
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
 
 class AlreadyCommitted(LockError):
     _fmt = "A rollback was requested, but is not able to be accomplished."
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
 
@@ -713,7 +741,7 @@ class ReadOnlyError(LockError):
     # TODO: There should also be an error indicating that you need a write
     # lock and don't have any lock at all... mbp 20070226
 
-    def __init__(self, obj):
+    def __init__(self, obj) -> None:
         self.obj = obj
 
 
@@ -722,7 +750,7 @@ class LockFailed(LockError):
 
     _fmt = "Cannot lock %(lock)s: %(why)s"
 
-    def __init__(self, lock, why):
+    def __init__(self, lock, why) -> None:
         LockError.__init__(self, "")
         self.lock = lock
         self.why = why
@@ -740,14 +768,14 @@ class ObjectNotLocked(LockError):
     # this can indicate that any particular object is not locked; see also
     # LockNotHeld which means that a particular *lock* object is not held by
     # the caller -- perhaps they should be unified.
-    def __init__(self, obj):
+    def __init__(self, obj) -> None:
         self.obj = obj
 
 
 class ReadOnlyObjectDirtiedError(ReadOnlyError):
     _fmt = "Cannot change object %(obj)r in read only transaction"
 
-    def __init__(self, obj):
+    def __init__(self, obj) -> None:
         self.obj = obj
 
 
@@ -756,7 +784,7 @@ class UnlockableTransport(LockError):
 
     _fmt = "Cannot lock: transport is read only: %(transport)s"
 
-    def __init__(self, transport):
+    def __init__(self, transport: "Transport") -> None:
         self.transport = transport
 
 
@@ -765,7 +793,7 @@ class LockContention(LockError):
 
     internal_error = False
 
-    def __init__(self, lock, msg=""):
+    def __init__(self, lock, msg: str = "") -> None:
         self.lock = lock
         self.msg = msg
 
@@ -775,7 +803,7 @@ class LockBroken(LockError):
 
     internal_error = False
 
-    def __init__(self, lock):
+    def __init__(self, lock) -> None:
         self.lock = lock
 
 
@@ -787,7 +815,7 @@ class LockBreakMismatch(LockError):
 
     internal_error = False
 
-    def __init__(self, lock, holder, target):
+    def __init__(self, lock, holder, target) -> None:
         self.lock = lock
         self.holder = holder
         self.target = target
@@ -801,7 +829,7 @@ class LockCorrupt(LockError):
 
     internal_error = False
 
-    def __init__(self, corruption_info, file_data=None):
+    def __init__(self, corruption_info: str, file_data: Optional[bytes] = None) -> None:
         self.corruption_info = corruption_info
         self.file_data = file_data
 
@@ -811,14 +839,14 @@ class LockNotHeld(LockError):
 
     internal_error = False
 
-    def __init__(self, lock):
+    def __init__(self, lock) -> None:
         self.lock = lock
 
 
 class TokenLockingNotSupported(LockError):
     _fmt = "The object %(obj)s does not support token specifying a token when locking."
 
-    def __init__(self, obj):
+    def __init__(self, obj) -> None:
         self.obj = obj
 
 
@@ -827,7 +855,7 @@ class TokenMismatch(LockBroken):
 
     internal_error = True
 
-    def __init__(self, given_token, lock_token):
+    def __init__(self, given_token: bytes, lock_token: bytes) -> None:
         self.given_token = given_token
         self.lock_token = lock_token
 
@@ -839,7 +867,7 @@ class UpgradeReadonly(BzrError):
 class UpToDateFormat(BzrError):
     _fmt = "The control directory %(format)s is already at the most recent format."
 
-    def __init__(self, format):
+    def __init__(self, format) -> None:
         BzrError.__init__(self)
         self.format = format
 
@@ -849,7 +877,7 @@ class NoSuchRevision(InternalBzrError):
 
     _fmt = "%(branch)s has no revision %(revision)s"
 
-    def __init__(self, branch, revision):
+    def __init__(self, branch, revision: bytes) -> None:
         # 'branch' may sometimes be an internal object like a KnitRevisionStore
         BzrError.__init__(self, branch=branch, revision=revision)
 
@@ -861,7 +889,7 @@ class RangeInChangeOption(BzrError):
 class NoSuchRevisionSpec(BzrError):
     _fmt = "No namespace registered for string: %(spec)r"
 
-    def __init__(self, spec):
+    def __init__(self, spec: str) -> None:
         BzrError.__init__(self, spec=spec)
 
 
@@ -870,7 +898,7 @@ class NoSuchRevisionInTree(NoSuchRevision):
 
     _fmt = "The revision id {%(revision_id)s} is not present in the tree %(tree)s."
 
-    def __init__(self, tree, revision_id):
+    def __init__(self, tree: "Tree", revision_id: bytes) -> None:
         BzrError.__init__(self)
         self.tree = tree
         self.revision_id = revision_id
@@ -883,7 +911,7 @@ class AppendRevisionsOnlyViolation(BzrError):
         ' branch "%(location)s".'
     )
 
-    def __init__(self, location):
+    def __init__(self, location: str) -> None:
         import breezy.urlutils as urlutils
 
         location = urlutils.unescape_for_display(location, "ascii")
@@ -897,7 +925,7 @@ class DivergedBranches(BzrError):
         "Use the merge command to reconcile them."
     )
 
-    def __init__(self, branch1, branch2):
+    def __init__(self, branch1: "Branch", branch2: "Branch") -> None:
         self.branch1 = branch1
         self.branch2 = branch2
 
@@ -905,7 +933,7 @@ class DivergedBranches(BzrError):
 class NotLefthandHistory(InternalBzrError):
     _fmt = "Supplied history does not follow left-hand parents"
 
-    def __init__(self, history):
+    def __init__(self, history: list) -> None:
         BzrError.__init__(self, history=history)
 
 
@@ -922,14 +950,14 @@ class NoCommonRoot(BzrError):
         "Revisions are not derived from the same root: %(revision_a)s %(revision_b)s."
     )
 
-    def __init__(self, revision_a, revision_b):
+    def __init__(self, revision_a: bytes, revision_b: bytes) -> None:
         BzrError.__init__(self, revision_a=revision_a, revision_b=revision_b)
 
 
 class NotAncestor(BzrError):
     _fmt = "Revision %(rev_id)s is not an ancestor of %(not_ancestor_id)s"
 
-    def __init__(self, rev_id, not_ancestor_id):
+    def __init__(self, rev_id: bytes, not_ancestor_id: bytes) -> None:
         BzrError.__init__(self, rev_id=rev_id, not_ancestor_id=not_ancestor_id)
 
 
@@ -938,12 +966,12 @@ class NoCommits(BranchError):
 
 
 class UnlistableStore(BzrError):
-    def __init__(self, store):
+    def __init__(self, store) -> None:
         BzrError.__init__(self, "Store {} is not listable".format(store))
 
 
 class UnlistableBranch(BzrError):
-    def __init__(self, br):
+    def __init__(self, br: "Branch") -> None:
         BzrError.__init__(self, "Stores for branch {} are not listable".format(br))
 
 
@@ -953,7 +981,7 @@ class BoundBranchOutOfDate(BzrError):
         " %(master)s.%(extra_help)s"
     )
 
-    def __init__(self, branch, master):
+    def __init__(self, branch: "Branch", master: "Branch") -> None:
         BzrError.__init__(self)
         self.branch = branch
         self.master = master
@@ -966,7 +994,7 @@ class CommitToDoubleBoundBranch(BzrError):
         " It is bound to %(master)s, which is bound to %(remote)s."
     )
 
-    def __init__(self, branch, master, remote):
+    def __init__(self, branch: "Branch", master: "Branch", remote: "Branch") -> None:
         BzrError.__init__(self)
         self.branch = branch
         self.master = master
@@ -976,7 +1004,7 @@ class CommitToDoubleBoundBranch(BzrError):
 class OverwriteBoundBranch(BzrError):
     _fmt = "Cannot pull --overwrite to a branch which is bound %(branch)s"
 
-    def __init__(self, branch):
+    def __init__(self, branch: "Branch") -> None:
         BzrError.__init__(self)
         self.branch = branch
 
@@ -987,7 +1015,7 @@ class BoundBranchConnectionFailure(BzrError):
         " => %(target)s: %(error)s"
     )
 
-    def __init__(self, branch, target, error):
+    def __init__(self, branch: "Branch", target: str, error: str) -> None:
         BzrError.__init__(self)
         self.branch = branch
         self.target = target
@@ -1001,7 +1029,7 @@ class VersionedFileError(BzrError):
 class RevisionNotPresent(VersionedFileError):
     _fmt = 'Revision {%(revision_id)s} not present in "%(file_id)s".'
 
-    def __init__(self, revision_id, file_id):
+    def __init__(self, revision_id: bytes, file_id: bytes) -> None:
         VersionedFileError.__init__(self)
         self.revision_id = revision_id
         self.file_id = file_id
@@ -1010,7 +1038,7 @@ class RevisionNotPresent(VersionedFileError):
 class RevisionAlreadyPresent(VersionedFileError):
     _fmt = 'Revision {%(revision_id)s} already present in "%(file_id)s".'
 
-    def __init__(self, revision_id, file_id):
+    def __init__(self, revision_id: bytes, file_id: bytes) -> None:
         VersionedFileError.__init__(self)
         self.revision_id = revision_id
         self.file_id = file_id
@@ -1023,7 +1051,7 @@ class VersionedFileInvalidChecksum(VersionedFileError):
 class NoSuchExportFormat(BzrError):
     _fmt = "Export format %(format)r not supported"
 
-    def __init__(self, format):
+    def __init__(self, format) -> None:
         BzrError.__init__(self)
         self.format = format
 
@@ -1031,36 +1059,42 @@ class NoSuchExportFormat(BzrError):
 class TransportError(BzrError):
     _fmt = "Transport error: %(msg)s %(orig_error)s"
 
-    def __init__(self, msg=None, orig_error=None):
+    def __init__(
+        self,
+        msg: Optional[str] = None,
+        orig_error: Optional[BaseException] = None,
+    ) -> None:
         if msg is None and orig_error is not None:
             msg = str(orig_error)
         if orig_error is None:
-            orig_error = ""
+            orig_error_str = ""
+        else:
+            orig_error_str = str(orig_error)
         if msg is None:
             msg = ""
         self.msg = msg
-        self.orig_error = orig_error
+        self.orig_error = orig_error_str
         BzrError.__init__(self)
 
 
 class SmartProtocolError(TransportError):
     _fmt = "Generic bzr smart protocol error: %(details)s"
 
-    def __init__(self, details):
+    def __init__(self, details: str) -> None:
         self.details = details
 
 
 class UnexpectedProtocolVersionMarker(TransportError):
     _fmt = "Received bad protocol version marker: %(marker)r"
 
-    def __init__(self, marker):
+    def __init__(self, marker: bytes) -> None:
         self.marker = marker
 
 
 class UnknownSmartMethod(InternalBzrError):
     _fmt = "The server does not recognise the '%(verb)s' request."
 
-    def __init__(self, verb):
+    def __init__(self, verb: bytes) -> None:
         self.verb = verb
 
 
@@ -1076,14 +1110,20 @@ class ConnectionError(TransportError):
 class SocketConnectionError(ConnectionError):
     _fmt = "%(msg)s %(host)s%(port)s%(orig_error)s"
 
-    def __init__(self, host, port=None, msg=None, orig_error=None):
+    def __init__(
+        self,
+        host: str,
+        port: Optional[int] = None,
+        msg: Optional[str] = None,
+        orig_error: Optional[BaseException] = None,
+    ) -> None:
         if msg is None:
             msg = "Failed to connect to"
         if orig_error is None:
-            orig_error = ""
+            orig_error_str = ""
         else:
-            orig_error = "; " + str(orig_error)
-        ConnectionError.__init__(self, msg=msg, orig_error=orig_error)
+            orig_error_str = "; " + str(orig_error)
+        ConnectionError.__init__(self, msg=msg, orig_error=orig_error_str)  # type: ignore[arg-type]
         self.host = host
         if port is None:
             self.port = ""
@@ -1104,7 +1144,7 @@ class ConnectionTimeout(ConnectionError):
 class InvalidRange(TransportError):
     _fmt = "Invalid range access in %(path)s at %(offset)s: %(msg)s"
 
-    def __init__(self, path, offset, msg=None):
+    def __init__(self, path: str, offset: int, msg: Optional[str] = None) -> None:
         TransportError.__init__(self, msg)
         self.path = path
         self.offset = offset
@@ -1113,22 +1153,34 @@ class InvalidRange(TransportError):
 class InvalidHttpResponse(TransportError):
     _fmt = "Invalid http response for %(path)s: %(msg)s%(orig_error)s"
 
-    def __init__(self, path, msg, orig_error=None, headers=None):
+    def __init__(
+        self,
+        path: str,
+        msg: str,
+        orig_error: Optional[BaseException] = None,
+        headers=None,
+    ) -> None:
         self.path = path
         if orig_error is None:
-            orig_error = ""
+            orig_error_str = ""
         else:
             # This is reached for obscure and unusual errors so we want to
             # preserve as much info as possible to ease debug.
-            orig_error = ": {!r}".format(orig_error)
+            orig_error_str = ": {!r}".format(orig_error)
         self.headers = headers
-        TransportError.__init__(self, msg, orig_error=orig_error)
+        TransportError.__init__(self, msg, orig_error=orig_error_str)  # type: ignore[arg-type]
 
 
 class UnexpectedHttpStatus(InvalidHttpResponse):
     _fmt = "Unexpected HTTP status %(code)d for %(path)s: %(extra)s"
 
-    def __init__(self, path, code, extra=None, headers=None):
+    def __init__(
+        self,
+        path: str,
+        code: int,
+        extra: Optional[str] = None,
+        headers=None,
+    ) -> None:
         self.path = path
         self.code = code
         self.extra = extra or ""
@@ -1141,7 +1193,7 @@ class UnexpectedHttpStatus(InvalidHttpResponse):
 class BadHttpRequest(UnexpectedHttpStatus):
     _fmt = "Bad http request for %(path)s: %(reason)s"
 
-    def __init__(self, path, reason):
+    def __init__(self, path: str, reason: str) -> None:
         self.path = path
         self.reason = reason
         TransportError.__init__(self, reason)
@@ -1150,7 +1202,7 @@ class BadHttpRequest(UnexpectedHttpStatus):
 class InvalidHttpRange(InvalidHttpResponse):
     _fmt = "Invalid http range %(range)r for %(path)s: %(msg)s"
 
-    def __init__(self, path, range, msg):
+    def __init__(self, path: str, range: str, msg: str) -> None:
         self.range = range
         InvalidHttpResponse.__init__(self, path, msg)
 
@@ -1164,14 +1216,14 @@ class HttpBoundaryMissing(InvalidHttpResponse):
 
     _fmt = "HTTP MIME Boundary missing for %(path)s: %(msg)s"
 
-    def __init__(self, path, msg):
+    def __init__(self, path: str, msg: str) -> None:
         InvalidHttpResponse.__init__(self, path, msg)
 
 
 class InvalidHttpContentType(InvalidHttpResponse):
     _fmt = 'Invalid http Content-type "%(ctype)s" for %(path)s: %(msg)s'
 
-    def __init__(self, path, ctype, msg):
+    def __init__(self, path: str, ctype: str, msg: str) -> None:
         self.ctype = ctype
         InvalidHttpResponse.__init__(self, path, msg)
 
@@ -1179,7 +1231,7 @@ class InvalidHttpContentType(InvalidHttpResponse):
 class RedirectRequested(TransportError):
     _fmt = "%(source)s is%(permanently)s redirected to %(target)s"
 
-    def __init__(self, source, target, is_permanent=False):
+    def __init__(self, source: str, target: str, is_permanent: bool = False) -> None:
         self.source = source
         self.target = target
         if is_permanent:
@@ -1200,7 +1252,7 @@ class ConflictsInTree(BzrError):
 class DependencyNotPresent(BzrError):
     _fmt = 'Unable to import library "%(library)s": %(error)s'
 
-    def __init__(self, library, error):
+    def __init__(self, library: str, error) -> None:
         BzrError.__init__(self, library=library, error=error)
 
 
@@ -1211,7 +1263,7 @@ class WorkingTreeNotRevision(BzrError):
         " unchanged"
     )
 
-    def __init__(self, tree):
+    def __init__(self, tree: "WorkingTree") -> None:
         BzrError.__init__(self, basedir=tree.basedir)
 
 
@@ -1221,7 +1273,7 @@ class WritingCompleted(InternalBzrError):
         "called upon it - accept bytes may not be called anymore."
     )
 
-    def __init__(self, request):
+    def __init__(self, request: "MediumRequest") -> None:
         self.request = request
 
 
@@ -1232,14 +1284,14 @@ class WritingNotComplete(InternalBzrError):
         "data may be read."
     )
 
-    def __init__(self, request):
+    def __init__(self, request: "MediumRequest") -> None:
         self.request = request
 
 
 class NotConflicted(BzrError):
     _fmt = "File %(filename)s is not conflicted."
 
-    def __init__(self, filename):
+    def __init__(self, filename: str) -> None:
         BzrError.__init__(self)
         self.filename = filename
 
@@ -1247,7 +1299,7 @@ class NotConflicted(BzrError):
 class MediumNotConnected(InternalBzrError):
     _fmt = """The medium '%(medium)s' is not connected."""
 
-    def __init__(self, medium):
+    def __init__(self, medium) -> None:
         self.medium = medium
 
 
@@ -1258,7 +1310,7 @@ class MustUseDecorated(Exception):
 class NoBundleFound(BzrError):
     _fmt = 'No bundle was found in "%(filename)s".'
 
-    def __init__(self, filename):
+    def __init__(self, filename: str) -> None:
         BzrError.__init__(self)
         self.filename = filename
 
@@ -1266,7 +1318,7 @@ class NoBundleFound(BzrError):
 class BundleNotSupported(BzrError):
     _fmt = "Unable to handle bundle version %(version)s: %(msg)s"
 
-    def __init__(self, version, msg):
+    def __init__(self, version: str, msg: str) -> None:
         BzrError.__init__(self)
         self.version = version
         self.msg = msg
@@ -1275,7 +1327,7 @@ class BundleNotSupported(BzrError):
 class MissingText(BzrError):
     _fmt = "Branch %(base)s is missing revision %(text_revision)s of %(file_id)s"
 
-    def __init__(self, branch, text_revision, file_id):
+    def __init__(self, branch: "Branch", text_revision: bytes, file_id: bytes) -> None:
         BzrError.__init__(self)
         self.branch = branch
         self.base = branch.base
@@ -1290,7 +1342,7 @@ class DuplicateKey(BzrError):
 class DuplicateHelpPrefix(BzrError):
     _fmt = "The prefix %(prefix)s is in the help search path twice."
 
-    def __init__(self, prefix):
+    def __init__(self, prefix: str) -> None:
         self.prefix = prefix
 
 
@@ -1300,7 +1352,7 @@ class BzrBadParameter(InternalBzrError):
     # This exception should never be thrown, but it is a base class for all
     # parameter-to-function errors.
 
-    def __init__(self, param):
+    def __init__(self, param) -> None:
         BzrError.__init__(self)
         self.param = param
 
@@ -1312,7 +1364,12 @@ class BzrBadParameterNotUnicode(BzrBadParameter):
 class BzrMoveFailedError(BzrError):
     _fmt = "Could not move %(from_path)s%(operator)s %(to_path)s%(_has_extra)s%(extra)s"
 
-    def __init__(self, from_path="", to_path="", extra=None):
+    def __init__(
+        self,
+        from_path: str = "",
+        to_path: str = "",
+        extra: Optional[str] = None,
+    ) -> None:
         from breezy.osutils import splitpath
 
         BzrError.__init__(self)
@@ -1349,7 +1406,9 @@ class BzrRenameFailedError(BzrMoveFailedError):
         "Could not rename %(from_path)s%(operator)s %(to_path)s%(_has_extra)s%(extra)s"
     )
 
-    def __init__(self, from_path, to_path, extra=None):
+    def __init__(
+        self, from_path: str, to_path: str, extra: Optional[str] = None
+    ) -> None:
         BzrMoveFailedError.__init__(self, from_path, to_path, extra)
 
 
@@ -1372,14 +1431,14 @@ class BzrBadParameterContainsNewline(BzrBadParameter):
 class ParamikoNotPresent(DependencyNotPresent):
     _fmt = "Unable to import paramiko (required for sftp support): %(error)s"
 
-    def __init__(self, error):
+    def __init__(self, error) -> None:
         DependencyNotPresent.__init__(self, "paramiko", error)
 
 
 class UninitializableFormat(BzrError):
     _fmt = "Format %(format)s cannot be initialised by this version of brz."
 
-    def __init__(self, format):
+    def __init__(self, format) -> None:
         BzrError.__init__(self)
         self.format = format
 
@@ -1390,7 +1449,7 @@ class BadConversionTarget(BzrError):
         "    %(problem)s"
     )
 
-    def __init__(self, problem, format, from_format=None):
+    def __init__(self, problem: str, format, from_format=None) -> None:
         BzrError.__init__(self)
         self.problem = problem
         self.format = format
@@ -1400,21 +1459,21 @@ class BadConversionTarget(BzrError):
 class NoDiffFound(BzrError):
     _fmt = 'Could not find an appropriate Differ for file "%(path)s"'
 
-    def __init__(self, path):
+    def __init__(self, path: str) -> None:
         BzrError.__init__(self, path)
 
 
 class ExecutableMissing(BzrError):
     _fmt = "%(exe_name)s could not be found on this machine"
 
-    def __init__(self, exe_name):
+    def __init__(self, exe_name: str) -> None:
         BzrError.__init__(self, exe_name=exe_name)
 
 
 class NoDiff(BzrError):
     _fmt = "Diff is not installed on this machine: %(msg)s"
 
-    def __init__(self, msg):
+    def __init__(self, msg: str) -> None:
         BzrError.__init__(self, msg=msg)
 
 
@@ -1427,7 +1486,7 @@ class ExistingLimbo(BzrError):
     Please examine %(limbo_dir)s to see if it contains any files you wish to
     keep, and delete it when you are done."""
 
-    def __init__(self, limbo_dir):
+    def __init__(self, limbo_dir: str) -> None:
         BzrError.__init__(self)
         self.limbo_dir = limbo_dir
 
@@ -1437,7 +1496,7 @@ class ExistingPendingDeletion(BzrError):
     Please examine %(pending_deletion)s to see if it contains any files you
     wish to keep, and delete it when you are done."""
 
-    def __init__(self, pending_deletion):
+    def __init__(self, pending_deletion: str) -> None:
         BzrError.__init__(self, pending_deletion=pending_deletion)
 
 
@@ -1448,14 +1507,14 @@ class ImmortalPendingDeletion(BzrError):
         "contains any files you wish to keep, and delete it when you are done."
     )
 
-    def __init__(self, pending_deletion):
+    def __init__(self, pending_deletion: str) -> None:
         BzrError.__init__(self, pending_deletion=pending_deletion)
 
 
 class OutOfDateTree(BzrError):
     _fmt = "Working tree is out of date, please run 'brz update'.%(more)s"
 
-    def __init__(self, tree, more=None):
+    def __init__(self, tree: "WorkingTree", more: Optional[str] = None) -> None:
         if more is None:
             more = ""
         else:
@@ -1468,7 +1527,7 @@ class OutOfDateTree(BzrError):
 class PublicBranchOutOfDate(BzrError):
     _fmt = 'Public branch "%(public_location)s" lacks revision "%(revstring)s".'
 
-    def __init__(self, public_location, revstring):
+    def __init__(self, public_location: str, revstring: str) -> None:
         import breezy.urlutils as urlutils
 
         public_location = urlutils.unescape_for_display(public_location, "ascii")
@@ -1489,7 +1548,7 @@ class CorruptRepository(BzrError):
         "Please run brz reconcile on this repository."
     )
 
-    def __init__(self, repo):
+    def __init__(self, repo: "Repository") -> None:
         BzrError.__init__(self)
         self.repo_path = repo.user_url
 
@@ -1502,7 +1561,7 @@ class InconsistentDelta(BzrError):
         " %(file_id)r\nreason: %(reason)s"
     )
 
-    def __init__(self, path, file_id, reason):
+    def __init__(self, path: str, file_id: bytes, reason: str) -> None:
         BzrError.__init__(self)
         self.path = path
         self.file_id = file_id
@@ -1514,7 +1573,7 @@ class InconsistentDeltaDelta(InconsistentDelta):
 
     _fmt = "An inconsistent delta was supplied: %(delta)r\nreason: %(reason)s"
 
-    def __init__(self, delta, reason):
+    def __init__(self, delta, reason: str) -> None:
         BzrError.__init__(self)
         self.delta = delta
         self.reason = reason
@@ -1523,7 +1582,7 @@ class InconsistentDeltaDelta(InconsistentDelta):
 class UpgradeRequired(BzrError):
     _fmt = "To use this feature you must upgrade your branch at %(path)s."
 
-    def __init__(self, path):
+    def __init__(self, path: str) -> None:
         BzrError.__init__(self)
         self.path = path
 
@@ -1546,7 +1605,7 @@ class LocalRequiresBoundBranch(BzrError):
 class UnsupportedOperation(BzrError):
     _fmt = "The method %(mname)s is not supported on objects of type %(tname)s."
 
-    def __init__(self, method, method_self):
+    def __init__(self, method, method_self) -> None:
         self.method = method
         self.mname = method.__name__
         self.tname = type(method_self).__name__
@@ -1555,7 +1614,7 @@ class UnsupportedOperation(BzrError):
 class FetchLimitUnsupported(UnsupportedOperation):
     fmt = "InterBranch %(interbranch)r does not support fetching limits."
 
-    def __init__(self, interbranch):
+    def __init__(self, interbranch: "InterBranch") -> None:
         BzrError.__init__(self, interbranch=interbranch)
 
 
@@ -1568,14 +1627,14 @@ class NonAsciiRevisionId(UnsupportedOperation):
 class SharedRepositoriesUnsupported(UnsupportedOperation):
     _fmt = "Shared repositories are not supported by %(format)r."
 
-    def __init__(self, format):
+    def __init__(self, format) -> None:
         BzrError.__init__(self, format=format)
 
 
 class GhostTagsNotSupported(BzrError):
     _fmt = "Ghost tags not supported by format %(format)r."
 
-    def __init__(self, format):
+    def __init__(self, format) -> None:
         self.format = format
 
 
@@ -1586,7 +1645,7 @@ class BinaryFile(BzrError):
 class IllegalPath(BzrError):
     _fmt = "The path %(path)s is not permitted on this platform"
 
-    def __init__(self, path):
+    def __init__(self, path: str) -> None:
         BzrError.__init__(self)
         self.path = path
 
@@ -1596,7 +1655,7 @@ class TestamentMismatch(BzrError):
        For revision_id {%(revision_id)s}, expected {%(expected)s}, measured
        {%(measured)s}"""
 
-    def __init__(self, revision_id, expected, measured):
+    def __init__(self, revision_id: bytes, expected, measured) -> None:
         self.revision_id = revision_id
         self.expected = expected
         self.measured = measured
@@ -1605,7 +1664,7 @@ class TestamentMismatch(BzrError):
 class NotABundle(BzrError):
     _fmt = "Not a bzr revision-bundle: %(text)r"
 
-    def __init__(self, text):
+    def __init__(self, text: str) -> None:
         BzrError.__init__(self)
         self.text = text
 
@@ -1613,7 +1672,7 @@ class NotABundle(BzrError):
 class BadBundle(BzrError):
     _fmt = "Bad bzr revision-bundle: %(text)r"
 
-    def __init__(self, text):
+    def __init__(self, text: str) -> None:
         BzrError.__init__(self)
         self.text = text
 
@@ -1633,7 +1692,7 @@ class MalformedFooter(BadBundle):
 class UnsupportedEOLMarker(BadBundle):
     _fmt = "End of line marker was not \\n in bzr revision-bundle"
 
-    def __init__(self):
+    def __init__(self) -> None:
         # XXX: BadBundle's constructor assumes there's explanatory text,
         # but for this there is not
         BzrError.__init__(self)
@@ -1642,7 +1701,7 @@ class UnsupportedEOLMarker(BadBundle):
 class IncompatibleBundleFormat(BzrError):
     _fmt = "Bundle format %(bundle_format)s is incompatible with %(other)s"
 
-    def __init__(self, bundle_format, other):
+    def __init__(self, bundle_format, other) -> None:
         BzrError.__init__(self)
         self.bundle_format = bundle_format
         self.other = other
@@ -1655,14 +1714,14 @@ class RootNotRich(BzrError):
 class NoSmartMedium(InternalBzrError):
     _fmt = "The transport '%(transport)s' cannot tunnel the smart protocol."
 
-    def __init__(self, transport):
+    def __init__(self, transport: "Transport") -> None:
         self.transport = transport
 
 
 class UnknownSSH(BzrError):
     _fmt = "Unrecognised value for BRZ_SSH environment variable: %(vendor)s"
 
-    def __init__(self, vendor):
+    def __init__(self, vendor: str) -> None:
         BzrError.__init__(self)
         self.vendor = vendor
 
@@ -1682,7 +1741,7 @@ class GhostRevisionsHaveNoRevno(BzrError):
         " its ancestry shows a ghost at {%(ghost_revision_id)s}"
     )
 
-    def __init__(self, revision_id, ghost_revision_id):
+    def __init__(self, revision_id: bytes, ghost_revision_id: bytes) -> None:
         self.revision_id = revision_id
         self.ghost_revision_id = ghost_revision_id
 
@@ -1690,7 +1749,7 @@ class GhostRevisionsHaveNoRevno(BzrError):
 class GhostRevisionUnusableHere(BzrError):
     _fmt = "Ghost revision {%(revision_id)s} cannot be used here."
 
-    def __init__(self, revision_id):
+    def __init__(self, revision_id: bytes) -> None:
         BzrError.__init__(self)
         self.revision_id = revision_id
 
@@ -1698,7 +1757,7 @@ class GhostRevisionUnusableHere(BzrError):
 class NotAMergeDirective(BzrError):
     """File starting with %(firstline)r is not a merge directive."""
 
-    def __init__(self, firstline):
+    def __init__(self, firstline: str) -> None:
         BzrError.__init__(self, firstline=firstline)
 
 
@@ -1719,7 +1778,7 @@ class PatchMissing(BzrError):
 
     _fmt = "Patch_type was %(patch_type)s, but no patch was supplied."
 
-    def __init__(self, patch_type):
+    def __init__(self, patch_type: str) -> None:
         BzrError.__init__(self)
         self.patch_type = patch_type
 
@@ -1734,7 +1793,7 @@ class TargetNotBranch(BzrError):
         "%(location)s."
     )
 
-    def __init__(self, location):
+    def __init__(self, location: str) -> None:
         BzrError.__init__(self)
         self.location = location
 
@@ -1742,7 +1801,7 @@ class TargetNotBranch(BzrError):
 class BadSubsumeSource(BzrError):
     _fmt = "Can't subsume %(other_tree)s into %(tree)s. %(reason)s"
 
-    def __init__(self, tree, other_tree, reason):
+    def __init__(self, tree: "Tree", other_tree: "Tree", reason: str) -> None:
         self.tree = tree
         self.other_tree = other_tree
         self.reason = reason
@@ -1751,14 +1810,14 @@ class BadSubsumeSource(BzrError):
 class SubsumeTargetNeedsUpgrade(BzrError):
     _fmt = """Subsume target %(other_tree)s needs to be upgraded."""
 
-    def __init__(self, other_tree):
+    def __init__(self, other_tree: "Tree") -> None:
         self.other_tree = other_tree
 
 
 class NoSuchTag(BzrError):
     _fmt = "No such tag: %(tag_name)s"
 
-    def __init__(self, tag_name):
+    def __init__(self, tag_name: str) -> None:
         self.tag_name = tag_name
 
 
@@ -1768,7 +1827,7 @@ class TagsNotSupported(BzrError):
         " you may be able to use 'brz upgrade %(branch_url)s'."
     )
 
-    def __init__(self, branch):
+    def __init__(self, branch: "Branch") -> None:
         self.branch = branch
         self.branch_url = branch.user_url
 
@@ -1776,14 +1835,14 @@ class TagsNotSupported(BzrError):
 class TagAlreadyExists(BzrError):
     _fmt = "Tag %(tag_name)s already exists."
 
-    def __init__(self, tag_name):
+    def __init__(self, tag_name: str) -> None:
         self.tag_name = tag_name
 
 
 class UnexpectedSmartServerResponse(BzrError):
     _fmt = "Could not understand response from smart server: %(response_tuple)r"
 
-    def __init__(self, response_tuple):
+    def __init__(self, response_tuple: tuple) -> None:
         self.response_tuple = response_tuple
 
 
@@ -1797,7 +1856,7 @@ class ErrorFromSmartServer(BzrError):
 
     internal_error = True
 
-    def __init__(self, error_tuple):
+    def __init__(self, error_tuple: tuple) -> None:
         self.error_tuple = error_tuple
         try:
             self.error_verb = error_tuple[0]
@@ -1809,7 +1868,7 @@ class ErrorFromSmartServer(BzrError):
 class RepositoryDataStreamError(BzrError):
     _fmt = "Corrupt or incompatible data stream: %(reason)s"
 
-    def __init__(self, reason):
+    def __init__(self, reason: str) -> None:
         self.reason = reason
 
 
@@ -1819,7 +1878,7 @@ class UncommittedChanges(BzrError):
         " (See brz status).%(more)s"
     )
 
-    def __init__(self, tree, more=None):
+    def __init__(self, tree: "WorkingTree", more: Optional[str] = None) -> None:
         if more is None:
             more = ""
         else:
@@ -1837,7 +1896,7 @@ class UncommittedChanges(BzrError):
 class StoringUncommittedNotSupported(BzrError):
     _fmt = 'Branch "%(display_url)s" does not support storing uncommitted changes.'
 
-    def __init__(self, branch):
+    def __init__(self, branch: "Branch") -> None:
         import breezy.urlutils as urlutils
 
         user_url = getattr(branch, "user_url", None)
@@ -1858,7 +1917,7 @@ class ShelvedChanges(UncommittedChanges):
 class UnableEncodePath(BzrError):
     _fmt = "Unable to encode %(kind)s path %(path)r in user encoding %(user_encoding)s"
 
-    def __init__(self, path, kind):
+    def __init__(self, path: str, kind: str) -> None:
         from breezy.osutils import get_user_encoding
 
         self.path = path
@@ -1869,7 +1928,7 @@ class UnableEncodePath(BzrError):
 class CannotBindAddress(BzrError):
     _fmt = 'Cannot bind address "%(host)s:%(port)i": %(orig_error)s.'
 
-    def __init__(self, host, port, orig_error):
+    def __init__(self, host: str, port: int, orig_error: BaseException) -> None:
         # nb: in python2.4 socket.error doesn't have a useful repr
         BzrError.__init__(self, host=host, port=port, orig_error=repr(orig_error.args))
 
@@ -1881,14 +1940,14 @@ class TipChangeRejected(BzrError):
 
     _fmt = "Tip change rejected: %(msg)s"
 
-    def __init__(self, msg):
+    def __init__(self, msg: str) -> None:
         self.msg = msg
 
 
 class JailBreak(BzrError):
     _fmt = "An attempt to access a url outside the server jail was made: '%(url)s'."
 
-    def __init__(self, url):
+    def __init__(self, url: str) -> None:
         BzrError.__init__(self, url=url)
 
 
@@ -1904,7 +1963,9 @@ class UnresumableWriteGroup(BzrError):
 
     internal_error = True
 
-    def __init__(self, repository, write_groups, reason):
+    def __init__(
+        self, repository: "Repository", write_groups, reason: str
+    ) -> None:
         self.repository = repository
         self.write_groups = write_groups
         self.reason = reason
@@ -1915,7 +1976,7 @@ class UnsuspendableWriteGroup(BzrError):
 
     internal_error = True
 
-    def __init__(self, repository):
+    def __init__(self, repository: "Repository") -> None:
         self.repository = repository
 
 
@@ -1927,7 +1988,7 @@ class LossyPushToSameVCS(BzrError):
 
     internal_error = True
 
-    def __init__(self, source_branch, target_branch):
+    def __init__(self, source_branch: "Branch", target_branch: "Branch") -> None:
         self.source_branch = source_branch
         self.target_branch = target_branch
 
@@ -1940,7 +2001,7 @@ class NoRoundtrippingSupport(BzrError):
 
     internal_error = True
 
-    def __init__(self, source_branch, target_branch):
+    def __init__(self, source_branch: "Branch", target_branch: "Branch") -> None:
         self.source_branch = source_branch
         self.target_branch = target_branch
 
@@ -1951,7 +2012,7 @@ class RecursiveBind(BzrError):
         "Please use `brz unbind` to fix."
     )
 
-    def __init__(self, branch_url):
+    def __init__(self, branch_url: str) -> None:
         self.branch_url = branch_url
 
 
@@ -1961,7 +2022,7 @@ class UnsupportedKindChange(BzrError):
         "%(path)s not supported by format %(format)r"
     )
 
-    def __init__(self, path, from_kind, to_kind, format):
+    def __init__(self, path: str, from_kind: str, to_kind: str, format) -> None:
         self.path = path
         self.from_kind = from_kind
         self.to_kind = to_kind
@@ -1981,7 +2042,7 @@ class RevnoOutOfBounds(InternalBzrError):
         "expected boundaries (%(minimum)d <= %(maximum)d)."
     )
 
-    def __init__(self, revno, bounds):
+    def __init__(self, revno: int, bounds: "tuple[int, int]") -> None:
         InternalBzrError.__init__(
             self, revno=revno, minimum=bounds[0], maximum=bounds[1]
         )
