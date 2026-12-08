@@ -63,7 +63,7 @@ class DirectoryServiceRegistry(registry.Registry):
 
     Each item registered should be a factory of objects that provide a look_up
     method, as invoked by dereference.  Specifically, look_up should accept a
-    name and URL, and return a URL.
+    name, URL, and a purpose keyword argument, and return a URL.
     """
 
     def help_text(self, topic=None):
@@ -112,12 +112,8 @@ class DirectoryServiceRegistry(registry.Registry):
         try:
             return directory.look_up(name, url, purpose=purpose, base=base)
         except TypeError:
-            # Compatibility for plugins written for Breezy < 3.0.0 / 3.3.
-            # Fall back progressively: first drop `base`, then `purpose`.
-            try:
-                return directory.look_up(name, url, purpose=purpose)
-            except TypeError:
-                return directory.look_up(name, url)
+            # Compatibility for plugins that do not accept `base`.
+            return directory.look_up(name, url, purpose=purpose)
 
 
 directories = DirectoryServiceRegistry()
