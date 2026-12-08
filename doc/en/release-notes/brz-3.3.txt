@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz branch`` no longer crashes when the source tree's dirstate
+   is locked by a concurrent operation; the accelerator path is
+   skipped and the branch proceeds without it.
+   (#273356, Jelmer Vernooĳ)
+
  * ``UpToDateFormat`` now says "The control directory" instead of
    "The branch format", since the format in the message is the
    .bzr metadir, not any individual branch.
