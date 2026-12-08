@@ -87,14 +87,12 @@ class TestCommands(TestCaseWithTransport):
     def test_ignore_no_arguments(self):
         """``ignore`` with no arguments lists ignore patterns."""
         tree = self.make_branch_and_tree(".")
+        ignores._set_user_ignores(["*.tmp"])
         self.build_tree_contents([(".bzrignore", b"foo\n*.log\n")])
         tree.add(".bzrignore")
         out, err = self.run_bzr(["ignore"])
         self.assertEqual("", err)
-        lines = [l for l in out.strip().split("\n") if l]
-        # Patterns from the tree's .bzrignore are present.
-        self.assertIn("foo", lines)
-        self.assertIn("*.log", lines)
+        self.assertEqual("*.log\n*.tmp\nfoo\n", out)
 
     def test_ignore_unknowns(self):
         """'ignore --unknowns' adds every unknown file to .bzrignore."""
