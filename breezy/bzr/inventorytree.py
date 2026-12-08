@@ -827,6 +827,20 @@ class _SmartAddHelper:
         else:
             self.conflicts_related = conflicts_related
 
+    def _skip_invalid_path(self, path, abspath):
+        # Newlines and carriage returns break the dirstate.
+        if "\n" in path or "\r" in path:
+            trace.warning(f"skipping {abspath!r} (contains \\n or \\r)")
+            return True
+        # XML rejects the remaining C0 characters except tab, which
+        # normalizes to a space in the inventory's name attribute.
+        if any(ord(char) < 0x20 for char in path):
+            trace.warning(
+                f"skipping {abspath!r} (contains an ASCII control character)"
+            )
+            return True
+        return False
+
     def add(self, file_list, recurse=True):
         if not file_list:
             # no paths supplied: add the entire tree.
@@ -852,6 +866,8 @@ class _SmartAddHelper:
                 raise errors.ForbiddenControlFileError(filename=filepath)
 
             abspath = self.tree.abspath(filepath)
+            if self._skip_invalid_path(filepath, abspath):
+                continue
             kind = osutils.file_kind(abspath)
             # ensure the named path is added, so that ignore rules in the later
             # directory walk dont skip it.
@@ -894,15 +910,7 @@ class _SmartAddHelper:
                     "skipping %s (can't add file of kind '%s')", abspath, kind
                 )
                 continue
-            # Newlines and carriage returns break the dirstate.
-            if "\n" in directory or "\r" in directory:
-                trace.warning(f"skipping {abspath!r} (contains \\n or \\r)")
-                continue
-            # Other ASCII control characters can break the inventory XML parser.
-            if any(ord(char) < 0x20 or char == "\x7f" for char in directory):
-                trace.warning(
-                    f"skipping {abspath!r} (contains an ASCII control character)"
-                )
+            if self._skip_invalid_path(directory, abspath):
                 continue
             if directory in self.conflicts_related:
                 # If the file looks like one generated for a conflict, don't

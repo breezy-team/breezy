@@ -10,9 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
- * ``brz add`` now skips any filename containing an ASCII control
-   character (not just ``\\n``/``\\r``); such names previously
-   crashed later XML parses of the inventory. (#59968, Jelmer Vernooĳ)
+ * ``brz add`` skips paths containing ASCII characters 0x00–0x1f,
+   including explicitly named paths. These characters can corrupt the
+   dirstate or fail to round-trip through the inventory XML.
+   (#59968, Jelmer Vernooĳ)
 
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
