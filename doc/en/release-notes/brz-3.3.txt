@@ -504,6 +504,11 @@ brz 3.3.27
    ``--fixes lp:N`` arguments.  Works for ``--bugs`` as well.
    (#1191998, Jelmer Vernooĳ)
 
+ * ``brz log -m``/``--match-bugs`` no longer crashes with
+   ``TypeError`` when a revision has a ``bugs`` property;
+   the (URL, status) tuples are flattened to strings before matching.
+   (#1096121, Jelmer Vernooĳ)
+
  * ``brz pull -d DIR :parent`` (and ``:push``, ``:submit``, etc.) now
    resolves the alias against the branch at ``DIR`` rather than the
    current working directory.  Same applies to ``brz push -d DIR``.
