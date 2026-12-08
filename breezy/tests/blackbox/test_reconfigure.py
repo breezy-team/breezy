@@ -14,7 +14,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
-from breezy import controldir, errors, tests, workingtree
+from breezy import controldir, directory_service, errors, tests, workingtree
 from breezy.tests.script import TestCaseWithTransportAndScript
 
 
@@ -272,6 +272,25 @@ class TestReconfigureStacking(tests.TestCaseWithTransport):
         # Refresh the branch as 'reconfigure' modified it
         branch_2 = branch_2.controldir.open_branch()
         self.assertRaises(errors.NotStacked, branch_2.get_stacked_on_url)
+
+    def test_reconfigure_stacking_directory_url(self):
+        tree_1 = self.make_branch_and_tree("b1", format="2a")
+        tree_1.commit("add rev")
+        bzrdir_2 = tree_1.controldir.sprout("b2")
+
+        class FooDirectory:
+            def look_up(self, name, url, purpose=None):
+                if url == "foo:b1":
+                    return tree_1.branch.base
+                return url
+
+        directory_service.directories.register("foo:", FooDirectory, "Foo directory")
+        self.addCleanup(directory_service.directories.remove, "foo:")
+        out, err = self.run_bzr(["reconfigure", "--stacked-on", "foo:b1", "b2"])
+        branch_2 = bzrdir_2.open_branch()
+        self.assertEqual(f"{branch_2.base} is now stacked on ../b1/\n\n", out)
+        self.assertEqual("", err)
+        self.assertEqual("../b1/", branch_2.get_stacked_on_url())
 
     # XXX: Needs a test for reconfiguring stacking and shape at the same time;
     # no branch at location; stacked-on is not a branch; quiet mode.

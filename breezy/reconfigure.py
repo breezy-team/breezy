@@ -20,7 +20,7 @@ Various types of reconfiguration operation are available either by
 constructing a class or using a factory method on Reconfigure.
 """
 
-from . import branch, controldir, errors, trace, ui, urlutils
+from . import branch, controldir, errors, location, trace, ui, urlutils
 from .i18n import gettext
 
 # TODO: common base class for all reconfigure operations, making no
@@ -93,6 +93,7 @@ class ReconfigureStackedOn:
         branch = controldir.open_branch()
         # it may be a path relative to the cwd or a url; the branch wants
         # a path relative to itself...
+        stacked_on_url = location.location_to_url(stacked_on_url, "read")
         on_url = urlutils.relative_url(
             branch.base, urlutils.normalize_url(stacked_on_url)
         )

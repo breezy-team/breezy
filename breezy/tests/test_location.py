@@ -45,6 +45,7 @@ class TestLocationToUrl(tests.TestCase):
         directories.register("bar:", SomeDirectory, "Dummy directory")
         self.addCleanup(directories.remove, "bar:")
         self.assertEqual("http://bar", location_to_url("bar:"))
+        self.assertEqual("http://bar", location_to_url("bar:baz"))
 
     def test_unicode_url(self):
         self.assertRaises(
@@ -138,10 +139,9 @@ class RCPLocationTests(tests.TestCase):
         # rcp host names cannot be shorter than two characters
         self.assertRaises(ValueError, rcp_location_to_url, "c:/git/bar")
 
-    def test_short_host_relative_path_is_not_rcp(self):
-        """``lp:bzr`` / ``cvs:foo`` are reserved for directory services, not rcp."""
-        self.assertRaises(ValueError, rcp_location_to_url, "lp:bzr")
-        self.assertRaises(ValueError, rcp_location_to_url, "cvs:foo")
+    def test_dotless_host_relative_path_is_rcp(self):
+        self.assertEqual("ssh://host/path", rcp_location_to_url("host:path"))
+        self.assertEqual("ssh://foo/bar", rcp_location_to_url("foo:bar"))
 
     def test_short_host_absolute_path_is_rcp(self):
         """``host:/abs/path`` is unambiguously an rcp-style location."""
