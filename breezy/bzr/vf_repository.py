@@ -90,6 +90,11 @@ class VersionedFileRepositoryFormat(RepositoryFormat):
     # a full text out of any fetch stream will be grabbed.
     _fetch_uses_deltas = False
 
+    def validate_custom_revision_properties(self, properties):
+        for name in properties:
+            if name in {"branch-nick", "authors", "author", "bugs"}:
+                raise errors.ReservedProperty(name)
+
 
 class VersionedFileCommitBuilder(CommitBuilder):
     """Commit builder implementation for versioned files based repositories."""

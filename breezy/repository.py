@@ -1403,6 +1403,11 @@ class RepositoryFormat(controldir.ControlComponentFormat):
     records_per_file_revision: bool = True
     supports_multiple_authors: bool = True
 
+    def validate_custom_revision_properties(self, properties):
+        """Check user-supplied properties before adding managed properties."""
+        if properties and not self.supports_custom_revision_properties:
+            raise errors.RevisionPropertiesUnsupported()
+
     def __repr__(self):
         return "{}()".format(self.__class__.__name__)
 

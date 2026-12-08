@@ -705,6 +705,18 @@ entered on master branch
 """)
 
 
+class CommitTests(ExternalBase):
+    def test_commit_rejects_custom_revision_properties(self):
+        tree = self.make_branch_and_tree(".", format="git")
+        self.build_tree(["hello.txt"])
+        _out, err = self.run_bzr(
+            ["commit", "--add", "-m", "hello", "--property", "reviewer=alice"],
+            retcode=3,
+        )
+        self.assertContainsRe(err, "does not support custom revision properties")
+        self.assertFalse(tree.is_versioned("hello.txt"))
+
+
 class GrepTests(ExternalBase):
     def test_simple_grep(self):
         tree = self.make_branch_and_tree(".", format="git")

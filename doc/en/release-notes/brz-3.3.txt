@@ -10,10 +10,9 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
- * ``brz commit`` now accepts ``--commit-property name=value`` to
-   attach custom revision properties, e.g. ``--commit-property
-   reviewer=alice``.  Reserved names (``branch-nick``, ``authors``,
-   ``bugs``) remain managed by brz.
+ * ``brz commit`` now accepts ``--property name=value`` to attach custom
+   revision properties to Bazaar commits, e.g. ``--property reviewer=alice``.
+   Bazaar reserves ``branch-nick``, ``author``, ``authors`` and ``bugs``.
    (#86652, Jelmer Vernooĳ)
 
 

@@ -680,7 +680,7 @@ altered in u2
         )
 
     def test_commit_property_sets_revision_property(self):
-        """``--commit-property name=value`` records custom metadata."""
+        """``--property name=value`` records custom metadata."""
         tree = self.make_branch_and_tree("tree")
         self.build_tree(["tree/hello.txt"])
         tree.add("hello.txt")
@@ -689,9 +689,9 @@ altered in u2
                 "commit",
                 "-m",
                 "hello",
-                "--commit-property",
+                "--property",
                 "reviewer=alice",
-                "--commit-property",
+                "--property",
                 "ticket=T-42",
                 "tree/hello.txt",
             ]
@@ -710,7 +710,7 @@ altered in u2
                 "commit",
                 "-m",
                 "x",
-                "--commit-property",
+                "--property",
                 "branch-nick=mine",
                 "tree/hello.txt",
             ],

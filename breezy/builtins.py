@@ -4159,12 +4159,11 @@ class cmd_commit(Command):
             help="Set the author's name, if it's different from the committer.",
         ),
         ListOption(
-            "commit-property",
+            "property",
             type=str,
             help="Set a custom revision property, as ``name=value``.  "
-            "May be given more than once.  Reserved names like "
-            "``branch-nick``, ``authors`` and ``bugs`` cannot be set "
-            "this way.",
+            "May be given more than once.  Support depends on the repository "
+            "format.",
         ),
         Option(
             "local",
@@ -4268,7 +4267,7 @@ class cmd_commit(Command):
         message_encoding=None,
         edit=False,
         add=False,
-        commit_property=None,
+        property=None,
     ):
         import itertools
 
@@ -4292,27 +4291,19 @@ class cmd_commit(Command):
 
         properties = {}
 
-        # Apply any --commit-property name=value overrides.  Refuse to
-        # overwrite properties Breezy manages itself.
-        if commit_property:
-            reserved = {"branch-nick", "authors", "author", "bugs"}
-            for entry in commit_property:
-                if "=" not in entry:
-                    raise errors.CommandError(
-                        gettext("--commit-property expects name=value, got %r") % entry
-                    )
-                name, _, value = entry.partition("=")
-                if name in reserved:
-                    raise errors.CommandError(
-                        gettext(
-                            "revision property %r is set by brz; "
-                            "cannot override via --commit-property"
-                        )
-                        % name
-                    )
-                properties[name] = value
+        for entry in property or ():
+            name, separator, value = entry.partition("=")
+            if not separator:
+                raise errors.CommandError(
+                    gettext("--property expects name=value, got %r") % entry
+                )
+            properties[name] = value
 
         tree, selected_list = WorkingTree.open_containing_paths(selected_list)
+        if properties:
+            tree.branch.repository._format.validate_custom_revision_properties(
+                properties
+            )
         if selected_list == [""]:
             # workaround - commit of root of tree should be exactly the same
             # as just default commit in that tree, and succeed even though

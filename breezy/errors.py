@@ -1557,6 +1557,17 @@ class NonAsciiRevisionId(UnsupportedOperation):
     """
 
 
+class ReservedProperty(BzrError):
+    _fmt = "Revision property %(name)r is set by brz."
+
+    def __init__(self, name):
+        BzrError.__init__(self, name=name)
+
+
+class RevisionPropertiesUnsupported(BzrError):
+    _fmt = "This repository format does not support custom revision properties."
+
+
 class SharedRepositoriesUnsupported(UnsupportedOperation):
     _fmt = "Shared repositories are not supported by %(format)r."
 
