@@ -66,6 +66,40 @@ class TestDiff(DiffBase):
         os.unlink("moo")
         self.run_bzr("diff")
 
+    def test_diff_r_with_single_file_limits_output(self):
+        """``brz diff -rA..B FILE`` only diffs FILE, not the whole tree.
+
+        Regression for #788747: ``brz diff -r X..Y path`` used to diff
+        the whole tree instead of just ``path``.
+        """
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents(
+            [
+                ("a", b"a-rev1\n"),
+                ("b", b"b-rev1\n"),
+            ]
+        )
+        tree.add(["a", "b"])
+        tree.commit("rev1")
+        self.build_tree_contents(
+            [
+                ("a", b"a-rev2\n"),
+                ("b", b"b-rev2\n"),
+            ]
+        )
+        tree.commit("rev2")
+        out, _err = self.run_bzr("diff -r1..2 a", retcode=1)
+        self.assertEqualDiff(
+            subst_dates(out),
+            "=== modified file 'a'\n"
+            "--- old/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            "+++ new/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            "@@ -1,1 +1,1 @@\n"
+            "-a-rev1\n"
+            "+a-rev2\n"
+            "\n",
+        )
+
     def test_diff_prefix(self):
         """Diff --prefix appends to filenames in output."""
         self.make_example_branch()
