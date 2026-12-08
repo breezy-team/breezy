@@ -1676,8 +1676,8 @@ def do_catching_redirections(
         try:
             return action(transport)
         except errors.RedirectRequested as e:
-            redirection_notice = "{} is{} redirected to {}".format(
-                e.source, e.permanently, e.target
+            redirection_notice = "Following{} redirect: {} -> {}".format(
+                e.permanently, e.source, e.target
             )
             transport = redirected(transport, e, redirection_notice)
     else:

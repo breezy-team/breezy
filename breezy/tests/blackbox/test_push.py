@@ -690,13 +690,17 @@ class TestPushRedirect(tests.TestCaseWithTransport):
         push to new branches by specifying lp:/ URIs.
         """
         destination_url = self.memory_server.get_url() + "source"
-        self.run_bzr(["push", "-d", "tree", destination_url])
+        _out, err = self.run_bzr(["push", "-d", "tree", destination_url])
 
         local_revision = branch.Branch.open("tree").last_revision()
-        remote_revision = branch.Branch.open(
-            self.memory_server.get_url() + "target"
-        ).last_revision()
+        target_url = self.memory_server.get_url() + "target"
+        remote_revision = branch.Branch.open(target_url).last_revision()
         self.assertEqual(remote_revision, local_revision)
+        self.assertEqual(
+            err,
+            f"Following permanently redirect: {destination_url} -> {target_url}\n"
+            "Created new branch.\n",
+        )
 
     def test_push_gracefully_handles_too_many_redirects(self):
         """Push fails gracefully if the mkdir generates a large number of

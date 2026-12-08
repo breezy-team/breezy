@@ -886,7 +886,7 @@ class ControlDir(ControlComponent):
             if redirected_transport is None:
                 raise errors.NotBranchError(base)
             trace.note(
-                gettext("{0} is{1} redirected to {2}").format(
+                gettext("Following{1} redirect: {0} -> {2}").format(
                     transport.base, e.permanently, redirected_transport.base
                 )
             )

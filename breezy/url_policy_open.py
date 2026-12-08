@@ -288,9 +288,9 @@ class BranchOpener:
             if redirected_transport is None:
                 raise errors.NotBranchError(e.source)
             trace.note(
-                "%s is%s redirected to %s",
-                transport.base,
+                "Following%s redirect: %s -> %s",
                 e.permanently,
+                transport.base,
                 redirected_transport.base,
             )
             return redirected_transport
