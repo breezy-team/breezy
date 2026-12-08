@@ -357,7 +357,15 @@ def _show_branch_stats(branch, verbose, outfile):
     outfile.write("\n")
     outfile.write("Branch history:\n")
     outfile.write("  {:8d} mainline revision{}\n".format(revno, plural(revno)))
-    stats = branch.repository.gather_stats(head, committers=verbose)
+    try:
+        stats = branch.repository.gather_stats(head, committers=verbose)
+    except errors.NoSuchRevision:
+        # The branch's tip isn't in the local/visible repository (common
+        # with lightweight checkouts pointing at a remote branch whose
+        # repository disallows VFS access).  Skip the extra statistics
+        # rather than crashing ``brz info -v``.
+        outfile.write("  (branch tip not available in the repository)\n")
+        return {}
     if verbose:
         committers = stats["committers"]
         outfile.write("  {:8d} committer{}\n".format(committers, plural(committers)))
