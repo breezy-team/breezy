@@ -685,8 +685,13 @@ class RevisionSpec_date(RevisionSpec):
 
     Supply a datestamp to select the first revision that matches the date.
     Date can be 'yesterday', 'today', 'tomorrow' or a YYYY-MM-DD string.
-    Matches the first entry after a given date (either at midnight or
-    at a specified time).
+    Matches the first entry at or after a given date (either at midnight
+    or at a specified time).
+
+    Note: a bare date like ``date:2012-01-19`` defaults to **midnight**
+    at the start of that day.  To view the tree as it was at the end of
+    the 19th (not the morning), use ``date:2012-01-20`` or pair with
+    ``..``, e.g. ``brz log -r date:2012-01-19..date:2012-01-20``.
 
     One way to display all the changes since yesterday would be::
 

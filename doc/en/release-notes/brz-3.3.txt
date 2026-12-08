@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz help revisionspec`` now warns that a bare ``date:YYYY-MM-DD``
+   means midnight at the start of that day, so you get the state
+   *before* that day's commits, not after.  (#918665, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
