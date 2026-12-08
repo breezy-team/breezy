@@ -1081,6 +1081,25 @@ class TestLogMatch(TestLogWithLogCatcher):
             ["2", "1"],
         )
 
+    def test_bugs_match_does_not_crash(self):
+        """``brz log -m S`` on a tree with ``--fixes`` revisions must not crash.
+
+        Regression for the TypeError from treating (url, status) tuples
+        from ``iter_bugs`` as regex inputs.
+        """
+        tree = self.make_branch_and_tree("")
+        self.build_tree(["/hello.txt"])
+        tree.add("hello.txt")
+        tree.commit(
+            message="fix SomeThing",
+            revprops={"bugs": "http://example.com/S fixed"},
+        )
+        # Match against any field (``-m``) and specifically against bugs.
+        self.assertLogRevnos(["-m", "S"], ["1"])
+        self.assertLogRevnos(["--match-bugs", "example.com"], ["1"])
+        self.assertLogRevnos(["--match-bugs", "fixed"], ["1"])
+        self.assertLogRevnos(["--match-bugs", "no-match"], [])
+
     def test_author(self):
         self.prepare_tree()
         self.assertLogRevnos(["-m", "author1"], ["1"])

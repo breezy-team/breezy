@@ -1063,11 +1063,18 @@ def _filter_re(search_re, log_rev_iterator):
 
 
 def _match_filter(search_re, rev):
+    # ``iter_bugs`` yields ``(url, status)`` tuples; flatten them to plain
+    # strings so the regex filter below doesn't crash with ``TypeError:
+    # expected string or bytes-like object``.
+    bug_strings = []
+    for url, status in _mod_revision.iter_bugs(rev):
+        bug_strings.append(url)
+        bug_strings.append(status)
     strings = {
         "message": (rev.message,),
         "committer": (rev.committer,),
         "author": (rev.get_apparent_authors()),
-        "bugs": list(_mod_revision.iter_bugs(rev)),
+        "bugs": bug_strings,
         "branch-nick": (rev.properties.get("branch-nick", ""),),
     }
     strings[""] = [item for inner_list in strings.values() for item in inner_list]
