@@ -833,6 +833,11 @@ brz 3.3.27
    form (``~user`` rather than ``%7Euser``) so the suggested
    ``brz upgrade`` command is copy-pasteable. (#163908, Jelmer Vernooĳ)
 
+ * A bound-branch commit whose local branch is *ahead* of the master
+   now reports that (and suggests ``brz push`` / ``--local``) instead
+   of the misleading ``Bound branch is out of date``.
+   (#309819, Jelmer Vernooĳ)
+
  * Progress messages during fetch/push say "Transferring revisions"
    rather than "Fetching revisions"; "fetch" has always been a
    bit direction-centric for operations that may actually push.
