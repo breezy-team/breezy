@@ -521,3 +521,32 @@ class TestInfo(tests.TestCaseWithTransport):
         branch = self.make_branch(".", format="knit")
         self.assertRaises(errors.UpgradeRequired, branch.get_old_bound_location)
         self.assertEqual([], info._gather_related_branches(branch).locs)
+
+    def test_show_branch_stats_tolerates_missing_tip(self):
+        """``_show_branch_stats`` degrades gracefully if the tip is missing.
+
+        This happens on lightweight checkouts whose remote repository
+        can't serve the revision via VFS.  Previously ``brz info -v``
+        aborted with NoSuchRevision.
+        """
+        from io import StringIO
+
+        class _FakeRepo:
+            def gather_stats(self, head, committers=False):
+                raise errors.NoSuchRevision(None, head)
+
+        class _FakeBranch:
+            repository = _FakeRepo()
+
+            def last_revision_info(self):
+                return 1, b"missing-revid"
+
+        out = StringIO()
+        result = info._show_branch_stats(_FakeBranch(), verbose=True, outfile=out)
+        self.assertEqual({}, result)
+        self.assertEqual(
+            "\nBranch history:\n"
+            "         1 mainline revision\n"
+            "  (branch tip not available in the repository)\n",
+            out.getvalue(),
+        )
