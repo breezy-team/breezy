@@ -21,7 +21,7 @@ These tests are repeated for all pack-based repository formats.
 
 from stat import S_ISDIR
 
-from ... import controldir, errors, gpg, osutils, repository, tests, transport, ui
+from ... import config, controldir, errors, gpg, osutils, repository, tests, transport, ui
 from ... import revision as _mod_revision
 from ...tests import TestCaseWithTransport, TestNotApplicable, test_server
 from ...transport import memory
@@ -215,6 +215,21 @@ class TestPackRepository(TestCaseWithTransport):
         self.assertEqual(2, len(list(index.iter_all_entries())))
         pack_names = [node[1][0] for node in index.iter_all_entries()]
         self.assertTrue(large_pack_name in pack_names)
+
+    def test_commit_across_pack_shape_boundary_with_autopack_disabled(self):
+        config.GlobalStack().set("repository.autopack", "false")
+        tree = self.make_branch_and_tree(".", format=self.get_format())
+        repo = tree.branch.repository
+        trans = repo.controldir.get_repository_transport(None)
+
+        for revision in range(10):
+            tree.commit(f"commit {revision}")
+        index = self.index_class(trans, "pack-names", None)
+        self.assertEqual(10, len(list(index.iter_all_entries())))
+
+        repo.pack()
+        index = self.index_class(trans, "pack-names", None)
+        self.assertEqual(1, len(list(index.iter_all_entries())))
 
     def test_commit_write_group_returns_new_pack_names(self):
         # This test doesn't need real disk.
