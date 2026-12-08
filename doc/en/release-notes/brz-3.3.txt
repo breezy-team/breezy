@@ -514,6 +514,10 @@ brz 3.3.27
    command for e.g. a lightweight checkout is ``brz reconfigure``.
    (#716006, Jelmer Vernooĳ)
 
+ * ``brz help revisionspec`` now warns that a bare ``date:YYYY-MM-DD``
+   means midnight at the start of that day, so you get the state
+   *before* that day's commits, not after.  (#918665, Jelmer Vernooĳ)
+
  * launchpad: ``get_forge_by_hostname`` now finds Launchpad for
    ``code.launchpad.net``, the host of merge proposal URLs. It used to
    raise ``UnsupportedForge``.
