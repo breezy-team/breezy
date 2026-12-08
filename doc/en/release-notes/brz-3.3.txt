@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Add regression tests confirming ``user@host:path`` and
+   ``host:path`` resolve to ``ssh://...`` URLs (the long-standing
+   rsync/scp shortcut). (#337456, Jelmer Vernooĳ)
+
  * Redirect notices now read as ``Following redirect: OLD -> NEW``
    instead of the previous passive "OLD is redirected to NEW" wording.
    (#271573, Jelmer Vernooĳ)
