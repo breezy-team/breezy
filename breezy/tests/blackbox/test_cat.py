@@ -69,6 +69,25 @@ class TestCat(tests.TestCaseWithTransport):
             ["cat", "a", "-r", "revno:1:branch-that-does-not-exist"], retcode=3
         )
 
+    def test_cat_rev_after_recreate_with_new_fileid(self):
+        """``brz cat -r N PATH`` finds the old content when PATH was removed
+
+        and later recreated with a different file-id.
+        """
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([("bar/",), ("bar/baz", b"a\n")])
+        tree.add(["bar", "bar/baz"])
+        tree.commit("rev1: added bar/baz", rev_id=b"rev1")
+        tree.remove(["bar/baz", "bar"], keep_files=False)
+        tree.commit("rev2: removed bar", rev_id=b"rev2")
+        self.build_tree_contents([("bar/",), ("bar/baz", b"b\n")])
+        tree.add(["bar", "bar/baz"])
+        tree.commit("rev3: added different bar/baz", rev_id=b"rev3")
+        # ``cat -r 1`` should pick up the OLD file (contents "a\n"),
+        # not the new one just because the path is reused.
+        out, _err = self.run_bzr("cat -r 1 bar/baz")
+        self.assertEqual("a\n", out)
+
     def test_cat_different_id(self):
         """'cat' works with old and new files."""
         self.disable_missing_extensions_warning()

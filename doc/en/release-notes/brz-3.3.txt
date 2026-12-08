@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Regression test: ``brz cat -r N PATH`` fetches the content from
+   revision N even if PATH was later removed and recreated with a
+   different file-id. (#164395, Jelmer Vernooĳ)
+
  * ``UpToDateFormat`` now says "The control directory" instead of
    "The branch format", since the format in the message is the
    .bzr metadir, not any individual branch.
