@@ -99,6 +99,16 @@ class TestLocationToUrl(tests.TestCase):
             "ssh://example.com/srv/git/bar", location_to_url("example.com:/srv/git/bar")
         )
 
+    def test_rcp_url_with_user(self):
+        """``user@host:path`` is accepted as an ssh shortcut."""
+        self.assertEqual(
+            "ssh://foo@example.com/path", location_to_url("foo@example.com:path")
+        )
+
+    def test_rcp_url_without_user_no_slash(self):
+        """``host:path`` (no user, relative path) still maps to ssh."""
+        self.assertEqual("ssh://example.com/path", location_to_url("example.com:path"))
+
     def test_rewrite_hook(self):
         self.assertEqual(
             "http://foo.example.com/blah",

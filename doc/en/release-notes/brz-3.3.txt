@@ -223,6 +223,10 @@ brz 3.3.27
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
 
+ * Add regression tests confirming ``user@host:path`` and
+   ``host:path`` resolve to ``ssh://...`` URLs (the long-standing
+   rsync/scp shortcut). (#337456, Jelmer Vernooĳ)
+
  * ``brz branch --hardlink`` now falls back to copying with a one-line
    warning when the filesystem doesn't support hard links (common on
    Windows / FAT / across mount points), instead of crashing.
