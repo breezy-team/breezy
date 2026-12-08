@@ -713,7 +713,11 @@ class CommitTests(ExternalBase):
             ["commit", "--add", "-m", "hello", "--property", "reviewer=alice"],
             retcode=3,
         )
-        self.assertContainsRe(err, "does not support custom revision properties")
+        self.assertEqual(
+            "brz: ERROR: This repository format does not support "
+            "custom revision properties.\n",
+            err,
+        )
         self.assertFalse(tree.is_versioned("hello.txt"))
 
 

@@ -716,7 +716,9 @@ altered in u2
             ],
             retcode=3,
         )
-        self.assertContainsRe(err, r"set by brz")
+        self.assertEqual(
+            "brz: ERROR: Revision property 'branch-nick' is set by brz.\n", err
+        )
 
     def test_fixes_bug_with_alternate_trackers(self):
         """--fixes can be used on a properly configured branch to mark bug
