@@ -63,8 +63,11 @@ locally very fast.  You can skip the shared repository and just run
 alongside the branch itself; using a shared repository becomes worth it
 once you expect more than one branch of the same project.
 
-After creating the shared repository, change into it and create the
-project's main trunk branch inside it.
+The following commands create the shared repository ``sample`` and a
+branch called ``trunk`` inside it.  You don't need to run any
+preliminary commands -- ``init-shared-repo`` creates the directory
+for you, and ``init sample/trunk`` creates both ``sample/trunk/`` and
+the branch metadata underneath.
 
 ::
 
