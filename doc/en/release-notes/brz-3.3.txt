@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz help init`` mentions ``--append-revisions-only`` for shared
+   project branches where history rewrites should not be allowed.
+   (#307662, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)

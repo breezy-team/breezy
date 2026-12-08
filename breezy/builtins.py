@@ -2397,6 +2397,11 @@ class cmd_init(Command):
     If there is already a branch at the location but it has no working tree,
     the tree can be populated with 'brz checkout'.
 
+    For shared branches that should never have their history rewritten
+    (e.g. a project's ``trunk``), consider passing
+    ``--append-revisions-only`` so ``brz uncommit`` / ``brz push
+    --overwrite`` fail loudly instead of silently rewriting history.
+
     Recipe for importing a tree of files::
 
         cd ~/project
