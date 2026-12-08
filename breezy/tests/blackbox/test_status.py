@@ -223,11 +223,21 @@ class BranchStatus(TestCaseWithTransport):
         wt.commit("init")
         b_2_dir = wt.branch.controldir.sprout("./copy")
         wt2 = b_2_dir.open_workingtree()
-        new_rev = wt.commit("merge me")
+        new_rev = wt.commit(
+            "merge me",
+            committer="Test Author <test@example.com>",
+            timestamp=946684800,
+            timezone=0,
+        )
         wt2.merge_from_branch(wt.branch)
+        self.overrideAttr(osutils, "terminal_width", lambda: None)
         uio = self.make_utf8_encoded_stringio()
         show_tree_status(wt2, to_file=uio, show_ids=True)
-        self.assertContainsRe(uio.getvalue().decode("utf-8"), new_rev.decode("utf-8"))
+        self.assertEqual(
+            "pending merge tips: (use -v to see all merge revisions)\n"
+            f"  Test Author 2000-01-01 merge me {new_rev.decode('utf-8')}\n",
+            uio.getvalue().decode("utf-8"),
+        )
 
     def test_tree_status_ignores(self):
         """Tests branch status with ignores."""
