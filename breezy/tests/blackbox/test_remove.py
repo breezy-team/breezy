@@ -143,6 +143,18 @@ class TestRemove(TestCaseWithTransport):
         # missing files unversioned
         self.assertNotInWorkingTree("linkname", tree=tree)
 
+    def test_rm_backslash_filename(self):
+        """``brz rm`` on a file whose name is a single backslash should not crash.
+
+        Regression for #176263.
+        """
+        if sys.platform == "win32":
+            self.skipTest("backslashes aren't valid filenames on Windows")
+        self._make_tree_and_add(["\\"])
+        self.run_bzr("commit -m 'added backslash'")
+        self.run_bzr("rm \\\\")
+        self.assertFilesDeleted(["\\"])
+
     def test_rm_one_file(self):
         self._make_tree_and_add([a])
         self.run_bzr("commit -m 'added a'")
