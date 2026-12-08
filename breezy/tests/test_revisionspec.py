@@ -180,6 +180,15 @@ class TestRevisionSpec_dwim(TestRevisionSpec):
     def test_dwim_spec_date(self):
         self.assertAsRevisionId(b"r1", "today")
 
+    def test_dwim_spec_date_yesterday(self):
+        """``yesterday`` as a dwim revspec resolves via the date parser.
+
+        The test fixture commits are dated 2005-11-22, which is earlier
+        than ``yesterday`` relative to now, so the first revision at or
+        after yesterday is returned.
+        """
+        self.assertAsRevisionId(b"r1", "yesterday")
+
     def test_dwim_spec_branch(self):
         self.assertInHistoryIs(None, b"alt_r2", "tree2")
 
