@@ -894,12 +894,14 @@ class _SmartAddHelper:
                     "skipping %s (can't add file of kind '%s')", abspath, kind
                 )
                 continue
-            # Newlines and carriage returns break the dirstate. Other ASCII
-            # control characters (e.g. ^C) can break the inventory XML parser.
+            # Newlines and carriage returns break the dirstate.
+            if "\n" in directory or "\r" in directory:
+                trace.warning(f"skipping {abspath!r} (contains \\n or \\r)")
+                continue
+            # Other ASCII control characters can break the inventory XML parser.
             if any(ord(char) < 0x20 or char == "\x7f" for char in directory):
                 trace.warning(
-                    f"skipping {abspath!r} "
-                    "(contains \\n, \\r, or another ASCII control character)"
+                    f"skipping {abspath!r} (contains an ASCII control character)"
                 )
                 continue
             if directory in self.conflicts_related:

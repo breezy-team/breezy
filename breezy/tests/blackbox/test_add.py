@@ -202,15 +202,16 @@ class TestAdd(tests.TestCaseWithTransport):
         ^C) broke the inventory XML parser on write.
         """
         tree = self.make_branch_and_tree(".")
-        bad_name = "weird\x03name"
-        self.build_tree([bad_name])
+        bad_names = {
+            "weird\nname": r"contains \n or \r",
+            "weird\rname": r"contains \n or \r",
+            "weird\x03name": "contains an ASCII control character",
+        }
+        self.build_tree(list(bad_names))
         _out, err = self.run_bzr("add .")
-        self.assertIn(
-            f"skipping {tree.abspath(bad_name)!r} "
-            "(contains \\n, \\r, or another ASCII control character)",
-            err,
-        )
-        self.assertFalse(tree.is_versioned(bad_name))
+        for bad_name, reason in bad_names.items():
+            self.assertIn(f"skipping {tree.abspath(bad_name)!r} ({reason})", err)
+            self.assertFalse(tree.is_versioned(bad_name))
 
     def test_add_via_symlink(self):
         self.requireFeature(features.SymlinkFeature(self.test_dir))
