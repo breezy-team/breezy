@@ -137,3 +137,22 @@ class RCPLocationTests(tests.TestCase):
         self.assertRaises(ValueError, rcp_location_to_url, "git/bar")
         # rcp host names cannot be shorter than two characters
         self.assertRaises(ValueError, rcp_location_to_url, "c:/git/bar")
+
+    def test_short_host_relative_path_is_not_rcp(self):
+        """``lp:bzr`` / ``cvs:foo`` are reserved for directory services, not rcp."""
+        self.assertRaises(ValueError, rcp_location_to_url, "lp:bzr")
+        self.assertRaises(ValueError, rcp_location_to_url, "cvs:foo")
+
+    def test_short_host_absolute_path_is_rcp(self):
+        """``host:/abs/path`` is unambiguously an rcp-style location."""
+        self.assertEqual("ssh://host/abs/path", rcp_location_to_url("host:/abs/path"))
+
+    def test_dotted_host_relative_path_is_rcp(self):
+        """``example.com:path`` is unambiguously an rcp-style location."""
+        self.assertEqual(
+            "ssh://example.com/path", rcp_location_to_url("example.com:path")
+        )
+
+    def test_user_prefix_is_rcp(self):
+        """``user@host:path`` is always treated as rcp, even with a short host."""
+        self.assertEqual("ssh://u@host/path", rcp_location_to_url("u@host:path"))
