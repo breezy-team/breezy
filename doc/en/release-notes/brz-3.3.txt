@@ -18,6 +18,9 @@ brz 3.3.27
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
+ * Regression test: ``brz rm \\`` (backslash filename) no longer
+   crashes with IndexError. (#176263, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
