@@ -94,3 +94,56 @@ class ResolveMalformedUrlTests(TestCase):
         text = str(e)
         self.assertIn("no-such-project", text)
         self.assertIn("lp:~owner/project/branch", text)
+
+
+class ResolveHttpsFallbackHint(TestCase):
+    """When resolving an ``lp:`` URL picks http/https and the user has no
+    Launchpad login, hint at ``launchpad-login`` so follow-on
+    ``Not a branch`` errors are easy to diagnose.
+    """
+
+    def test_https_without_login_notes_launchpad_login(self):
+        from breezy import trace
+        from breezy.plugins.launchpad import lp_directory
+
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: None)
+        self.overrideAttr(
+            lp_directory,
+            "_resolve_via_api",
+            lambda path, url, api_base_url=None: {
+                "urls": [
+                    "git+ssh://git.launchpad.net/~me/proj/+git/repo",
+                    "https://git.launchpad.net/~me/proj/+git/repo",
+                ]
+            },
+        )
+        notes = []
+        self.overrideAttr(trace, "note", lambda msg, *a, **kw: notes.append(msg))
+        result = lp_directory._resolve("lp:~me/proj/branch")
+        self.assertEqual("https://git.launchpad.net/~me/proj/+git/repo", result)
+        self.assertEqual(
+            [
+                "Using anonymous HTTP(S) access to Launchpad. If you get a "
+                '"Not a branch" error for a private repository, try '
+                '"brz launchpad-login YOUR_ID" to use SSH.'
+            ],
+            notes,
+        )
+
+    def test_https_with_login_does_not_note(self):
+        from breezy import trace
+        from breezy.plugins.launchpad import lp_directory
+
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: "alice")
+        self.overrideAttr(
+            lp_directory,
+            "_resolve_via_api",
+            lambda path, url, api_base_url=None: {
+                "urls": ["https://git.launchpad.net/~me/proj/+git/repo"]
+            },
+        )
+        notes = []
+        self.overrideAttr(trace, "note", lambda msg, *a, **kw: notes.append(msg))
+        result = lp_directory._resolve("lp:~me/proj/branch")
+        self.assertEqual("https://git.launchpad.net/~me/proj/+git/repo", result)
+        self.assertEqual([], notes)
