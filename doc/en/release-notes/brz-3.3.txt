@@ -109,6 +109,9 @@ brz 3.3.27
    ``.bzr/checkout`` metadata instead of erroring with
    ``Not a branch``. (#913978, Jelmer Vernooĳ)
 
+ * Regression test: ``brz log -ryesterday`` works via the dwim
+   revspec dispatcher.  (#964171, Jelmer Vernooĳ)
+
  * ``brz break-lock`` now prints which location is being checked for
    locks, so that running the command with no arguments on a local
    branch does not look like a no-op.
