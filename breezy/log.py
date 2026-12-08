@@ -1063,9 +1063,7 @@ def _filter_re(search_re, log_rev_iterator):
 
 
 def _match_filter(search_re, rev):
-    # ``iter_bugs`` yields ``(url, status)`` tuples; flatten them to plain
-    # strings so the regex filter below doesn't crash with ``TypeError:
-    # expected string or bytes-like object``.
+    # Flatten (url, status) tuples into strings for regex matching.
     bug_strings = []
     for url, status in _mod_revision.iter_bugs(rev):
         bug_strings.append(url)
