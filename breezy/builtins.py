@@ -1823,6 +1823,16 @@ class cmd_branch(Command):
         accelerator_tree = source_tree if hardlink or files_from else None
         if files_from is not None and files_from != from_location:
             accelerator_tree = WorkingTree.open(files_from)
+        if accelerator_tree is not None:
+            # If another process holds the source tree's dirstate (e.g. a
+            # concurrent ``brz pull`` in the source), don't fail; just
+            # drop the acceleration path and read from the branch.
+            try:
+                accelerator_tree.lock_read()
+            except errors.LockContention:
+                accelerator_tree = None
+            else:
+                accelerator_tree.unlock()
         revision = _get_one_revision("branch", revision)
         self.enter_context(br_from.lock_read())
         if revision is not None:

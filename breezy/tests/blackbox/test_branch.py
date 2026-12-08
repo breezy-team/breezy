@@ -52,6 +52,45 @@ class TestBranch(tests.TestCaseWithTransport):
         self.assertFalse(b._transport.has("branch-name"))
         b.controldir.open_workingtree().commit(message="foo", allow_pointless=True)
 
+    def test_branch_with_locked_source_tree(self):
+        """``brz branch`` falls back to the branch when the source tree is locked.
+
+        Simulates a concurrent ``brz pull`` in the source: a read lock on
+        the accelerator tree raises ``LockContention``.  We should drop
+        the acceleration path and succeed.
+        """
+        src = self.example_branch("a")
+        # Patch ``ControlDir.open_tree_or_branch`` so the accelerator tree
+        # it returns refuses to ``lock_read`` -- simulating a lock held
+        # by another process.
+        from breezy import errors as _errors
+        from breezy.controldir import ControlDir as _ControlDir
+
+        real_open_tree_or_branch = _ControlDir.open_tree_or_branch
+
+        class _StubTree:
+            def __init__(self, inner):
+                self._inner = inner
+
+            def lock_read(self):
+                raise _errors.LockContention(self)
+
+            def __getattr__(self, name):
+                return getattr(self._inner, name)
+
+        @classmethod
+        def _fake_open(cls, location, name=None):
+            tree, br = real_open_tree_or_branch.__func__(cls, location, name=name)
+            return (_StubTree(tree) if tree is not None else None), br
+
+        self.overrideAttr(_ControlDir, "open_tree_or_branch", _fake_open)
+        # --hardlink forces the accelerator-tree path.
+        _out, err = self.run_bzr("branch --hardlink a b")
+        self.assertNotIn("LockContention", err)
+        self.assertNotIn("ERROR", err)
+        b = branch.Branch.open("b")
+        self.assertEqual(src.last_revision(), b.last_revision())
+
     def test_branch_no_to_location(self):
         """The to_location is derived from the source branch name."""
         os.mkdir("something")
