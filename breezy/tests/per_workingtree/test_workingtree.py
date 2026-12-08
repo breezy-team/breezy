@@ -1113,15 +1113,19 @@ class TestWorkingTree(TestCaseWithWorkingTree):
 
         os.link = fake_link
         try:
-            # Hard-link support is optional, so supplying hardlink=True may
-            # or may not raise an exception.  But if it does, it must be
-            # HardLinkNotSupported
+            # ``--hardlink`` should now fall back to copying when hard
+            # links aren't supported, so sprout should succeed rather
+            # than raising.  (Some working tree formats may still raise
+            # HardLinkNotSupported if they don't go through build_tree.)
             try:
-                source.controldir.sprout(
+                target = source.controldir.sprout(
                     "target", accelerator_tree=source, hardlink=True
                 )
             except errors.HardLinkNotSupported:
-                pass
+                return
+            # The file was copied, not hard-linked, so still present.
+            wt = target.open_workingtree()
+            self.assertTrue(wt.is_versioned("file"))
         finally:
             os.link = real_os_link
 
