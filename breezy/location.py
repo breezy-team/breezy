@@ -58,6 +58,17 @@ def parse_rcp_location(location):
         raise ValueError("Not a RCP URL")
     if m.group("path").startswith("//"):
         raise ValueError("Not a RCP URL: already looks like a URL")
+    # Without a user prefix, require either a dot in the host or an
+    # absolute path, so ``lp:foo`` / ``cvs:foo`` aren't mistaken for
+    # rcp locations when their directory service isn't loaded.
+    if m.group("user") is None:
+        host = m.group("host")
+        path = m.group("path")
+        if "." not in host and not path.startswith("/"):
+            raise ValueError(
+                "Not a RCP URL: short host and relative path; "
+                "looks like a scheme (e.g. lp:project)"
+            )
     return (
         m.group("host"),
         m.group("user")[:-1] if m.group("user") else None,

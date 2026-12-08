@@ -10,6 +10,12 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``location_to_url`` no longer mistakes ``lp:bzr`` /
+   ``cvs:project`` for an rcp-style ssh location when their
+   directory service has not been loaded; it leaves them alone so
+   ``--stacked-on lp:...`` still resolves via launchpad.
+   (#296592, Jelmer Vernooĳ)
+
  * ``UpToDateFormat`` now says "The control directory" instead of
    "The branch format", since the format in the message is the
    .bzr metadir, not any individual branch.
