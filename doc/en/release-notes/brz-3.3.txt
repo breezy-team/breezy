@@ -10,6 +10,12 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * launchpad: When an ``lp:`` URL resolves to a plain https URL and
+   the user has no Launchpad login, emit a note pointing at
+   ``brz launchpad-login`` so a follow-on ``Not a branch`` error is
+   easier to diagnose (typical for private branches).
+   (#251956, Jelmer Vernooĳ)
+
  * ``UpToDateFormat`` now says "The control directory" instead of
    "The branch format", since the format in the message is the
    .bzr metadir, not any individual branch.

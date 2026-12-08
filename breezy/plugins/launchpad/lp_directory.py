@@ -103,12 +103,14 @@ def _resolve(url, _lp_login=None):
         trace.mutter("resolve_lp_path(%r) == %r", url, result)
 
     _warned_login = False
+    chosen_scheme = None
     for url in result["urls"]:
         scheme, netloc, path, query, fragment = urlsplit(url)
         if _requires_launchpad_login(scheme, netloc, path, query, fragment):
             # Only accept launchpad.net bzr+ssh URLs if we know
             # the user's Launchpad login:
             if _lp_login is not None:
+                chosen_scheme = scheme
                 break
             if _lp_login is None:
                 if not _warned_login:
@@ -118,9 +120,20 @@ def _resolve(url, _lp_login=None):
                     )
                     _warned_login = True
         else:
+            chosen_scheme = scheme
             break
     else:
         raise InvalidURL(path=url, extra="no supported schemes")
+    # If we ended up with a plain http/https URL and the user has no
+    # Launchpad login, hint at ``launchpad-login``: an http Launchpad URL
+    # is the project *web page*, not a branch, so NotBranchError here
+    # usually means the branch is private or needs ssh.
+    if chosen_scheme in ("http", "https") and _lp_login is None:
+        trace.note(
+            "Selecting read-only https access; the resulting URL is "
+            "Launchpad's web page and may not expose branches. Try "
+            '"brz launchpad-login YOUR_ID" if "Not a branch" errors follow.'
+        )
     return url
 
 
