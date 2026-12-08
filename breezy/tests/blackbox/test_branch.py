@@ -330,6 +330,46 @@ class TestBranch(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertEqual('brz: ERROR: Already a branch: "b".\n', err)
 
+    def test_branch_missing_parent(self):
+        self.example_branch("a")
+        out, err = self.run_bzr("branch a missing/b", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            'brz: ERROR: Parent of "missing/b" does not exist.\n'
+            "You may supply --create-prefix to create all"
+            " leading parent directories.\n",
+            err,
+        )
+        self.assertPathDoesNotExist("missing")
+
+    def test_branch_create_prefix(self):
+        tree = self.example_branch("a")
+        out, err = self.run_bzr("branch --create-prefix a missing/nested/b")
+        self.assertEqual("", out)
+        self.assertEqual("Branched 2 revisions.\n", err)
+        new_tree = WorkingTree.open("missing/nested/b")
+        self.assertEqual(tree.last_revision(), new_tree.last_revision())
+        self.assertPathExists("missing/nested/b/hello")
+        self.assertPathExists("missing/nested/b/goodbye")
+
+    def test_branch_create_prefix_existing_parent(self):
+        tree = self.example_branch("a")
+        os.mkdir("existing")
+        out, err = self.run_bzr("branch --create-prefix a existing/b")
+        self.assertEqual("", out)
+        self.assertEqual("Branched 2 revisions.\n", err)
+        new_tree = WorkingTree.open("existing/b")
+        self.assertEqual(tree.last_revision(), new_tree.last_revision())
+
+    def test_branch_create_prefix_existing_target(self):
+        self.example_branch("a")
+        os.makedirs("existing/b")
+        out, err = self.run_bzr("branch --create-prefix a existing/b", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            'brz: ERROR: Target directory "existing/b" already exists.\n', err
+        )
+
     def test_branch_bind(self):
         self.example_branch("a")
         _out, err = self.run_bzr("branch a b --bind")
