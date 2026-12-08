@@ -943,12 +943,7 @@ class Branch(ControlComponent):
         return self.last_revision_info()[0]
 
     def unbind(self):
-        """Branches that do not support binding cannot be unbound either.
-
-        Suggesting an upgrade here is misleading: upgrading the format does
-        not add binding support to e.g. the master of a lightweight checkout,
-        and the real fix for that case is ``brz reconfigure``.
-        """
+        """Branches that do not support binding cannot be unbound either."""
         raise BindingUnsupported(self)
 
     def last_revision(self) -> RevisionID:

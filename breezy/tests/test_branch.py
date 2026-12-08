@@ -49,7 +49,7 @@ class TestDefaultBindUnbind(tests.TestCase):
     Formats that do not support binding used to have ``bind()`` raise
     ``BindingUnsupported`` but ``unbind()`` raise ``UpgradeRequired``.  The
     latter sends users looking for ``brz upgrade``, when the real tool is
-    ``brz reconfigure``.  Bug 716006.
+    ``brz reconfigure``.
     """
 
     def test_default_unbind_raises_binding_unsupported(self):
