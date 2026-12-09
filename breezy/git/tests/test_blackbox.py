@@ -642,15 +642,14 @@ class SwitchTests(ExternalBase):
 
     def test_branch_with_nested_tree_scp_url(self):
         import dulwich.client
-
-        from ... import errors
+        from dromedary.errors import ConnectionError as TransportConnectionError
 
         calls = []
 
         class RecordingVendor(dulwich.client.SSHVendor):
             def run_command(self, host, command, username=None, port=None, **kwargs):
                 calls.append((username, host, command))
-                raise errors.ConnectionError("no network in tests")
+                raise TransportConnectionError("no network in tests")
 
         self.overrideAttr(dulwich.client, "get_ssh_vendor", RecordingVendor)
         orig = self.make_branch_and_tree("source", format="git")

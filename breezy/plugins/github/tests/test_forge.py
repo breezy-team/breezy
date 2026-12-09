@@ -145,7 +145,7 @@ class MetadataTests(TestCase):
         # Search results only include a summary of the pull request, so the
         # rest is retrieved when needed.
         url = "https://api.github.com/repos/foo/bar/pulls/1"
-        search = "https://api.github.com/search/issues?q=is%3Apr%20is%3Aopen%20author%3Ajelmer;per_page=100;page={}"
+        search = "https://api.github.com/search/issues?q=is%3Apr%20is%3Aopen%20author%3Ajelmer&per_page=100&page={}"
         transport = FakeTransport(
             {
                 ("GET", search.format(1)): FakeResponse(
@@ -647,7 +647,7 @@ class IterCommentsTests(TestCase):
     def test_comments(self):
         mp, _ = make_proposal(
             {
-                ("GET", COMMENTS_URL + "?per_page=100;page=1"): FakeResponse(
+                ("GET", COMMENTS_URL + "?per_page=100&page=1"): FakeResponse(
                     200,
                     [
                         {
@@ -664,7 +664,7 @@ class IterCommentsTests(TestCase):
                         },
                     ],
                 ),
-                ("GET", COMMENTS_URL + "?per_page=100;page=2"): FakeResponse(200, []),
+                ("GET", COMMENTS_URL + "?per_page=100&page=2"): FakeResponse(200, []),
             }
         )
         self.assertEqual(
@@ -690,7 +690,7 @@ class IterReviewsTests(TestCase):
     def test_reviews(self):
         mp, _ = make_proposal(
             {
-                ("GET", PR_URL + "/reviews?per_page=100;page=1"): FakeResponse(
+                ("GET", PR_URL + "/reviews?per_page=100&page=1"): FakeResponse(
                     200,
                     [
                         {
@@ -718,7 +718,7 @@ class IterReviewsTests(TestCase):
                         },
                     ],
                 ),
-                ("GET", PR_URL + "/reviews?per_page=100;page=2"): FakeResponse(200, []),
+                ("GET", PR_URL + "/reviews?per_page=100&page=2"): FakeResponse(200, []),
             }
         )
         self.assertEqual(
@@ -755,7 +755,7 @@ def graphql_page(path, items, has_next=False, cursor=None, key="nodes"):
 
 
 def search_responses(query, pulls):
-    url = "https://api.github.com/search/issues?q={};per_page=100;page={}"
+    url = "https://api.github.com/search/issues?q={}&per_page=100&page={}"
     return {
         ("GET", url.format(urlutils.quote(query), 1)): FakeResponse(
             200, {"items": [{"pull_request": pull} for pull in pulls]}

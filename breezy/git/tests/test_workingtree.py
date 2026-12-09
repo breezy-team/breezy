@@ -20,6 +20,7 @@
 import os
 import stat
 
+from dromedary.errors import PermissionDenied
 from dulwich.diff_tree import RenameDetector, tree_changes
 from dulwich.diff_tree import TreeChange as DulwichTreeChange
 from dulwich.index import ConflictedIndexEntry, IndexEntry
@@ -27,7 +28,7 @@ from dulwich.object_store import OverlayObjectStore
 from dulwich.objects import S_IFGITLINK, ZERO_SHA, Blob, Tree, TreeEntry
 
 from ... import conflicts as _mod_conflicts
-from ... import errors, osutils
+from ... import errors, osutils  # noqa: F401
 from ... import workingtree as _mod_workingtree
 from ...bzr.inventorytree import InventoryTreeChange as TreeChange
 from ...delta import TreeDelta
@@ -137,7 +138,7 @@ class GitWorkingTreeTests(TestCaseWithTransport):
         with self.tree.lock_write():
             osutils.make_readonly(control.local_abspath("."))
             try:
-                self.assertRaises(errors.PermissionDenied, self.tree.flush)
+                self.assertRaises(PermissionDenied, self.tree.flush)
             finally:
                 osutils.make_writable(control.local_abspath("."))
         self.assertEqual(index, control.get_bytes("index"))

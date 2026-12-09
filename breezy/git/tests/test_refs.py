@@ -17,6 +17,7 @@
 
 """Tests for ref handling."""
 
+from dromedary.tests import http_server
 from dulwich import porcelain
 from dulwich.repo import Repo as GitRepo
 from dulwich.server import update_server_info
@@ -24,7 +25,6 @@ from dulwich.server import update_server_info
 from ... import tests
 from ...branch import Branch
 from ...controldir import ControlDir
-from ...tests import http_server
 from ...tests.http_utils import TestCaseWithWebserver
 from ..mapping import default_mapping
 from ..object_store import BazaarObjectStore
