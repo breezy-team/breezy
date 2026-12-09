@@ -378,6 +378,26 @@ class TestTrace(TestCase):
             "failed to open trace file: .* '/no-such-dir/brz.log'$",
         )
 
+    def test__open_brz_log_hints_brz_log_on_permission_denied(self):
+        """A permission-denied failure hints at BRZ_LOG."""
+        import tempfile
+
+        self.overrideAttr(sys, "stderr", StringIO())
+        self.overrideAttr(trace, "_brz_log_filename")
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: os.chmod(d, 0o700) or os.rmdir(d))
+        # Make directory unreadable/unwritable so opening a new file inside
+        # raises EACCES.
+        os.chmod(d, 0o500)
+        target = os.path.join(d, "brz.log")
+        self.overrideEnv("BRZ_LOG", target)
+        logf = trace._open_brz_log()
+        self.assertIs(None, logf)
+        err = sys.stderr.getvalue()
+        if "[Errno 13]" not in err:
+            raise TestSkipped("platform does not report EACCES for this test")
+        self.assertContainsString(err, "BRZ_LOG")
+
     def test__open_brz_log_ignores_cache_dir_error(self):
         # If the cache directory can not be created and _open_brz_log can thus
         # not open the file, then we should write the warning to stderr. Since
@@ -393,7 +413,7 @@ class TestTrace(TestCase):
             raise TestSkipped("directory creation succeeded")
         self.assertIs(None, logf)
         self.assertContainsRe(
-            sys.stderr.getvalue(), "failed to open trace file: .* '/no-such-dir'$"
+            sys.stderr.getvalue(), r"failed to open trace file: .* '/no-such-dir'"
         )
 
 

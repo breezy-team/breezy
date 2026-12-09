@@ -75,6 +75,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * If opening the trace log fails with permission denied (for example
+   because the file was created by root under ``sudo``), Breezy now
+   hints at the ``BRZ_LOG`` environment variable as a workaround.
+   (#354843, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
