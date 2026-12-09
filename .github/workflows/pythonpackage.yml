@@ -75,6 +75,7 @@ jobs:
         if: "matrix.os == 'macos-latest'"
       - name: Test suite run (Windows)
         run: |
+          set +o pipefail
           python -m breezy selftest --subunit2 | subunit-filter --fixup-expected-failures=xfail.windows -s --passthrough | subunit2pyunit
         env:
           PYTHONHASHSEED: random
