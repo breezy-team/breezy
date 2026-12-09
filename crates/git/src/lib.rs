@@ -1,4 +1,5 @@
 pub mod hg;
+pub mod mapping;
 pub mod roundtrip;
 
 pub fn bzr_url_to_git_url(
