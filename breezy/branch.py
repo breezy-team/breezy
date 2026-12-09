@@ -291,7 +291,16 @@ class Branch(ControlComponent):
     def _get_fallback_repository(self, url, possible_transports):
         """Get the repository we fallback to at url."""
         url = urlutils.join(self.base, url)
-        a_branch = Branch.open(url, possible_transports=possible_transports)
+        try:
+            a_branch = Branch.open(url, possible_transports=possible_transports)
+        except errors.NotBranchError as exc:
+            raise errors.NotBranchError(
+                url,
+                detail=(
+                    f"branch {self.user_url} is stacked on this location, "
+                    "but it is missing (it may have been renamed or deleted)"
+                ),
+            ) from exc
         return a_branch.repository
 
     def _get_nick(self, local=False, possible_transports=None):

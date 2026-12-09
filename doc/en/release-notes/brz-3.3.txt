@@ -38,6 +38,12 @@ brz 3.3.27
    lightweight checkouts of remote branches); it notes the gap and
    skips the extra statistics. (#244291, Jelmer Vernooĳ)
 
+ * When a branch is stacked on a location that no longer exists, the
+   resulting ``Not a branch`` error now names the dependent branch
+   and notes that the stacked-on branch may have been renamed or
+   deleted, instead of leaving the user wondering where the unknown
+   URL came from. (#681431, Jelmer Vernooĳ)
+
  * Regression test: ``brz cat -r N PATH`` fetches the content from
    revision N even if PATH was later removed and recreated with a
    different file-id. (#164395, Jelmer Vernooĳ)
