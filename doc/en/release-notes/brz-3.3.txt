@@ -50,6 +50,12 @@ brz 3.3.27
    find the enclosing control directory instead of failing with
    ``Not a branch``. (#95006, Jelmer Vernooĳ)
 
+ * ``brz diff`` learned ``--algorithm={patience,myers}``.  Use
+   ``--algorithm=myers`` to fall back to difflib's Myers matcher,
+   which can produce tighter hunks on files with repeating anchor
+   lines where the default patience matcher expands a hunk.
+   (#315399, Jelmer Vernooĳ)
+
  * New ``brz server-version LOCATION`` command reports the smart
    protocol version and, when the server supplies it, the remote
    ``breezy`` version, so users can answer "what is running on the
