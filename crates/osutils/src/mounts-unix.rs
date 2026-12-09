@@ -247,7 +247,9 @@ pub fn supports_hardlinks<P: AsRef<Path>>(path: P) -> Option<bool> {
 }
 
 pub fn supports_executable<P: AsRef<Path>>(path: P) -> Option<bool> {
-    let fs_type = get_fs_type(path.as_ref())?;
+    let Some(fs_type) = get_fs_type(path.as_ref()) else {
+        return Some(true);
+    };
     match fs_type.as_str() {
         "vfat" | "ntfs" => Some(false),
         "ext2" | "ext3" | "ext4" | "btrfs" | "xfs" | "jfs" | "reiserfs" | "zfs" => Some(true),
@@ -259,7 +261,9 @@ pub fn supports_executable<P: AsRef<Path>>(path: P) -> Option<bool> {
 }
 
 pub fn supports_symlinks<P: AsRef<Path>>(path: P) -> Option<bool> {
-    let fs_type = get_fs_type(path.as_ref())?;
+    let Some(fs_type) = get_fs_type(path.as_ref()) else {
+        return Some(true);
+    };
     match fs_type.as_str() {
         "vfat" | "ntfs" => Some(false), // Maybe?
         "ext2" | "ext3" | "ext4" | "btrfs" | "xfs" | "jfs" | "reiserfs" | "zfs" => Some(true),
