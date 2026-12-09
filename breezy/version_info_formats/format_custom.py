@@ -146,6 +146,7 @@ class CustomVersionInfoBuilder(VersionInfoBuilder):
         revision_id = self._get_revision_id()
         if revision_id == NULL_REVISION:
             info.add("revno", 0)
+            info.add("tags", "")
         else:
             try:
                 info.add("revno", self._get_revno_str(revision_id))
@@ -154,6 +155,14 @@ class CustomVersionInfoBuilder(VersionInfoBuilder):
             info.add("revision_id", revision_id.decode("utf-8"))
             rev = self._branch.repository.get_revision(revision_id)
             info.add("date", create_date_str(rev.timestamp, rev.timezone))
+            # Any tags that point at this revision, comma-separated and
+            # sorted for a stable template result.
+            try:
+                tags_by_revid = self._branch.tags.get_reverse_tag_dict()
+            except (NotImplementedError, errors.TagsNotSupported):
+                tags_by_revid = {}
+            matching = sorted(tags_by_revid.get(revision_id, []))
+            info.add("tags", ", ".join(matching))
 
         if self._check:
             self._extract_file_revisions()

@@ -1868,8 +1868,8 @@ class BzrDirMetaFormat1(BzrDirFormat):
                 self.repository_format = new_repo_format
                 note(
                     gettext(
-                        "Source repository format does not support stacking,"
-                        " using format:\n  %s"
+                        "Source repository format does not support stacking;"
+                        " creating target with format:\n  %s"
                     ),
                     new_repo_format.get_format_description(),
                 )
@@ -1893,8 +1893,8 @@ class BzrDirMetaFormat1(BzrDirFormat):
                 self.set_branch_format(new_branch_format)
                 note(
                     gettext(
-                        "Source branch format does not support stacking,"
-                        " using format:\n  %s"
+                        "Source branch format does not support stacking;"
+                        " creating target with format:\n  %s"
                     ),
                     new_branch_format.get_format_description(),
                 )

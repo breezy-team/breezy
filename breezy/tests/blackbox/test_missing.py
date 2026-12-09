@@ -170,8 +170,8 @@ class TestMissing(tests.TestCaseWithTransport):
         b_tree = a_tree.controldir.sprout("b").open_workingtree()
 
         for i in range(2, 6):
-            a_tree.commit(message="a%d" % i)
-            b_tree.commit(message="b%d" % i)
+            a_tree.commit(message="a{:d}".format(i))
+            b_tree.commit(message="b{:d}".format(i))
 
         # local
         out, _err = self.run_bzr(

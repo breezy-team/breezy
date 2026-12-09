@@ -57,6 +57,9 @@ class UnknownHook(errors.BzrError):
         self.hook = hook_name
 
 
+# TODO: ``breezy.conflicts`` grew a ``ConflictHooks`` entry on 3.3 (for the
+# post_resolved hook); src/hooks.rs::builtin_known_hooks should register it so
+# the Rust-provided registry matches.
 from ._cmd_rs.hooks import KnownHooksRegistry
 from ._cmd_rs.hooks import register_known_hooks as _register_known_hooks
 

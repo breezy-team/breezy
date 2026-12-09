@@ -34,7 +34,8 @@ from breezy.forge import (
     ThreadReply,
 )
 from breezy.git.mapping import default_mapping
-from breezy.tests import TestCase
+from breezy.tests import TestCase, TestCaseInTempDir, http_server
+from breezy.transport import get_transport
 
 from ..forge import (
     GitLab,
@@ -44,8 +45,11 @@ from ..forge import (
     NotGitLabUrl,
     NotMergeRequestUrl,
     UnpublishedDraftNotes,
+    _https_url,
+    get_credentials_by_url,
     parse_gitlab_merge_request_url,
     parse_timestring,
+    store_gitlab_token,
 )
 
 
@@ -172,6 +176,22 @@ class GetProjectTests(TestCase):
         e = self.assertRaises(NoSuchProject, gl._get_project, "foo/bar")
         self.assertEqual("foo/bar", e.project)
         self.assertEqual("Project does not exist: foo/bar.", str(e))
+
+    def test_missing_numeric_id(self):
+        # GitLab takes a numeric id too; breezy passes one in _get_project_name.
+        transport = FakeTransport(
+            {
+                "https://gitlab.example.com/api/v4/projects/123": FakeResponse(404),
+            }
+        )
+        gl = GitLab(transport, "token")
+        e = self.assertRaises(NoSuchProject, gl._get_project, 123)
+        self.assertEqual("123", e.project)
+        self.assertEqual("Project does not exist: 123.", str(e))
+        self.assertEqual(
+            [("GET", "https://gitlab.example.com/api/v4/projects/123")],
+            transport.calls,
+        )
 
     def test_redirect_followed(self):
         transport = FakeTransport(
@@ -1113,3 +1133,58 @@ class ProposalListingTests(TestCase):
                 )
             ],
         )
+
+
+class DeleteProjectTests(TestCase):
+    def test_missing_numeric_id(self):
+        transport = FakeTransport(
+            {
+                "https://gitlab.example.com/api/v4/projects/123": FakeResponse(404),
+            }
+        )
+        gl = GitLab(transport, "token")
+        e = self.assertRaises(NoSuchProject, gl.delete_project, 123)
+        self.assertEqual("123", e.project)
+
+
+class UnexpectedStatusTests(TestCase):
+    def _start_server(self, statuses):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                self.send_error(statuses[self.path])
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        return server.get_url()
+
+    def test_full_url(self):
+        url = self._start_server({"/api/v4/projects/foo%2Fbar": 403})
+        gl = GitLab(get_transport(url), "token")
+        e = self.assertRaises(UnexpectedHttpStatus, gl._get_project, "foo/bar")
+        self.assertEqual(url + "api/v4/projects/foo%2Fbar", e.path)
+        self.assertEqual(403, e.code)
+
+    def test_full_url_on_redirect_check(self):
+        url = self._start_server({"/api/v4/projects/foo%2Fbar": 404, "/foo/bar": 403})
+        gl = GitLab(get_transport(url), "token")
+        e = self.assertRaises(UnexpectedHttpStatus, gl._get_project, "foo/bar")
+        self.assertEqual(url + "foo/bar", e.path)
+        self.assertEqual(403, e.code)
+
+
+class HttpsUrlTests(TestCaseInTempDir):
+    def test_https_url(self):
+        for host, url in [
+            ("gitlab.com", "https://gitlab.com/"),
+            ("127.0.0.1", "https://127.0.0.1/"),
+            ("127.0.0.1:8443", "https://127.0.0.1:8443/"),
+            ("::1", "https://[::1]/"),
+            ("[::1]", "https://[::1]/"),
+        ]:
+            with self.subTest(host=host):
+                self.assertEqual(url, _https_url(host))
+
+    def test_ipv6_stored_login(self):
+        store_gitlab_token("local", "https://[::1]", "token")
+        credentials = get_credentials_by_url(_https_url("::1"))
+        self.assertEqual("token", credentials["private_token"])

@@ -255,7 +255,7 @@ class RemoteTransport(_mod_dromedary.ConnectedTransport):
         if mode is None:
             return b""
         else:
-            return ("%d" % mode).encode("ascii")
+            return "{:d}".format(mode).encode("ascii")
 
     def mkdir(self, relpath, mode=None):
         """Create a directory at the given path.

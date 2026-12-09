@@ -482,7 +482,7 @@ class _StraceFeature(Feature):
     def _probe(self):
         try:
             proc = subprocess.Popen(
-                ["strace"],  # noqa: S607
+                ["strace"],
                 stderr=subprocess.PIPE,
                 stdout=subprocess.PIPE,
             )
@@ -504,7 +504,7 @@ class _AttribFeature(Feature):
         if sys.platform not in ("cygwin", "win32"):
             return False
         try:
-            proc = subprocess.Popen(["attrib", "."], stdout=subprocess.PIPE)  # noqa: S607
+            proc = subprocess.Popen(["attrib", "."], stdout=subprocess.PIPE)
         except OSError:
             return False
         return proc.wait() == 0

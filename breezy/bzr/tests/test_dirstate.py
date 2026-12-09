@@ -25,7 +25,7 @@ import tempfile
 from bzrformats import dirstate, inventory
 from bzrformats.inventory import _make_delta as make_inventory_delta
 
-from ... import controldir, osutils, tests
+from ... import controldir, filters, osutils, tests
 from ... import revision as _mod_revision
 from ...tests import features
 from .. import inventorytree, workingtree_4
@@ -2150,6 +2150,17 @@ class TestPackStat(tests.TestCaseWithTransport):
         st.st_mode = 0o100744
         #                                          IGk => IHk
         self.assertPackStat(b"AAAbWEXm4FxF5uBmAAADeABjLNQAAIHk", st)
+
+    def test_pack_stat_filtered(self):
+        """A content filtered tree packs a FilteredStat rather than a stat."""
+        st = _FakeStat(6859, 1172758614, 1172758617, 777, 6499538, 0o100644)
+        self.assertPackStat(
+            b"AAAay0Xm4FZF5uBZAAADCQBjLNIAAIGk", filters.FilteredStat(st)
+        )
+        self.assertPackStat(
+            b"AAAbWEXm4FZF5uBZAAADCQBjLNIAAIGk",
+            filters.FilteredStat(st, st_size=7000),
+        )
 
     def test_pack_stat_float(self):
         """On some platforms mtime and ctime are floats.

@@ -1975,6 +1975,16 @@ class AuthenticationConfig:
             )
             a_token = auth_def.get("token")
 
+            if (
+                a_host is not None
+                and not a_host.startswith("[")
+                and a_host.count(":") == 1
+            ):
+                trace.warning(
+                    "'host' in %s contains a port; put it in a separate 'port' entry.",
+                    auth_def_name,
+                )
+
             try:
                 a_port = auth_def.as_int("port")
             except KeyError:
@@ -4684,7 +4694,9 @@ class Stack:
         # Mostly for debugging use
         return f"<config.{self.__class__.__name__}({id(self)})>"
 
-    def _get_overrides(self):
+    @staticmethod
+    def _get_overrides():
+        # Static: a bound method in sections_def would point back at the stack.
         if breezy._global_state is not None:
             # TODO(jelmer): Urgh, this is circular so we can't call breezy.get_global_state()
             return breezy._global_state.cmdline_overrides.get_sections()

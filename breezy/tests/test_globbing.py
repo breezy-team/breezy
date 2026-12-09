@@ -396,11 +396,11 @@ class TestGlobster(TestCase):
         This test assumes the globs are broken into regexs containing 99
         groups.
         """
-        patterns = ["*.%03d" % i for i in range(300)]
+        patterns = ["*.{:03d}".format(i) for i in range(300)]
         globster = Globster(patterns)
         # test the fence posts
         for x in (0, 98, 99, 197, 198, 296, 297, 299):
-            filename = "foo.%03d" % x
+            filename = "foo.{:03d}".format(x)
             self.assertEqual(patterns[x], globster.match(filename))
         self.assertEqual(None, globster.match("foobar.300"))
 

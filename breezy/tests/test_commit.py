@@ -359,7 +359,7 @@ class TestCommit(TestCaseWithTransport):
                 wt.add(["hello"], ids=[b"hello-id"])
             rev_id = b"test@rev-%d" % (i + 1)
             rev_ids.append(rev_id)
-            wt.commit(message="rev %d" % (i + 1), rev_id=rev_id)
+            wt.commit(message="rev {:d}".format(i + 1), rev_id=rev_id)
         for i in range(4):
             self.assertThat(rev_ids[: i + 1], MatchesAncestry(b.repository, rev_ids[i]))
 
@@ -406,6 +406,57 @@ class TestCommit(TestCaseWithTransport):
             f.write("hello world")
         wt.add("hello")
         wt.commit(message="add hello", strict=True)
+
+    def test_strict_commit_specific_files_ignores_outside_unknowns(self):
+        """``strict`` should only consider unknowns inside the selection."""
+        wt = self.make_branch_and_tree(".")
+        self.build_tree(["included/", "other/"])
+        with open("included/hello", "w") as f:
+            f.write("hello world")
+        wt.add(["included", "included/hello"])
+        with open("other/unknown", "w") as f:
+            f.write("not tracked")
+        wt.commit(
+            message="only commit included",
+            strict=True,
+            specific_files=["included"],
+        )
+
+    def test_strict_commit_specific_files_fails_on_inside_unknown(self):
+        """``strict`` still fails on unknowns inside the selection."""
+        from ..errors import StrictCommitFailed
+
+        wt = self.make_branch_and_tree(".")
+        self.build_tree(["included/", "other/"])
+        with open("included/hello", "w") as f:
+            f.write("hello world")
+        wt.add(["included", "included/hello"])
+        with open("included/unknown", "w") as f:
+            f.write("not tracked")
+        with open("other/unknown", "w") as f:
+            f.write("also not tracked")
+        self.assertRaises(
+            StrictCommitFailed,
+            wt.commit,
+            message="only commit included",
+            strict=True,
+            specific_files=["included"],
+        )
+
+    def test_strict_commit_exclude_ignores_excluded_unknowns(self):
+        """``strict`` should not fail on unknowns inside an excluded path."""
+        wt = self.make_branch_and_tree(".")
+        self.build_tree(["skip/", "keep/"])
+        with open("keep/hello", "w") as f:
+            f.write("hello world")
+        wt.add(["keep", "keep/hello"])
+        with open("skip/unknown", "w") as f:
+            f.write("not tracked")
+        wt.commit(
+            message="commit, excluding skip",
+            strict=True,
+            exclude=["skip"],
+        )
 
     def test_nonstrict_commit(self):
         """Try and commit with unknown files and strict = False, should work."""

@@ -622,7 +622,7 @@ class TestExternalCommandHelp(tests.TestCaseInTempDir):
         from ..externalcommand import ExternalCommand
 
         self.build_tree_contents([("mytool", b"#!/bin/sh\necho 'Do things.'\n")])
-        os.chmod("mytool", 0o755)  # noqa: S103
+        os.chmod("mytool", 0o755)
         cmd = ExternalCommand(os.path.abspath("mytool"))
         self.assertEqual(
             f":Purpose: external command from {os.path.abspath('mytool')}\n"
@@ -659,7 +659,7 @@ class TestCommandCollected(tests.TestCase):
 class TestPickleClasses(tests.TestCase):
     def test_classes(self):
         for cls in [commands.Command, commands.CommandRegistry, commands.CommandInfo]:
-            self.assertIs(cls, pickle.loads(pickle.dumps(cls)))  # noqa: S301
+            self.assertIs(cls, pickle.loads(pickle.dumps(cls)))
 
 
 class TestRustCommandBase(tests.TestCase):
@@ -1092,7 +1092,7 @@ class TestExternalCommandRun(tests.TestCaseInTempDir):
 
     def _script(self, name, body):
         self.build_tree_contents([(name, body.encode())])
-        os.chmod(name, 0o755)  # noqa: S103
+        os.chmod(name, 0o755)
         return ExternalCommand(osutils.abspath(name))
 
     def test_exit_code_returned(self):

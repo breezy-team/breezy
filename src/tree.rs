@@ -244,6 +244,12 @@ pub trait Tree {
     /// Return the kind of the file at `path`.
     fn kind(&self, path: &str) -> Result<Kind, Error>;
 
+    /// Return the file id for `path`, or `None` if the tree has no file ids
+    /// or the path is not versioned.
+    fn path2id(&self, _path: &str) -> Result<Option<FileId>, Error> {
+        Ok(None)
+    }
+
     /// Return the stored kind of the file at `path`.
     ///
     /// Defaults to [`Tree::kind`].

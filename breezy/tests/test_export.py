@@ -162,6 +162,29 @@ class TestDirExport(tests.TestCaseWithTransport):
         self.assertEqual(a_time, t.stat("a").st_mtime)
         self.assertEqual(b_time, t.stat("b").st_mtime)
 
+    def test_exclude(self):
+        self.build_tree(
+            ["source/", "source/a", "source/b/", "source/b/c", "source/b/d"]
+        )
+        wt = self.make_branch_and_tree("source")
+        wt.add(["a", "b", "b/c", "b/d"])
+        wt.commit("1")
+        export.export(wt, "target", format="dir", exclude=["b/c"])
+        self.assertPathExists("target/a")
+        self.assertPathExists("target/b")
+        self.assertPathExists("target/b/d")
+        self.assertPathDoesNotExist("target/b/c")
+
+    def test_exclude_directory(self):
+        self.build_tree(["source/", "source/a", "source/b/", "source/b/c"])
+        wt = self.make_branch_and_tree("source")
+        wt.add(["a", "b", "b/c"])
+        wt.commit("1")
+        export.export(wt, "target", format="dir", exclude=["b"])
+        self.assertPathExists("target/a")
+        self.assertPathDoesNotExist("target/b")
+        self.assertPathDoesNotExist("target/b/c")
+
     def test_subdir_files_per_timestamps(self):
         builder = self.make_branch_builder("source")
         builder.start_series()
@@ -270,6 +293,15 @@ class TarExporterTests(tests.TestCaseWithTransport):
         tf = tarfile.open("target.tar.bz2")
         self.assertEqual(["target/a"], tf.getnames())
 
+    def test_tgz_exclude(self):
+        wt = self.make_branch_and_tree(".")
+        self.build_tree(["a", "b/", "b/c", "b/d"])
+        wt.add(["a", "b", "b/c", "b/d"])
+        wt.commit("1")
+        export.export(wt, "target.tar.gz", format="tgz", exclude=["b/c"])
+        tf = tarfile.open("target.tar.gz")
+        self.assertEqual(["target/a", "target/b", "target/b/d"], tf.getnames())
+
     def test_export_tarball_generator(self):
         wt = self.make_branch_and_tree(".")
         self.build_tree(["a"])
@@ -286,6 +318,15 @@ class TarExporterTests(tests.TestCaseWithTransport):
 
 
 class ZipExporterTests(tests.TestCaseWithTransport):
+    def test_exclude(self):
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["a", "b/", "b/c", "b/d"])
+        tree.add(["a", "b", "b/c", "b/d"])
+        tree.commit("setup")
+        export.export(tree, "test.zip", format="zip", exclude=["b/c"])
+        zfile = zipfile.ZipFile("test.zip")
+        self.assertEqual(["test/a", "test/b/", "test/b/d"], sorted(zfile.namelist()))
+
     def test_per_file_timestamps(self):
         tree = self.make_branch_and_tree(".")
         self.build_tree_contents([("har", b"foo")])

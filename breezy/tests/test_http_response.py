@@ -58,6 +58,12 @@ class ReadSocket:
         return self.readfile
 
 
+# TODO: FakeHTTPConnection/NonClosingBytesIO helpers (including the
+# TestHTTPConnection tests that exercise them, added in 3.3 commit
+# 45e27c0f97) targeted the Python urllib transport, which has moved to
+# dromedary/reqwest. They need porting if still relevant.
+
+
 class TestResponseFileIter(tests.TestCase):
     def test_iter_empty(self):
         f = response.ResponseFile("empty", BytesIO())
@@ -70,6 +76,11 @@ class TestResponseFileIter(tests.TestCase):
     def test_readlines(self):
         f = response.ResponseFile("many", BytesIO(b"0\n1\nboo!\n"))
         self.assertEqual([b"0\n", b"1\n", b"boo!\n"], f.readlines())
+
+
+# TODO: TestHTTPConnection.test_cleanup_pipe_chunked* (added in 3.3 commit
+# 45e27c0f97) tested the Python urllib transport which has moved to
+# dromedary/reqwest. Port the chunked-cleanup check if still relevant.
 
 
 class TestRangeFileMixin:

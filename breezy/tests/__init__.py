@@ -338,37 +338,42 @@ class ExtendedTestResult(testtools.TextTestResult):
         self._show_list("FAIL", self.failures)
         self.stream.write(self.sep2)
         self.stream.write(
-            "%s %d test%s in %.3fs\n\n"
-            % (actionTaken, run, (run != 1 and "s") or "", timeTaken)
+            "{} {:d} test{} in {:.3f}s\n\n".format(
+                actionTaken, run, (run != 1 and "s") or "", timeTaken
+            )
         )
         if not self.wasSuccessful():
             self.stream.write("FAILED (")
             failed, errored = map(len, (self.failures, self.errors))
             if failed:
-                self.stream.write("failures=%d" % failed)
+                self.stream.write("failures={:d}".format(failed))
             if errored:
                 if failed:
                     self.stream.write(", ")
-                self.stream.write("errors=%d" % errored)
+                self.stream.write("errors={:d}".format(errored))
             if self.known_failure_count:
                 if failed or errored:
                     self.stream.write(", ")
-                self.stream.write("known_failure_count=%d" % self.known_failure_count)
+                self.stream.write(
+                    "known_failure_count={:d}".format(self.known_failure_count)
+                )
             self.stream.write(")\n")
         else:
             if self.known_failure_count:
-                self.stream.write("OK (known_failures=%d)\n" % self.known_failure_count)
+                self.stream.write(
+                    "OK (known_failures={:d})\n".format(self.known_failure_count)
+                )
             else:
                 self.stream.write("OK\n")
         if self.skip_count > 0:
             skipped = self.skip_count
             self.stream.write(
-                "%d test%s skipped\n" % (skipped, (skipped != 1 and "s") or "")
+                "{:d} test{} skipped\n".format(skipped, (skipped != 1 and "s") or "")
             )
         if self.unsupported:
             for feature, count in sorted(self.unsupported.items()):
                 self.stream.write(
-                    "Missing feature '%s' skipped %d tests.\n" % (feature, count)
+                    "Missing feature '{}' skipped {:d} tests.\n".format(feature, count)
                 )
         if self._strict:
             self.wasStrictlySuccessful()
@@ -376,13 +381,13 @@ class ExtendedTestResult(testtools.TextTestResult):
             self.wasSuccessful()
         if self._first_thread_leaker_id:
             self.stream.write(
-                "%s is leaking threads among %d leaking tests.\n"
-                % (self._first_thread_leaker_id, self._tests_leaking_threads_count)
+                "{} is leaking threads among {:d} leaking tests.\n".format(
+                    self._first_thread_leaker_id, self._tests_leaking_threads_count
+                )
             )
             # We don't report the main thread as an active one.
             self.stream.write(
-                "%d non-main threads were left active in the end: %r.\n"
-                % (
+                "{:d} non-main threads were left active in the end: {!r}.\n".format(
                     len(self._active_threads) - 1,
                     [
                         t
@@ -436,7 +441,7 @@ class ExtendedTestResult(testtools.TextTestResult):
         """Format seconds as milliseconds with leading spaces."""
         # some benchmarks can take thousands of seconds to run, so we need 8
         # places
-        return "%8dms" % (1000 * seconds)
+        return "{:8d}ms".format(int(1000 * seconds))
 
     def _shortened_test_description(self, test):
         what = test.id()
@@ -622,7 +627,9 @@ class ExtendedTestResult(testtools.TextTestResult):
         #                testtools details object would be fitting.
         if "threads" in selftest_debug_flags:
             self.stream.write(
-                "%s is leaking, active is now %d\n" % (test.id(), len(active_threads))
+                "{} is leaking, active is now {:d}\n".format(
+                    test.id(), len(active_threads)
+                )
             )
 
     def startTestRun(self):
@@ -668,12 +675,12 @@ class TextTestResult(ExtendedTestResult):
 
     def report_tests_starting(self):
         super().report_tests_starting()
-        self.pb.update("[test 0/%d] Starting" % (self.num_tests))
+        self.pb.update("[test 0/{:d}] Starting".format(self.num_tests))
 
     def _progress_prefix_text(self):
         # the longer this text, the less space we have to show the test
         # name...
-        a = "[%d" % self.count  # total that have been run
+        a = "[{:d}".format(self.count)  # total that have been run
         # tests skipped as known not to be relevant are not important enough
         # to show here
         # if self.skip_count:
@@ -681,16 +688,16 @@ class TextTestResult(ExtendedTestResult):
         # if self.known_failure_count:
         #     a += '+%dX' % self.known_failure_count
         if self.num_tests:
-            a += "/%d" % self.num_tests
+            a += "/{:d}".format(self.num_tests)
         a += " in "
         runtime = time.time() - self._overall_start_time
         if runtime >= 60:
-            a += "%dm%ds" % (runtime / 60, runtime % 60)
+            a += "{:d}m{:d}s".format(int(runtime / 60), int(runtime % 60))
         else:
-            a += "%ds" % runtime
+            a += "{:d}s".format(int(runtime))
         total_fail_count = self.error_count + self.failure_count
         if total_fail_count:
-            a += ", %d failed" % total_fail_count
+            a += ", {:d} failed".format(total_fail_count)
         # if self.unsupported:
         #     a += ', %d missing' % len(self.unsupported)
         a += "]"
@@ -744,7 +751,7 @@ class VerboseTestResult(ExtendedTestResult):
         return result.ljust(final_width)
 
     def report_tests_starting(self):
-        self.stream.write("running %d tests...\n" % self.num_tests)
+        self.stream.write("running {:d} tests...\n".format(self.num_tests))
         super().report_tests_starting()
 
     def report_test_start(self, test):
@@ -983,7 +990,7 @@ class TestCase(testtools.TestCase):
     # record lsprof data when performing benchmark calls.
     _gather_lsprof_in_benchmarks = False
 
-    def __init__(self, methodName="testMethod"):  # noqa: N803
+    def __init__(self, methodName="testMethod"):
         super().__init__(methodName)
         self._directory_isolation = True
         self.exception_handlers.insert(
@@ -1376,7 +1383,7 @@ class TestCase(testtools.TestCase):
 
     # FIXME: This is deprecated in unittest2 but plugins may still use it so we
     # need a deprecation period for them -- vila 2016-02-01
-    assertEquals = assertEqual  # noqa: N815
+    assertEquals = assertEqual
 
     def assertEqualDiff(self, a, b, message=None):
         """Assert two texts are equal, if not raise an exception.
@@ -1432,8 +1439,9 @@ class TestCase(testtools.TestCase):
         """Assert that obj_with_len is of length length."""
         if len(obj_with_len) != length:
             self.fail(
-                "Incorrect length: wanted %d, got %d for %r"
-                % (length, len(obj_with_len), obj_with_len)
+                "Incorrect length: wanted {:d}, got {:d} for {!r}".format(
+                    length, len(obj_with_len), obj_with_len
+                )
             )
 
     def assertLogsError(self, exception_class, func, *args, **kwargs):
@@ -1506,7 +1514,7 @@ class TestCase(testtools.TestCase):
                 f"value(s) {missing!r} not present in container {superlist!r}"
             )
 
-    def assertListRaises(self, excClass, func, *args, **kwargs):  # noqa: N803
+    def assertListRaises(self, excClass, func, *args, **kwargs):
         """Fail unless excClass is raised when the iterator from func is used.
 
         Many functions can return generators this makes sure
@@ -1524,7 +1532,7 @@ class TestCase(testtools.TestCase):
                 excName = str(excClass)
             raise self.failureException(f"{excName} not raised")
 
-    def assertRaises(self, excClass, callableObj, *args, **kwargs):  # noqa: N803
+    def assertRaises(self, excClass, callableObj, *args, **kwargs):
         """Assert that a callable raises a particular exception.
 
         :param exc_class: As for the except statement, this may be either an
@@ -1865,8 +1873,8 @@ class TestCase(testtools.TestCase):
             self.overrideEnv(name, value)
 
     def _restoreHooks(self):
-        for klass, (name, hooks) in self._preserved_hooks.items():
-            setattr(klass, name, hooks)
+        for klass, (name, preserved_hooks) in self._preserved_hooks.items():
+            setattr(klass, name, preserved_hooks)
         self._preserved_hooks.clear()
         _mod_hooks.swap_lazy_hooks(self._preserved_lazy_hooks)
 
@@ -2390,7 +2398,7 @@ class TestCase(testtools.TestCase):
             # the life of this function, which might interfere with e.g.
             # cleaning tempdirs on Windows.
             detail_content = content.content_from_file(log_file_path, buffer_now=True)
-            self.addDetail("start_brz_subprocess-log-%d" % (count,), detail_content)
+            self.addDetail(f"start_brz_subprocess-log-{count:d}", detail_content)
 
     def _popen(self, *args, **kwargs):
         """Place a call to Popen.
@@ -2450,8 +2458,9 @@ class TestCase(testtools.TestCase):
             trace.mutter("Output of brz %r:\n%s", process_args, out)
             trace.mutter("Error for brz %r:\n%s", process_args, err)
             self.fail(
-                "Command brz %r failed with retcode %d != %d"
-                % (process_args, retcode, process.returncode)
+                "Command brz {!r} failed with retcode {:d} != {:d}".format(
+                    process_args, retcode, process.returncode
+                )
             )
         return [out, err]
 
@@ -2590,7 +2599,7 @@ class TestCaseWithMemoryTransport(TestCase):
     TEST_ROOT = None
     _TEST_NAME = "test"
 
-    def __init__(self, methodName="runTest"):  # noqa: N803
+    def __init__(self, methodName="runTest"):
         # allow test parameterization after test construction and before test
         # execution. Variables that the parameterizer sets need to be
         # ones that are not set by setUp, or setUp will trash them.

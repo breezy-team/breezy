@@ -37,7 +37,9 @@ from ....forge import (
     ThreadReply,
 )
 from ....git.mapping import default_mapping
-from ....tests import TestCase
+from ....tests import TestCase, http_server
+from ....transport import get_transport
+from .. import _ssh_authentication_hint
 from ..forge import (
     GitHub,
     GitHubMergeProposal,
@@ -45,6 +47,20 @@ from ..forge import (
     _LazyDict,
     parse_timestring,
 )
+
+
+class SSHAuthenticationHintTests(TestCase):
+    def test_github_host(self):
+        for host in ("github.com", "GitHub.COM."):
+            with self.subTest(host=host):
+                hint = _ssh_authentication_hint(host)
+                self.assertIn("https://github.com/settings/keys", hint)
+                self.assertIn("'git' as the SSH username", hint)
+
+    def test_other_hosts(self):
+        for host in ("notgithub.com", "github.com.example.net", "", None):
+            with self.subTest(host=host):
+                self.assertIsNone(_ssh_authentication_hint(host))
 
 
 class ParseTimestringTests(TestCase):
@@ -1017,3 +1033,17 @@ class PostReviewTests(TestCase):
         mp, transport = self.make_proposal({})
         self.assertRaises(ValueError, mp.post_review, HEAD_REVISION)
         self.assertEqual([], transport.requests)
+
+
+class UnexpectedStatusTests(TestCase):
+    def test_full_url(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                self.send_error(403)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        gh = GitHub(get_transport(server.get_url()))
+        e = self.assertRaises(UnexpectedHttpStatus, gh._get_repo, "owner", "repo")
+        self.assertEqual(server.get_url() + "repos/owner/repo", e.path)
+        self.assertEqual(403, e.code)

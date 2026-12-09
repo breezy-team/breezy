@@ -270,9 +270,7 @@ complete -F {self.function_name} -o default brz
                 for key in option.registry_keys:
                     options.append(f"{option}={key}")
                 enums.append(
-                    "{}) optEnums=( {} ) ;;".format(
-                        option, " ".join(option.registry_keys)
-                    )
+                    f"{option}) optEnums=( {' '.join(option.registry_keys)} ) ;;"
                 )
             else:
                 options.append(str(option))

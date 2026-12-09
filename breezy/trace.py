@@ -352,16 +352,24 @@ def pop_log_file(entry):
     dromedary_logger.handlers = old_dromedary_handlers
 
 
-def log_exception_quietly():
-    """Log the last exception to the trace file only.
+def log_exception_quietly(exc_info=None):
+    """Log an exception to the trace file only.
 
     Used for exceptions that occur internally and that may be
     interesting to developers but not to users.  For example,
     errors loading plugins.
+
+    :param exc_info: Optional ``(exc_type, exc_value, traceback)``
+        tuple as returned by ``sys.exc_info()``. If None (the
+        default), the currently-handled exception is used, matching
+        the historical behaviour.
     """
     import traceback
 
-    mutter(traceback.format_exc())
+    if exc_info is None:
+        mutter(traceback.format_exc())
+    else:
+        mutter("".join(traceback.format_exception(*exc_info)))
 
 
 def set_verbosity_level(level):
@@ -476,8 +484,10 @@ def report_exception(exc_info, err_file):
 
     :return: The appropriate exit code for this error.
     """
-    # Log the full traceback to brz.log
-    log_exception_quietly()
+    # Log the full traceback to brz.log, using the caller's exc_info
+    # so an embedder that caught the exception sees the same tuple in
+    # the log as in the stderr message (bug #785695).
+    log_exception_quietly(exc_info)
     if debug.debug_flag_enabled("error"):
         print_exception(exc_info, err_file)
         return errors.EXIT_ERROR

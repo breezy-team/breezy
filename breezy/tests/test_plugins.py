@@ -230,9 +230,9 @@ class TestLoadingPlugins(BaseTestPlugins):
             self.assertPluginUnknown("pluginone")
             self.assertPluginUnknown("plugintwo")
             self.update_module_paths(["first", "second"])
-            exec(f"import {self.module_prefix}pluginone")  # noqa: S102
+            exec(f"import {self.module_prefix}pluginone")
             self.assertEqual(["first"], self.activeattributes[tempattribute])
-            exec(f"import {self.module_prefix}plugintwo")  # noqa: S102
+            exec(f"import {self.module_prefix}plugintwo")
             self.assertEqual(["first", "second"], self.activeattributes[tempattribute])
         finally:
             del self.activeattributes[tempattribute]
@@ -611,6 +611,34 @@ class TestModuleHelpTopic(tests.TestCase):
         mod = FakeModule("two lines of help\nand more", "breezy.plugins.foo_bar")
         topic = plugin.ModuleHelpTopic(mod)
         self.assertEqual("foo_bar", topic.get_help_topic())
+
+
+class TestGetUserPluginPath(tests.TestCaseInTempDir):
+    def setUp(self):
+        super().setUp()
+        self.brz_home = osutils.pathjoin(self.test_dir, "brz_home")
+        self.overrideEnv("BRZ_HOME", self.brz_home)
+        self.expected = osutils.pathjoin(self.brz_home, "breezy", "plugins")
+
+    def test_creates_directory(self):
+        path = plugin.get_user_plugin_path()
+        self.assertEqual(self.expected, path)
+        self.assertTrue(os.path.isdir(path))
+
+    def test_existing_directory_is_fine(self):
+        path = plugin.get_user_plugin_path()
+        self.assertTrue(os.path.isdir(path))
+        # A second call does not raise even though the directory already exists.
+        self.assertEqual(path, plugin.get_user_plugin_path())
+        self.assertTrue(os.path.isdir(path))
+
+    def test_errors_are_swallowed(self):
+        def boom(path, exist_ok=False):
+            raise OSError("no can do")
+
+        self.overrideAttr(os, "makedirs", boom)
+        # The error does not propagate and the path is still returned.
+        self.assertEqual(self.expected, plugin.get_user_plugin_path())
 
 
 class TestEnvPluginPath(tests.TestCase):

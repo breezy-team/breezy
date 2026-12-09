@@ -96,8 +96,8 @@ class MapiRecipDesc(Structure):
     ]
 
 
-lpMapiRecipDesc = POINTER(MapiRecipDesc)  # noqa: N816
-lppMapiRecipDesc = POINTER(lpMapiRecipDesc)  # noqa: N816
+lpMapiRecipDesc = POINTER(MapiRecipDesc)
+lppMapiRecipDesc = POINTER(lpMapiRecipDesc)
 
 
 class MapiFileDesc(Structure):
@@ -116,7 +116,7 @@ class MapiFileDesc(Structure):
     ]
 
 
-lpMapiFileDesc = POINTER(MapiFileDesc)  # noqa: N816
+lpMapiFileDesc = POINTER(MapiFileDesc)
 
 
 class MapiMessage(Structure):
@@ -142,7 +142,7 @@ class MapiMessage(Structure):
     ]
 
 
-lpMapiMessage = POINTER(MapiMessage)  # noqa: N816
+lpMapiMessage = POINTER(MapiMessage)
 
 MAPI = windll.mapi32  # type: ignore
 MAPISendMail = MAPI.MAPISendMail
@@ -197,7 +197,7 @@ class MAPIError(WindowsError):  # type: ignore
         return "MAPI error %d" % (self.code,)
 
 
-def _logon(profileName=None, password=None):  # noqa: N803
+def _logon(profileName=None, password=None):
     pSession = LHANDLE()
     rc = MAPILogon(0, profileName, password, MAPI_LOGON_UI, 0, byref(pSession))
     if rc != SUCCESS_SUCCESS:

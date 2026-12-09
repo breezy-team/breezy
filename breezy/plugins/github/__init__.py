@@ -18,8 +18,28 @@
 
 from ... import version_info  # noqa: F401
 from ...commands import plugin_cmds
+from ...hooks import install_lazy_named_hook
 
 plugin_cmds.register_lazy("cmd_github_login", ["gh-login"], __name__ + ".cmds")
+
+
+def _ssh_authentication_hint(host):
+    """Suggest how to set up SSH access to github.com."""
+    if host and host.rstrip(".").lower() == "github.com":
+        return (
+            "Use 'git' as the SSH username and add your SSH public key to "
+            "your GitHub account at https://github.com/settings/keys."
+        )
+    return None
+
+
+install_lazy_named_hook(
+    "breezy.transport.ssh",
+    "hooks",
+    "authentication_failure_hint",
+    _ssh_authentication_hint,
+    "GitHub SSH authentication hint",
+)
 
 
 from ...forge import forges

@@ -1079,7 +1079,7 @@ class TestDiffFromTool(tests.TestCaseWithTransport):
 
     def assertReadableByAttrib(self, cwd, relpath, regex):
         proc = subprocess.Popen(
-            ["attrib", relpath],  # noqa: S607
+            ["attrib", relpath],
             stdout=subprocess.PIPE,
             cwd=cwd,
         )
@@ -1136,7 +1136,7 @@ class TestDiffFromToolEncodedFilename(tests.TestCaseWithTransport):
             dirname = scenario["info"]["directory"]
             filename = scenario["info"]["filename"]
 
-            self.overrideAttr(diffobj, "_fenc", lambda: encoding)  # noqa: B023
+            self.overrideAttr(diffobj, "_fenc", lambda enc=encoding: enc)
             relpath = dirname + "/" + filename
             fullpath = diffobj._safe_filename("safe", relpath)
             self.assertEqual(fullpath, fullpath.encode(encoding).decode(encoding))
@@ -1153,7 +1153,7 @@ class TestDiffFromToolEncodedFilename(tests.TestCaseWithTransport):
 
             encoding = "iso-8859-2" if encoding == "iso-8859-1" else "iso-8859-1"
 
-            self.overrideAttr(diffobj, "_fenc", lambda: encoding)  # noqa: B023
+            self.overrideAttr(diffobj, "_fenc", lambda enc=encoding: enc)
             relpath = dirname + "/" + filename
             fullpath = diffobj._safe_filename("safe", relpath)
             self.assertEqual(fullpath, fullpath.encode(encoding).decode(encoding))

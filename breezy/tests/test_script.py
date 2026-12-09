@@ -668,7 +668,7 @@ class TestShelve(script.TestCaseWithTransportAndScript):
             <y
             2>Selected changes:
             2> M  file
-            2>Shelve 1 change(s)? ([y]es, [N]o, [f]inish, [q]uit): yes
+            2>Shelve the 1 selected change(s)? ([y]es, [N]o, [f]inish, [q]uit): yes
             <y
             2>Changes shelved with id "1".
             """,

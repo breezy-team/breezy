@@ -48,7 +48,7 @@ class TestStrace(tests.TestCaseWithTransport):
         active = threading.activeCount()
         if active > 1:  # There is always the main thread at least
             self.knownFailure(
-                "%d active threads, bug #103133 needs to be fixed." % active
+                "{:d} active threads, bug #103133 needs to be fixed.".format(active)
             )
 
     def strace_detailed_or_skip(self, *args, **kwargs):

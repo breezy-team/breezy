@@ -68,7 +68,7 @@ def show_version(show_config=True, show_copyright=True, to_file=None):
     else:
         # pythonXY.dll
         basedir = os.path.dirname(sys.executable)
-        python_dll = "python%d%d.dll" % sys.version_info[:2]
+        python_dll = "python{:d}{:d}.dll".format(*sys.version_info[:2])
         to_file.write(os.path.join(basedir, python_dll) + " ")
     # and now version of python interpreter
     to_file.write(breezy._format_version_tuple(sys.version_info))
@@ -94,6 +94,13 @@ def show_version(show_config=True, show_copyright=True, to_file=None):
         to_file.write(f"  Breezy configuration: {config_dir}\n")
         to_file.write("  Breezy log file: ")
         to_file.write(trace.get_brz_log_filename() + "\n")
+        from breezy.plugins import __path__ as plugin_path
+
+        plugin_paths = [osutils.normpath(p) for p in plugin_path]
+        if plugin_paths:
+            to_file.write("  Plugin paths:\n")
+            for p in plugin_paths:
+                to_file.write(f"    {p}\n")
     if show_copyright:
         to_file.write("\n")
         to_file.write(breezy.__copyright__ + "\n")

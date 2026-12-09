@@ -1810,21 +1810,23 @@ class RemoteGitTagDict(GitTags):
     allowing creation and deletion of tags via Git protocol operations.
     """
 
-    def set_tag(self, name, revid):
+    def set_tag(self, name, revid, *, local=False):
         """Set a tag to point to a revision.
 
         Args:
             name: Tag name.
             revid: Revision ID to tag.
+            local: If True, skip bound-master propagation.
         """
         sha = self.branch.lookup_bzr_revision_id(revid)[0]
         self._set_ref(name, sha)
 
-    def delete_tag(self, name):
+    def delete_tag(self, name, *, local=False):
         """Delete a tag.
 
         Args:
             name: Tag name to delete.
+            local: If True, skip bound-master propagation.
         """
         self._set_ref(name, dulwich.client.ZERO_SHA)
 

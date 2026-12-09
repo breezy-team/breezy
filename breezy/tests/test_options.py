@@ -477,10 +477,12 @@ class TestOptionDefinitions(TestCase):
                     name = "/".join([opt.name, name])
                 if not helptxt:
                     msgs.append(
-                        "%-16s %-16s %s" % ((scope or "GLOBAL"), name, "NO HELP")
+                        "{:<16} {:<16} {}".format((scope or "GLOBAL"), name, "NO HELP")
                     )
                 elif not option_re.match(helptxt):
-                    msgs.append("%-16s %-16s %s" % ((scope or "GLOBAL"), name, helptxt))
+                    msgs.append(
+                        "{:<16} {:<16} {}".format((scope or "GLOBAL"), name, helptxt)
+                    )
         if msgs:
             self.fail(
                 "The following options don't match the style guide:\n" + "\n".join(msgs)

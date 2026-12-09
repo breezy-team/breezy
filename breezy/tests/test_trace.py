@@ -151,6 +151,36 @@ class TestTrace(TestCase):
             msg = _format_exception()
         self.assertEqual(msg, 'brz: ERROR: Not a branch: "wibble".\n')
 
+    def test_log_exception_quietly_accepts_exc_info(self):
+        """Bug #785695: log_exception_quietly uses the given exc_info."""
+        calls = []
+        self.overrideAttr(
+            trace, "mutter", lambda *a, **kw: calls.append(a[0] if a else "")
+        )
+        try:
+            raise errors.NotBranchError("passed-in-marker")
+        except errors.NotBranchError:
+            passed_info = sys.exc_info()
+        try:
+            raise errors.NotBranchError("current-marker")
+        except errors.NotBranchError:
+            trace.log_exception_quietly(passed_info)
+        logged = "\n".join(calls)
+        self.assertIn("passed-in-marker", logged)
+        self.assertNotIn("current-marker", logged)
+
+    def test_log_exception_quietly_no_arg_uses_sys_exc_info(self):
+        """Default behaviour (no exc_info arg) unchanged."""
+        calls = []
+        self.overrideAttr(
+            trace, "mutter", lambda *a, **kw: calls.append(a[0] if a else "")
+        )
+        try:
+            raise errors.NotBranchError("sys-marker")
+        except errors.NotBranchError:
+            trace.log_exception_quietly()
+        self.assertIn("sys-marker", "\n".join(calls))
+
     def test_report_external_import_error(self):
         """Short friendly message for missing system modules."""
         try:

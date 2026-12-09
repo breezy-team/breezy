@@ -47,21 +47,26 @@ from dulwich.pack import (
     load_pack_index_file,
     write_pack_index,
 )
-from dulwich.refs import SymrefLoop
+from dulwich.protocol import split_peeled_refs
+from dulwich.refs import (
+    SYMREF,
+    DictRefsContainer,
+    ObjectID,
+    Ref,
+    RefsContainer,
+    SymrefLoop,
+    check_ref_format,
+    read_packed_refs,
+    read_packed_refs_with_peeled,
+    write_packed_refs,
+)
 from dulwich.repo import (
     BASE_DIRECTORIES,
     COMMONDIR,
     CONTROLDIR,
     INDEX_FILENAME,
     OBJECTDIR,
-    SYMREF,
     BaseRepo,
-    DictRefsContainer,
-    RefsContainer,
-    check_ref_format,
-    read_packed_refs,
-    read_packed_refs_with_peeled,
-    write_packed_refs,
 )
 
 from breezy.errors import LockContention
@@ -76,7 +81,9 @@ from ..lock import LogicalLockResult
 from ..trace import warning
 
 
-class _RemoteGitFile:
+class _TransportGitFile:
+    """Git file that is written to a transport on close, without a lock file."""
+
     def __init__(self, transport, filename, mode, bufsize, mask):
         self.transport = transport
         self.filename = filename
@@ -115,7 +122,7 @@ class _RemoteGitFile:
             return
         self._file.flush()
         self._file.seek(0)
-        self.transport.put_file(self.filename, self._file)
+        self.transport.put_file(self.filename, self._file, mode=self.mask)
         self._file.close()
         self._closed = True
 
@@ -169,15 +176,22 @@ class _RemoteGitFile:
         return next(iter(self._file))
 
 
-def TransportGitFile(transport, filename, mode="rb", bufsize=-1, mask=0o644):
+def TransportGitFile(transport, filename, mode="rb", bufsize=-1, mask=None, lock=True):
     """Create a GitFile-like object that works with transports.
+
+    On a local transport a write takes ``<filename>.lock``. Pass
+    ``lock=False`` for callers that already hold it.
 
     Args:
         transport: The transport to use for file operations.
         filename: Name of the file to operate on.
         mode: File open mode (default: "rb").
         bufsize: Buffer size for file operations (default: -1).
-        mask: File permission mask (default: 0o644).
+        mask: Mode of the new file. With ``lock=True`` the umask still
+            applies on a local transport, and ``mask`` is ignored on a
+            non-local one. None means the default.
+        lock: Whether to take ``<filename>.lock`` for writes on a local
+            transport.
 
     Returns:
         A file-like object for Git operations.
@@ -192,10 +206,18 @@ def TransportGitFile(transport, filename, mode="rb", bufsize=-1, mask=0o644):
     if "b" not in mode:
         raise OSError("text mode not supported for Git files")
     if "w" in mode:
-        try:
-            return _GitFile(transport.local_abspath(filename), mode, bufsize, mask)
-        except NotLocalUrl:
-            return _RemoteGitFile(transport, filename, mode, bufsize, mask)
+        if lock:
+            try:
+                return _GitFile(
+                    transport.local_abspath(filename),
+                    mode,
+                    bufsize,
+                    0o644 if mask is None else mask,
+                )
+            except NotLocalUrl:
+                # Non-local writes with a lock keep the default mode.
+                mask = None
+        return _TransportGitFile(transport, filename, mode, bufsize, mask)
     else:
         return transport.get(filename)
 
@@ -581,7 +603,7 @@ class TransportRepo(BaseRepo):
         refs_container: RefsContainer
         if refs_text is not None:
             # Parse info/refs format manually (InfoRefsContainer was removed in dulwich 0.25)
-            refs_dict = {}
+            refs_dict: dict[Ref, ObjectID] = {}
             for line in refs_text.split(b"\n"):
                 line = line.strip()
                 if not line:
@@ -590,17 +612,19 @@ class TransportRepo(BaseRepo):
                 if len(parts) == 2:
                     sha, refname = parts
                     refs_dict[refname] = sha
+            refs_dict, peeled = split_peeled_refs(refs_dict)
 
             # Try to get HEAD
             try:
                 head = TransportRefsContainer(self._commontransport).read_loose_ref(
                     b"HEAD"
                 )
-                refs_dict[b"HEAD"] = head
+                refs_dict[Ref(b"HEAD")] = head
             except KeyError:
                 pass
 
-            refs_container = DictRefsContainer(refs_dict)
+            refs_container = DictRefsContainer(dict(refs_dict))
+            refs_container._peeled = peeled
         else:
             refs_container = TransportRefsContainer(
                 self._commontransport, self._controltransport
@@ -1058,8 +1082,8 @@ class TransportObjectStore(PackBasedObjectStore):
         if sys.platform == "win32":
             # Windows might have the target pack file lingering. Attempt
             # removal, silently passing if the target does not exist.
-            with suppress(NoSuchFile):
-                self.transport.remove(target_pack_name)
+            with contextlib.suppress(NoSuchFile):
+                self.pack_transport.delete(target_pack_name)
 
         if path:
             f.close()

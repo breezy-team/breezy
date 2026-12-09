@@ -162,57 +162,38 @@ unfixable = ["ANN204"]
 
 [tool.ruff.lint.extend-per-file-ignores]
 "breezy/plugins/po_merge/tests/test_po_merge.py" = ["RUF001"]
-# Ignore docstring requirements for test files
+"breezy/tests/test_annotate.py" = ["N816"]
+"breezy/tests/test_utextwrap.py" = ["N816"]
+"breezy/util/simplemapi.py" = ["N803", "N815", "N816"]
+# Test files commonly use broad assertions, insecure randomness, permissive
+# modes and fake credentials; none of this is a security concern for tests.
+# Also ignore docstring requirements for test files.
 "breezy/tests/**/*.py" = [
-	"D100",
-	"D101",
-	"D102",
-	"D103",
-	"D104",
-	"D105",
-	"D106",
-	"D107",
+	"B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607",
+	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
 ]
 "breezy/bzr/tests/**/*.py" = [
-	"D100",
-	"D101",
-	"D102",
-	"D103",
-	"D104",
-	"D105",
-	"D106",
-	"D107",
+	"B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607",
+	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
+]
+"breezy/plugins/**/tests/**/*.py" = [
+	"B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607",
+	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
+]
+"breezy/git/tests/**/*.py" = [
+	"B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607",
+	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
 ]
 "breezy/*/tests/**/*.py" = [
-	"D100",
-	"D101",
-	"D102",
-	"D103",
-	"D104",
-	"D105",
-	"D106",
-	"D107",
+	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
 ]
 "breezy/**/test_*.py" = [
-	"D100",
-	"D101",
-	"D102",
-	"D103",
-	"D104",
-	"D105",
-	"D106",
-	"D107",
+	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
 ]
 "breezy/**/*_test.py" = [
-	"D100",
-	"D101",
-	"D102",
-	"D103",
-	"D104",
-	"D105",
-	"D106",
-	"D107",
+	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
 ]
+"tools/**/*.py" = ["S102", "S606", "S607"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

@@ -129,7 +129,7 @@ class TestMerge(tests.TestCaseWithTransport):
         _out, err = self.run_bzr("merge -r revno:1:./hello", retcode=3, working_dir="a")
         self.assertIn("Not a branch", err)
         self.run_bzr(
-            "merge -r revno:%d:./..revno:%d:../b" % (ancestor, b.revno()),
+            "merge -r revno:{:d}:./..revno:{:d}:../b".format(ancestor, b.revno()),
             working_dir="a",
         )
         self.assertEqual(
@@ -137,13 +137,51 @@ class TestMerge(tests.TestCaseWithTransport):
         )
         self.check_file_contents("a/goodbye", b"quux")
         a_tree.revert(backups=False)
-        self.run_bzr("merge -r revno:%d:../b" % b.revno(), working_dir="a")
+        self.run_bzr("merge -r revno:{:d}:../b".format(b.revno()), working_dir="a")
         self.assertEqual(
             a.get_parent_ids(), [a.branch.last_revision(), b.last_revision()]
         )
         a_tip = a.commit("merged")
         self.run_bzr("merge ../b -r last:1", working_dir="a")
         self.assertEqual([a_tip], a.get_parent_ids())
+
+    def test_merge_check_conflicts_reports(self):
+        """Bug #409643: --check-conflicts reports conflicts and exits 1."""
+        _tree, _other = self.create_conflicting_branches()
+        _out, err = self.run_bzr(
+            "merge --check-conflicts ../other",
+            working_dir="tree",
+            retcode=1,
+        )
+        self.assertContainsRe(err, "Merge would produce 1 conflict")
+
+    def test_merge_check_conflicts_clean(self):
+        """--check-conflicts reports a clean merge and exits 0."""
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree_contents([("tree/f", b"a\n")])
+        tree.add("f")
+        tree.commit("c1")
+        other = tree.controldir.sprout("other").open_workingtree()
+        self.build_tree_contents([("other/g", b"g\n")])
+        other.add("g")
+        other.commit("add g")
+        _out, err = self.run_bzr("merge --check-conflicts ../other", working_dir="tree")
+        self.assertContainsRe(err, "no conflicts")
+
+    def test_merge_check_conflicts_does_not_touch_tree(self):
+        """--check-conflicts leaves the working tree untouched."""
+        tree, _other = self.create_conflicting_branches()
+        before = tree.get_file_text("fname")
+        self.run_bzr(
+            "merge --check-conflicts ../other",
+            working_dir="tree",
+            retcode=1,
+        )
+        from breezy.workingtree import WorkingTree
+
+        reopened = WorkingTree.open("tree")
+        self.assertEqual(before, reopened.get_file_text("fname"))
+        self.assertEqual([], reopened.conflicts())
 
     def test_merge_defaults_to_reprocess(self):
         tree, _other = self.create_conflicting_branches()
@@ -410,10 +448,29 @@ class TestMerge(tests.TestCaseWithTransport):
 
     def test_merge_pull(self):
         self.pullable_branch()
-        (out, _err) = self.run_bzr("merge --pull ../b", working_dir="a")
+        (out, err) = self.run_bzr("merge --pull ../b", working_dir="a")
         self.assertContainsRe(out, "Now on revision 2\\.")
+        self.assertEqual(" M  file\nAll changes applied successfully.\n", err)
         tree_a = workingtree.WorkingTree.open("a")
         self.assertEqual([self.id2], tree_a.get_parent_ids())
+
+    def test_merge_pull_lists_added_and_removed(self):
+        tree_a = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/keep", b"x\n"), ("a/gone", b"y\n")])
+        tree_a.add(["keep", "gone"])
+        tree_a.commit("commit 1")
+
+        tree_b = tree_a.controldir.sprout("b").open_workingtree()
+        os.remove("b/gone")
+        tree_b.remove(["gone"])
+        self.build_tree_contents([("b/new", b"z\n")])
+        tree_b.add(["new"])
+        tree_b.commit("commit 2")
+
+        (_out, err) = self.run_bzr("merge --pull ../b", working_dir="a")
+        self.assertContainsRe(err, r"(?m)^\+N  new$")
+        self.assertContainsRe(err, r"(?m)^-D  gone$")
+        self.assertContainsRe(err, r"All changes applied successfully\.")
 
     def test_merge_pull_preview(self):
         self.pullable_branch()

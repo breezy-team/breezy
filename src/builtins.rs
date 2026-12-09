@@ -6,6 +6,7 @@
 
 use crate::command::{Command, CommandContext, CommandError, CommandSpec, MatchedArgs};
 use crate::option::ParsedOptions;
+use crate::tree::Tree;
 
 /// The ``root`` command: shows the tree root directory.
 #[derive(Debug, Default)]
@@ -21,6 +22,11 @@ impl Command for CmdRoot {
                     .to_string(),
             ),
             takes_args: vec!["filename?".to_string()],
+            options: vec![crate::option::OptionDef::flag(
+                "show-ids",
+                "Also show the file id of the tree root.",
+            )
+            .into()],
             display: true,
             ..CommandSpec::new("root")
         }
@@ -29,17 +35,20 @@ impl Command for CmdRoot {
     fn run(
         &self,
         ctx: &mut dyn CommandContext,
-        _opts: &ParsedOptions,
+        opts: &ParsedOptions,
         args: &MatchedArgs,
     ) -> Result<i32, CommandError> {
         let (tree, _relpath) = crate::workingtree::open_containing(args.scalar("filename"))?;
-        writeln!(
-            ctx.out(),
-            "{}",
-            tree.basedir()
-                .map_err(crate::controldir::Error::from)?
-                .display()
-        )?;
+        let basedir = tree.basedir().map_err(crate::controldir::Error::from)?;
+        if opts.flag("show_ids") {
+            let _lock = tree.lock_read()?;
+            let root_id = tree.path2id("").map_err(crate::controldir::Error::from)?;
+            if let Some(id) = root_id {
+                writeln!(ctx.out(), "{} {}", basedir.display(), id)?;
+                return Ok(0);
+            }
+        }
+        writeln!(ctx.out(), "{}", basedir.display())?;
         Ok(0)
     }
 }
@@ -90,7 +99,7 @@ mod tests {
         assert!(!spec.hidden);
         assert!(spec.display);
         assert_eq!(EncodingType::Strict, spec.encoding_type);
-        assert!(spec.options.is_empty());
+        assert_eq!(1, spec.options.len());
     }
 
     #[test]

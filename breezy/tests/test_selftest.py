@@ -1588,7 +1588,7 @@ class TestTestCase(tests.TestCase):
         breezy.debug.set_debug_flag("a-flag")
 
         class TestThatRecordsFlags(tests.TestCase):
-            def test_foo(nested_self):  # noqa: N805
+            def test_foo(nested_self):
                 self.flags = breezy.debug.get_debug_flags()
 
         test = TestThatRecordsFlags("test_foo")
@@ -1602,7 +1602,7 @@ class TestTestCase(tests.TestCase):
         """The -Edisable_lock_checks flag disables thorough checks."""
 
         class TestThatRecordsFlags(tests.TestCase):
-            def test_foo(nested_self):  # noqa: N805
+            def test_foo(nested_self):
                 self.flags = breezy.debug.get_debug_flags()
                 self.test_lock_check_thorough = nested_self._lock_check_thorough
 
@@ -1622,7 +1622,7 @@ class TestTestCase(tests.TestCase):
 
     def test_this_fails_strict_lock_check(self):
         class TestThatRecordsFlags(tests.TestCase):
-            def test_foo(nested_self):  # noqa: N805
+            def test_foo(nested_self):
                 self.flags1 = breezy.debug.get_debug_flags()
                 self.thisFailsStrictLockCheck()
                 self.flags2 = breezy.debug.get_debug_flags()
@@ -2432,10 +2432,10 @@ class TestSelftest(tests.TestCase, SelfTestHelper):
         results = []
 
         class Test:
-            def __call__(test, result):  # noqa: N805
+            def __call__(test, result):
                 test.run(result)
 
-            def run(test, result):  # noqa: N805
+            def run(test, result):
                 results.append(result)
 
             def countTestCases(self):

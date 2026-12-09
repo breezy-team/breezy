@@ -415,6 +415,13 @@ def iter_tokens():
                 yield name, creds
 
 
+def _https_url(host):
+    # A bare IPv6 address needs brackets in a URL.
+    if host.count(":") > 1 and not host.startswith("["):
+        host = "[{}]".format(host)
+    return "https://{}/".format(host)
+
+
 def get_credentials_by_url(url):
     """Find GitLab credentials for a specific URL.
 
@@ -511,18 +518,18 @@ def _username(user):
     return user["username"]
 
 
-def _unexpected_status(path, response):
+def _unexpected_status(url, response):
     """Raise an UnexpectedHttpStatus error for an API response.
 
     Args:
-        path: The API path that was accessed
+        url: The full URL that was accessed
         response: The HTTP response object with unexpected status
 
     Raises:
         UnexpectedHttpStatus: Always raised with details from the response
     """
     raise transport_errors.UnexpectedHttpStatus(
-        path,
+        url,
         response.status,
         response.data.decode("utf-8", "replace"),
         headers=response.getheaders(),
@@ -1396,15 +1403,17 @@ class GitLab(Forge):
         Raises:
             UnexpectedHttpStatus: If the response has an unexpected status
         """
+        url = urlutils.join(self.base_url, path)
         try:
-            resp = self.transport.request(
-                "GET", urlutils.join(self.base_url, path), headers=self.headers
-            )
+            resp = self.transport.request("GET", url, headers=self.headers)
         except transport_errors.RedirectRequested as e:
             return urlutils.parse_url(e.target)[-1].strip("/")
         if resp.status != 200:
-            _unexpected_status(path, resp)
+            _unexpected_status(url, resp)
         return None
+
+    def _api_url(self, path):
+        return urlutils.join(self.base_url, "api", "v4", path)
 
     def _api_request(self, method, path, fields=None, body=None):
         """Make an API request to GitLab.
@@ -1420,7 +1429,7 @@ class GitLab(Forge):
         """
         return self.transport.request(
             method,
-            urlutils.join(self.base_url, "api", "v4", path),
+            self._api_url(path),
             headers=self.headers,
             fields=fields,
             body=body,
@@ -1518,12 +1527,13 @@ class GitLab(Forge):
             UnexpectedHttpStatus: If the API request fails
         """
         path = f"users/{urlutils.quote(str(username), '')}"
+        url = self._api_url(path)
         response = self._api_request("GET", path)
         if response.status == 404:
             raise KeyError(f"no such user {username}")
         if response.status == 200:
             return json.loads(response.data)
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def _get_user_by_email(self, email):
         """Get user information by email address.
@@ -1540,6 +1550,7 @@ class GitLab(Forge):
             UnexpectedHttpStatus: If the API request fails
         """
         path = f"users?search={urlutils.quote(str(email), '')}"
+        url = self._api_url(path)
         response = self._api_request("GET", path)
         if response.status == 404:
             raise KeyError(f"no such user {email}")
@@ -1548,7 +1559,7 @@ class GitLab(Forge):
             if len(ret) != 1:
                 raise ValueError(f"unexpected number of results; {ret!r}")
             return ret[0]
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def _get_project(self, project_name, _redirect_checked=False):
         """Get project information by name.
@@ -1568,17 +1579,20 @@ class GitLab(Forge):
             This method automatically handles redirects to find the correct
             project name if the initial request returns a 404.
         """
-        path = f"projects/{urlutils.quote(str(project_name), '')}"
+        project_name = str(project_name)
+        path = f"projects/{urlutils.quote(project_name, '')}"
+        url = self._api_url(path)
         response = self._api_request("GET", path)
         if response.status == 404:
-            if not _redirect_checked:
+            # A numeric id never moves, so there is no redirect to look up.
+            if not _redirect_checked and not project_name.isdigit():
                 redirected = self._find_correct_project_name(project_name)
                 if redirected is not None:
                     return self._get_project(redirected, _redirect_checked=True)
             raise NoSuchProject(project_name)
         if response.status == 200:
             return json.loads(response.data)
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def _get_namespace(self, namespace):
         """Get namespace information by name.
@@ -1594,12 +1608,13 @@ class GitLab(Forge):
             UnexpectedHttpStatus: If the API request fails
         """
         path = "namespaces/" + urlutils.quote(str(namespace), "")
+        url = self._api_url(path)
         response = self._api_request("GET", path)
         if response.status == 200:
             return json.loads(response.data)
         if response.status == 404:
             return None
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def create_project(self, project_name, summary=None):
         """Create a new project on GitLab.
@@ -1635,6 +1650,7 @@ class GitLab(Forge):
         }
         if summary is not None:
             fields["description"] = summary
+        url = self._api_url("projects")
         response = self._api_request("POST", "projects", fields=fields)
         if response.status == 400:
             ret = json.loads(response.data)
@@ -1644,7 +1660,7 @@ class GitLab(Forge):
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         if response.status not in (200, 201):
-            _unexpected_status("projects", response)
+            _unexpected_status(url, response)
         project = json.loads(response.data)
         return project
 
@@ -1671,10 +1687,12 @@ class GitLab(Forge):
             The import status is checked at regular intervals until it reaches
             "finished" or "none" state.
         """
-        path = f"projects/{urlutils.quote(str(project_name), '')}/fork"
+        project_name = str(project_name)
+        path = f"projects/{urlutils.quote(project_name, '')}/fork"
         fields = {}
         if owner is not None:
             fields["namespace"] = owner
+        url = self._api_url(path)
         response = self._api_request("POST", path, fields=fields)
         if response.status == 404:
             raise ForkingDisabled(project_name)
@@ -1682,7 +1700,7 @@ class GitLab(Forge):
             resp = json.loads(response.data)
             raise GitLabConflict(resp.get("message"))
         if response.status not in (200, 201):
-            _unexpected_status(path, response)
+            _unexpected_status(url, response)
         # The response should be valid JSON, but let's ignore it
         project = json.loads(response.data)
         # Spin and wait until import_status for new project
@@ -1771,18 +1789,19 @@ class GitLab(Forge):
         if per_page:
             parameters["per_page"] = str(per_page)
         page = "1"
+        url = self._api_url(path)
         while page:
             parameters["page"] = page
             response = self._api_request(
                 "GET",
-                path
+                url
                 + "?"
                 + "&".join(["{}={}".format(*item) for item in parameters.items()]),
             )
             if response.status == 403:
                 raise transport_errors.PermissionDenied(response.text)
             if response.status != 200:
-                _unexpected_status(path, response)
+                _unexpected_status(url, response)
             page = response.getheader("X-Next-Page")
             yield from json.loads(response.data)
 
@@ -1844,17 +1863,18 @@ class GitLab(Forge):
             PermissionDenied: If access is denied to the merge request
             UnexpectedHttpStatus: If the API request fails
         """
-        path = "projects/%s/merge_requests/%d" % (
+        path = "projects/{}/merge_requests/{:d}".format(
             urlutils.quote(str(project), ""),
             merge_id,
         )
         if include_diverged_commits_count:
             path += "?include_diverged_commits_count=true"
+        url = self._api_url(path)
         response = self._api_request("GET", path)
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         if response.status != 200:
-            _unexpected_status(path, response)
+            _unexpected_status(url, response)
         return json.loads(response.data)
 
     def _get_merge_request_raw_diffs(self, project, merge_id):
@@ -1864,15 +1884,16 @@ class GitLab(Forge):
             PermissionDenied: If access is denied to the merge request
             UnexpectedHttpStatus: If the API request fails
         """
-        path = "projects/%s/merge_requests/%d/raw_diffs" % (
+        path = "projects/{}/merge_requests/{:d}/raw_diffs".format(
             urlutils.quote(str(project), ""),
             merge_id,
         )
+        url = self._api_url(path)
         response = self._api_request("GET", path)
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         if response.status != 200:
-            _unexpected_status(path, response)
+            _unexpected_status(url, response)
         return response.data
 
     def _list_projects(self, owner):
@@ -1905,6 +1926,7 @@ class GitLab(Forge):
             UnexpectedHttpStatus: If the API request fails
         """
         path = f"projects/{urlutils.quote(str(project_id), '')}/merge_requests/{iid}"
+        url = self._api_url(path)
         response = self._api_request("PUT", path, fields=mr)
         if response.status == 200:
             return json.loads(response.data)
@@ -1912,7 +1934,7 @@ class GitLab(Forge):
             raise GitLabConflict(json.loads(response.data).get("message"))
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def _merge_mr(self, project_id, iid, kwargs):
         """Merge a merge request.
@@ -1932,12 +1954,13 @@ class GitLab(Forge):
         path = "projects/{}/merge_requests/{}/merge".format(
             urlutils.quote(str(project_id), ""), iid
         )
+        url = self._api_url(path)
         response = self._api_request("PUT", path, fields=kwargs)
         if response.status == 200:
             return json.loads(response.data)
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def _rebase_mr(self, project_id, iid):
         """Start a rebase of a merge request onto its target branch.
@@ -1953,12 +1976,13 @@ class GitLab(Forge):
         path = "projects/{}/merge_requests/{}/rebase".format(
             urlutils.quote(str(project_id), ""), iid
         )
+        url = self._api_url(path)
         response = self._api_request("PUT", path)
         if response.status == 202:
             return
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def _post_merge_request_note(self, project_id, iid, kwargs):
         """Post a note/comment to a merge request.
@@ -1975,13 +1999,14 @@ class GitLab(Forge):
         path = "projects/{}/merge_requests/{}/notes".format(
             urlutils.quote(str(project_id), ""), iid
         )
+        url = self._api_url(path)
         response = self._api_request("POST", path, fields=kwargs)
         if response.status == 201:
             json.loads(response.data)
             return
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
-        _unexpected_status(path, response)
+        _unexpected_status(url, response)
 
     def _create_mergerequest(
         self,
@@ -2027,6 +2052,7 @@ class GitLab(Forge):
         }
         if labels:
             fields["labels"] = labels
+        url = self._api_url(path)
         response = self._api_request("POST", path, fields=fields)
         if response.status == 400:
             data = json.loads(response.data)
@@ -2039,7 +2065,7 @@ class GitLab(Forge):
             data = json.loads(response.data)
             raise GitLabUnprocessable(data.get("error") or data.get("message"), data)
         if response.status != 201:
-            _unexpected_status(path, response)
+            _unexpected_status(url, response)
         return json.loads(response.data)
 
     def get_push_url(self, branch):
@@ -2346,7 +2372,7 @@ class GitLab(Forge):
             to authenticate. GitLab doesn't provide unauthenticated APIs for probing,
             so credentials are required.
         """
-        base_url = f"https://{hostname}"
+        base_url = _https_url(hostname)
         credentials = get_credentials_by_url(base_url)
         if credentials is not None:
             transport = get_transport(base_url, possible_transports=possible_transports)
@@ -2383,9 +2409,8 @@ class GitLab(Forge):
             (host, project) = parse_gitlab_url(url)
         except NotGitLabUrl as e:
             raise UnsupportedForge(url) from e
-        transport = get_transport(
-            f"https://{host}", possible_transports=possible_transports
-        )
+        base_url = _https_url(host)
+        transport = get_transport(base_url, possible_transports=possible_transports)
         credentials = get_credentials_by_url(transport.base)
         if credentials is not None:
             instance = cls(transport, credentials.get("private_token"))
@@ -2394,7 +2419,7 @@ class GitLab(Forge):
         try:
             resp = transport.request(
                 "GET",
-                f"https://{host}/api/v4/projects/{urlutils.quote(str(project), '')}",
+                f"{base_url}api/v4/projects/{urlutils.quote(str(project), '')}",
             )
         except transport_errors.UnexpectedHttpStatus as e:
             raise UnsupportedForge(url) from e
@@ -2405,7 +2430,7 @@ class GitLab(Forge):
             if not resp.getheader("X-Gitlab-Feature-Category"):
                 raise UnsupportedForge(url)
             if resp.status in (200, 401):
-                raise GitLabLoginMissing(f"https://{host}/")
+                raise GitLabLoginMissing(base_url)
             raise UnsupportedForge(url)
 
     @classmethod
@@ -2607,12 +2632,14 @@ class GitLab(Forge):
             This operation is irreversible and will permanently delete the project
             and all its data including repositories, issues, and merge requests.
         """
-        path = f"projects/{urlutils.quote(str(project), '')}"
+        project = str(project)
+        path = f"projects/{urlutils.quote(project, '')}"
+        url = self._api_url(path)
         response = self._api_request("DELETE", path)
         if response.status == 404:
             raise NoSuchProject(project)
         if response.status != 202:
-            _unexpected_status(path, response)
+            _unexpected_status(url, response)
 
 
 class GitlabMergeProposalBuilder(MergeProposalBuilder):

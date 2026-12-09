@@ -49,10 +49,15 @@ class DirtyTrackerTests(TestCaseWithTransport):
             self.assertEqual(self.tracker.relpaths(), {"foo"})
 
     def test_many_added(self):
-        with self.tracker:
-            self.build_tree_contents([("tree/f%d" % d, "content") for d in range(100)])
-            self.assertTrue(self.tracker.is_dirty())
-            self.assertEqual(self.tracker.relpaths(), {"f%d" % d for d in range(100)})
+        try:
+            with self.tracker:
+                self.build_tree_contents(
+                    [(f"tree/f{d}", "content") for d in range(100)]
+                )
+                self.assertTrue(self.tracker.is_dirty())
+                self.assertEqual(self.tracker.relpaths(), {f"f{d}" for d in range(100)})
+        except breezy.dirty_tracker.TooManyOpenFiles:
+            self.skipTest("Too many open files")
 
     def test_regular_file_in_subdir_added(self):
         with self.tracker:

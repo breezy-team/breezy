@@ -436,7 +436,8 @@ $ brz update -r revid:m2
             )
 
     def test_update_checkout_prevent_double_merge(self):
-        """Launchpad bug 113809 in brz "update performs two merges
+        """Launchpad bug 113809 in brz "update performs two merges".
+
         https://launchpad.net/bugs/113809.
         """
         master = self.make_branch_and_tree("master")

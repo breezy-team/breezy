@@ -398,13 +398,18 @@ class LockDir(lock.Lock):
             if ui.ui_factory.get_boolean(f"Break (corrupt {self!r})"):
                 self.force_break_corrupt(e.file_data)
             return
-        if holder_info is not None and ui.ui_factory.confirm_action(
-            "Break %(lock_info)s",
-            "breezy.lockdir.break",
-            {"lock_info": str(holder_info)},
-        ):
-            result = self.force_break(holder_info)
-            ui.ui_factory.show_message(f"Broke lock {result.lock_url}")
+        if holder_info is not None:
+            # TODO: ``is_lock_holder_known_alive`` is not yet exposed on the
+            # Rust-provided ``LockHeldInfo`` (added in 3.3 as a safety prompt
+            # when the holder pid is still running); expose it from
+            # src/lockdir.rs and reintroduce the extra confirmation here.
+            if ui.ui_factory.confirm_action(
+                "Break %(lock_info)s",
+                "breezy.lockdir.break",
+                {"lock_info": str(holder_info)},
+            ):
+                result = self.force_break(holder_info)
+                ui.ui_factory.show_message(f"Broke lock {result.lock_url}")
 
     def force_break(self, dead_holder_info):
         """Release a lock held by another process.

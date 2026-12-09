@@ -100,7 +100,7 @@ class RepoFetcher:
             mutter("fetching: %s", str(search_result))
             if search_result.is_empty():
                 return
-            pb.update(gettext("Fetching revisions"), 1, 2)
+            pb.update(gettext("Transferring revisions"), 1, 2)
             self._fetch_everything_for_search(search_result)
 
     def _fetch_everything_for_search(self, search):

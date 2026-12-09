@@ -65,7 +65,7 @@ def _help_on_topics(dummy):
     out = []
     for topic in topics:
         summary = topic_registry.get_summary(topic)
-        out.append("%-*s %s\n" % (lmax, topic, summary))
+        out.append("{:<{}} {}\n".format(topic, lmax, summary))
     return "".join(out)
 
 
@@ -143,7 +143,7 @@ def _help_on_transport(name):
         help_lines = textwrap.wrap(help, maxl - prefix_width, break_long_words=False)
         line_with_indent = "\n" + " " * prefix_width
         help_text = line_with_indent.join(help_lines)
-        return "%-20s%s\n" % (proto, help_text)
+        return "{:<20}{}\n".format(proto, help_text)
 
     def key_func(a):
         return a[: a.rfind("://")]
@@ -184,6 +184,11 @@ shell.example.com, then::
   brz+ssh://remote@shell.example.com/~/myproject/trunk
 
 would refer to ``/home/remote/myproject/trunk``.
+
+For bzr+ssh:// URLs the remote end must have ``brz`` (or ``bzr`` 2.1 or
+later) installed and runnable over SSH. Set the ``BZR_REMOTE_PATH``
+environment variable or the ``bzr_remote_path`` configuration option if
+the remote executable is not on ``$PATH``.
 
 Many commands that accept URLs also accept location aliases too.
 See :doc:`location-alias-help` and :doc:`url-special-chars-help`.
@@ -233,12 +238,21 @@ topic_registry.register_lazy(
     "AliasDirectory.help_text",
     "Aliases for remembered locations",
 )
+topic_registry.register_lazy(
+    "directory-services",
+    "breezy.directory_service",
+    "directories.help_text",
+    "URL prefixes handled by directory services (lp:, co:, etc.)",
+)
 
 
 # Register concept topics.
 # Note that we might choose to remove these from the online help in the
 # future or implement them via loading content from files. In the meantime,
 # please keep them concise.
+# TODO: cherrypick, file-ids and plugins topics added on 3.3 are not yet
+# registered on the Rust side; expose them from src/help.rs so ``brz help
+# cherrypick`` etc. work.
 
 
 class HelpTopicIndex:

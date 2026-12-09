@@ -1021,6 +1021,22 @@ class MainlineGhostTests(TestLogWithLogCatcher):
 
 
 class TestLogMatch(TestLogWithLogCatcher):
+    def test_branch_nick(self):
+        tree = self.make_branch_and_tree("")
+        tree.branch.nick = "topic-one"
+        tree.commit("First commit")
+        tree.branch.nick = "topic-two"
+        tree.commit("Mention topic-one in the message")
+
+        self.assertLogRevnos(["--match-branch-nick", "topic-o.e"], ["1"])
+        self.assertLogRevnos(["--match-branch-nick", "topic-two"], ["2"])
+        self.assertLogRevnos(["--match-branch-nick", "missing"], [])
+        self.assertLogRevnos(
+            ["--match-branch-nick", "topic-one", "--match-branch-nick", "topic-two"],
+            ["2", "1"],
+        )
+        self.assertLogRevnos(["-m", "^topic-one$"], ["1"])
+
     def prepare_tree(self):
         tree = self.make_branch_and_tree("")
         self.build_tree(["/hello.txt", "/goodbye.txt"])

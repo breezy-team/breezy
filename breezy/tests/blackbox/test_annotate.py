@@ -110,20 +110,16 @@ class TestAnnotate(tests.TestCaseWithTransport):
         self.assertEqual("", err)
         self.assertEqualDiff(
             """\
-%*s | my helicopter
-%*s | your helicopter
-%*s | all of
-%*s | our helicopters
-"""
-            % (
-                max_len,
+{:>{w}} | my helicopter
+{:>{w}} | your helicopter
+{:>{w}} | all of
+{:>{w}} | our helicopters
+""".format(
                 self.revision_id_1.decode("utf-8"),
-                max_len,
                 self.revision_id_3.decode("utf-8"),
-                max_len,
                 self.revision_id_4.decode("utf-8"),
-                max_len,
                 "",
+                w=max_len,
             ),
             out,
         )
@@ -164,14 +160,18 @@ class TestAnnotate(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertContainsRe(err, "Requested revision: '10' does not exist")
 
-    def test_annotate_cmd_two_revisions(self):
-        out, err = self.run_bzr("annotate hello.txt -r1..2", retcode=3)
-        self.assertEqual("", out)
-        self.assertEqual(
-            "brz: ERROR: brz annotate --revision takes"
-            " exactly one revision identifier\n",
-            err,
-        )
+    def test_annotate_cmd_revision_ranges(self):
+        for revision_range in ("1..2", "1..", "..2"):
+            with self.subTest(revision_range=revision_range):
+                out, err = self.run_bzr(
+                    ["annotate", "hello.txt", "-r", revision_range], retcode=3
+                )
+                self.assertEqual("", out)
+                self.assertEqual(
+                    "brz: ERROR: brz annotate --revision takes"
+                    " exactly one revision identifier\n",
+                    err,
+                )
 
 
 class TestSimpleAnnotate(tests.TestCaseWithTransport):
@@ -243,11 +243,11 @@ class TestSimpleAnnotate(tests.TestCaseWithTransport):
         out, _err = self.run_bzr(["annotate", "file"])
         email = config.extract_email_address(wt.branch.get_config_stack().get("email"))
         self.assertEqual(
-            "3?    %-7s | local\n"
+            "3?    {:<7} | local\n"
             "1     test@ho | foo\n"
             "1.1.1 test@ho | bar\n"
             "2     test@ho | baz\n"
-            "1     test@ho | gam\n" % email[:7],
+            "1     test@ho | gam\n".format(email[:7]),
             out,
         )
 

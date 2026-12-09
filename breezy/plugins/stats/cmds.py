@@ -288,15 +288,17 @@ def display_info(info, to_file, gather_class_stats=None):
             ((count, fullname) for fullname, count in fullnames.items()), reverse=True
         )
         if sorted_fullnames[0][1] == "" and sorted_emails[0][1] == "":
-            to_file.write("%4d %s\n" % (count, "Unknown"))
+            to_file.write("{:4d} {}\n".format(count, "Unknown"))
         else:
             to_file.write(
-                "%4d %s <%s>\n" % (count, sorted_fullnames[0][1], sorted_emails[0][1])
+                "{:4d} {} <{}>\n".format(
+                    count, sorted_fullnames[0][1], sorted_emails[0][1]
+                )
             )
         if len(sorted_fullnames) > 1:
             to_file.write("     Other names:\n")
             for count, fname in sorted_fullnames:
-                to_file.write("     %4d " % (count,))
+                to_file.write("     {:4d} ".format(count))
                 if fname == "":
                     to_file.write("''\n")
                 else:
@@ -304,7 +306,7 @@ def display_info(info, to_file, gather_class_stats=None):
         if len(sorted_emails) > 1:
             to_file.write("     Other email addresses:\n")
             for count, email in sorted_emails:
-                to_file.write("     %4d " % (count,))
+                to_file.write("     {:4d} ".format(count))
                 if email == "":
                     to_file.write("''\n")
                 else:
@@ -440,7 +442,7 @@ class cmd_ancestor_growth(commands.Command):
             ):
                 if depth == 0:
                     revno += 1
-                    self.outf.write("%4d, %4d\n" % (revno, cur_parents))
+                    self.outf.write("{:4d}, {:4d}\n".format(revno, cur_parents))
 
 
 def gather_class_stats(repository, revs):

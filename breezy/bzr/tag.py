@@ -34,14 +34,16 @@ from ..tag import Tags
 class BasicTags(Tags):
     """Tag storage in an unversioned branch control file."""
 
-    def set_tag(self, tag_name, tag_target):
+    def set_tag(self, tag_name, tag_target, *, local=False):
         """Add a tag definition to the branch.
 
         Behaviour if the tag is already present is not defined (yet).
+
+        :param local: Skip updating the master of a bound branch.
         """
         # all done with a write lock held, so this looks atomic
         with self.branch.lock_write():
-            master = self.branch.get_master_branch()
+            master = None if local else self.branch.get_master_branch()
             if master is not None:
                 master.tags.set_tag(tag_name, tag_target)
             td = self.get_tag_dict()
@@ -76,15 +78,18 @@ class BasicTags(Tags):
                 return {}
             return self._deserialize_tag_dict(tag_content)
 
-    def delete_tag(self, tag_name):
-        """Delete a tag definition."""
+    def delete_tag(self, tag_name, *, local=False):
+        """Delete a tag definition.
+
+        :param local: Skip updating the master of a bound branch.
+        """
         with self.branch.lock_write():
             d = self.get_tag_dict()
             try:
                 del d[tag_name]
             except KeyError as e:
                 raise errors.NoSuchTag(tag_name) from e
-            master = self.branch.get_master_branch()
+            master = None if local else self.branch.get_master_branch()
             if master is not None:
                 with contextlib.suppress(errors.NoSuchTag):
                     master.tags.delete_tag(tag_name)

@@ -321,6 +321,7 @@ class Tree:
         extra_trees=None,
         require_versioned=True,
         want_unversioned=False,
+        **kwargs,
     ):
         """See InterTree.iter_changes."""
         intertree = InterTree.get(from_tree, self)
@@ -331,6 +332,7 @@ class Tree:
             extra_trees,
             require_versioned,
             want_unversioned=want_unversioned,
+            **kwargs,
         )
 
     def conflicts(self):
@@ -858,6 +860,7 @@ class Tree:
         subdir: str | None = None,
         force_mtime: int | float | None = None,
         recurse_nested: bool = False,
+        exclude: "list[str] | None" = None,
     ) -> Iterator[bytes]:
         """Create an archive of this tree.
 
@@ -866,6 +869,7 @@ class Tree:
           name: target file name
           root: Root directory name (or None)
           subdir: Subdirectory to export (or None)
+          exclude: Tree-relative paths to leave out of the archive.
         Returns: Iterator over archive chunks
         """
         from .archive import create_archive
@@ -879,6 +883,7 @@ class Tree:
                 subdir,
                 force_mtime=force_mtime,
                 recurse_nested=recurse_nested,
+                exclude=exclude,
             )
 
     @classmethod
@@ -984,6 +989,7 @@ class InterTree(InterObject[Tree]):
         extra_trees: list[Tree] | None = None,
         require_versioned: bool = True,
         want_unversioned: bool = False,
+        **kwargs,
     ):
         """Generate an iterator of changes between trees.
 

@@ -38,6 +38,6 @@ class TestBreakLock(TestCaseWithExternalReferenceRepository):
             # 'lock_write' has not taken a physical mutex out.
             repo.unlock()
             return
-        ui.ui_factory = ui.CannedInputUIFactory([True])
+        ui.ui_factory = ui.CannedInputUIFactory([True, True])
         unused_repo.break_lock()
         self.assertRaises(errors.LockBroken, repo.unlock)
