@@ -19,7 +19,7 @@ __docformat__ = "google"
 """Exceptions for bzr, and reporting of them.
 """
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, Union
 
 from vcsgraph.errors import (  # noqa: F401
     GraphCycleError,
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from .branch import Branch, InterBranch
     from .bzr.smart.medium import SmartClientMediumRequest as MediumRequest
     from .controldir import ControlDir
-    from .repository import Repository
+    from .repository import InterRepository, Repository
     from .transport import Transport
     from .tree import Tree
     from .workingtree import WorkingTree
@@ -855,7 +855,11 @@ class TokenMismatch(LockBroken):
 
     internal_error = True
 
-    def __init__(self, given_token: bytes, lock_token: bytes) -> None:
+    def __init__(
+        self,
+        given_token: Optional[Union[bytes, str]],
+        lock_token: Optional[Union[bytes, str]],
+    ) -> None:
         self.given_token = given_token
         self.lock_token = lock_token
 
@@ -877,7 +881,9 @@ class NoSuchRevision(InternalBzrError):
 
     _fmt = "%(branch)s has no revision %(revision)s"
 
-    def __init__(self, branch, revision: bytes) -> None:
+    def __init__(
+        self, branch, revision: Union[bytes, int, str, tuple[bytes, ...]]
+    ) -> None:
         # 'branch' may sometimes be an internal object like a KnitRevisionStore
         BzrError.__init__(self, branch=branch, revision=revision)
 
@@ -925,7 +931,11 @@ class DivergedBranches(BzrError):
         "Use the merge command to reconcile them."
     )
 
-    def __init__(self, branch1: "Branch", branch2: "Branch") -> None:
+    def __init__(
+        self,
+        branch1: Union["Branch", "Repository"],
+        branch2: Optional[Union["Branch", "Repository"]],
+    ) -> None:
         self.branch1 = branch1
         self.branch2 = branch2
 
@@ -1614,7 +1624,7 @@ class UnsupportedOperation(BzrError):
 class FetchLimitUnsupported(UnsupportedOperation):
     fmt = "InterBranch %(interbranch)r does not support fetching limits."
 
-    def __init__(self, interbranch: "InterBranch") -> None:
+    def __init__(self, interbranch: Union["InterBranch", "InterRepository"]) -> None:
         BzrError.__init__(self, interbranch=interbranch)
 
 
@@ -1963,9 +1973,7 @@ class UnresumableWriteGroup(BzrError):
 
     internal_error = True
 
-    def __init__(
-        self, repository: "Repository", write_groups, reason: str
-    ) -> None:
+    def __init__(self, repository: "Repository", write_groups, reason: str) -> None:
         self.repository = repository
         self.write_groups = write_groups
         self.reason = reason
@@ -1988,7 +1996,11 @@ class LossyPushToSameVCS(BzrError):
 
     internal_error = True
 
-    def __init__(self, source_branch: "Branch", target_branch: "Branch") -> None:
+    def __init__(
+        self,
+        source_branch: Union["Branch", "Repository", "ControlDir"],
+        target_branch: Union["Branch", "Repository", "ControlDir"],
+    ) -> None:
         self.source_branch = source_branch
         self.target_branch = target_branch
 
@@ -2001,7 +2013,11 @@ class NoRoundtrippingSupport(BzrError):
 
     internal_error = True
 
-    def __init__(self, source_branch: "Branch", target_branch: "Branch") -> None:
+    def __init__(
+        self,
+        source_branch: Union["Branch", "Repository"],
+        target_branch: Union["Branch", "Repository"],
+    ) -> None:
         self.source_branch = source_branch
         self.target_branch = target_branch
 
