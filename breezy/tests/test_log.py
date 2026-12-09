@@ -313,7 +313,7 @@ class TestShowLog(tests.TestCaseWithTransport):
         # Commits are processed in increments of 200 revisions, so
         # make sure the two merges into trunk are in different chunks.
         for i in range(200):
-            trunk.commit("intermediate commit %d" % i)  # 3-202
+            trunk.commit("intermediate commit {:d}".format(i))  # 3-202
         trunk.merge_from_branch(merger.branch)
         trunk.commit("merged merger into trunk")  # 203
         file_id = trunk.path2id("dir")

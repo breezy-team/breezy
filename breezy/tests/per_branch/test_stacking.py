@@ -426,7 +426,7 @@ class TestStacking(TestCaseWithBranch):
         for i in range(20):
             text_lines[0] = b"changed in %d\n" % i
             self.build_tree_contents([("local/a", b"".join(text_lines))])
-            local_tree.commit("commit %d" % i)
+            local_tree.commit("commit {:d}".format(i))
             local_tree.branch.push(stacked_branch)
         stacked_branch.repository.pack()
         check.check_dwim(stacked_branch.base, False, True, True)

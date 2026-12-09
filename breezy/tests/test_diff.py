@@ -1135,7 +1135,7 @@ class TestDiffFromToolEncodedFilename(tests.TestCaseWithTransport):
             dirname = scenario["info"]["directory"]
             filename = scenario["info"]["filename"]
 
-            self.overrideAttr(diffobj, "_fenc", lambda: encoding)
+            self.overrideAttr(diffobj, "_fenc", lambda enc=encoding: enc)
             relpath = dirname + "/" + filename
             fullpath = diffobj._safe_filename("safe", relpath)
             self.assertEqual(fullpath, fullpath.encode(encoding).decode(encoding))
@@ -1155,7 +1155,7 @@ class TestDiffFromToolEncodedFilename(tests.TestCaseWithTransport):
             else:
                 encoding = "iso-8859-1"
 
-            self.overrideAttr(diffobj, "_fenc", lambda: encoding)
+            self.overrideAttr(diffobj, "_fenc", lambda enc=encoding: enc)
             relpath = dirname + "/" + filename
             fullpath = diffobj._safe_filename("safe", relpath)
             self.assertEqual(fullpath, fullpath.encode(encoding).decode(encoding))

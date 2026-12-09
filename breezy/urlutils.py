@@ -96,9 +96,10 @@ def file_relpath(base: str, path: str) -> str:
     """
     if len(base) < MIN_ABS_FILEURL_LENGTH:
         raise ValueError(
-            "Length of base (%r) must equal or"
-            " exceed the platform minimum url length (which is %d)"
-            % (base, MIN_ABS_FILEURL_LENGTH)
+            "Length of base ({!r}) must equal or"
+            " exceed the platform minimum url length (which is {:d})".format(
+                base, MIN_ABS_FILEURL_LENGTH
+            )
         )
     base = osutils.normpath(local_path_from_url(base))
     path = osutils.normpath(local_path_from_url(path))
@@ -368,7 +369,7 @@ def relative_url(base, other):
     If other is unrelated to base, return other. Else return a relative path.
     This assumes no symlinks as part of the url.
     """
-    dummy, base_first_slash = _find_scheme_and_separator(base)
+    _dummy, base_first_slash = _find_scheme_and_separator(base)
     if base_first_slash is None:
         return other
 
@@ -829,7 +830,7 @@ def determine_relative_path(from_path, to_path):
     from_segments = osutils.splitpath(from_path)
     to_segments = osutils.splitpath(to_path)
     count = -1
-    for count, (from_element, to_element) in enumerate(
+    for count, (from_element, to_element) in enumerate(  # noqa: B007
         zip(from_segments, to_segments, strict=False)
     ):
         if from_element != to_element:
@@ -945,7 +946,7 @@ class URL:
             # exposed.
             netloc = "{}@{}".format(self.quoted_user, netloc)
         if self.port is not None:
-            netloc = "%s:%d" % (netloc, self.port)
+            netloc = "{}:{:d}".format(netloc, self.port)
         return urlparse.urlunparse(
             (self.scheme, netloc, self.quoted_path, None, None, None)
         )

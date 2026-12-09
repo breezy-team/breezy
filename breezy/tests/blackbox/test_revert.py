@@ -205,7 +205,7 @@ class TestRevert(TestCaseWithTransport):
         self.build_tree_contents(
             [("versioned", b"a\nchange\n"), ("unversioned", b"x\n")]
         )
-        out, err = self.run_bzr(
+        _out, err = self.run_bzr(
             ["revert", "--ignore-unversioned", "versioned", "unversioned"]
         )
         self.assertFileEqual(b"a\n", "versioned")
@@ -218,7 +218,7 @@ class TestRevert(TestCaseWithTransport):
         tree.add(["versioned"])
         tree.commit("init")
         self.build_tree_contents([("unversioned", b"x\n")])
-        out, err = self.run_bzr(["revert", "versioned", "unversioned"], retcode=3)
+        _out, err = self.run_bzr(["revert", "versioned", "unversioned"], retcode=3)
         self.assertContainsRe(err, "Path.*not versioned.*unversioned")
 
     def test_revert_ignore_unversioned_all_unversioned(self):
@@ -227,7 +227,7 @@ class TestRevert(TestCaseWithTransport):
         tree.add(["initial"])
         tree.commit("init")
         self.build_tree_contents([("unversioned", b"x\n")])
-        out, err = self.run_bzr(["revert", "--ignore-unversioned", "unversioned"])
+        out, _err = self.run_bzr(["revert", "--ignore-unversioned", "unversioned"])
         self.assertEqual("", out)
 
     def test_revert_forget_merges(self):

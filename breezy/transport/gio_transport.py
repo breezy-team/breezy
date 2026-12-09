@@ -292,11 +292,11 @@ class GioTransport(ConnectedTransport):
         """
         if "gio" in debug.debug_flags:
             mutter("GIO put_file {}".format(relpath))
-        tmppath = "%s.tmp.%.9f.%d.%d" % (
+        tmppath = "{}.tmp.{:.9f}.{:d}.{:d}".format(
             relpath,
             time.time(),
             os.getpid(),
-            random.randint(0, 0x7FFFFFFF),
+            random.randint(0, 0x7FFFFFFF),  # noqa: S311
         )
         f = None
         fout = None
@@ -383,11 +383,11 @@ class GioTransport(ConnectedTransport):
         # Work around this.
         if "gio" in debug.debug_flags:
             mutter("GIO append_file: {}".format(relpath))
-        tmppath = "%s.tmp.%.9f.%d.%d" % (
+        tmppath = "{}.tmp.{:.9f}.{:d}.{:d}".format(
             relpath,
             time.time(),
             os.getpid(),
-            random.randint(0, 0x7FFFFFFF),
+            random.randint(0, 0x7FFFFFFF),  # noqa: S311
         )
         try:
             result = 0
@@ -413,8 +413,9 @@ class GioTransport(ConnectedTransport):
             if info.st_size != result + length:
                 raise errors.BzrError(
                     "Failed to append size after "
-                    "(%d) is not original (%d) + written (%d) total (%d)"
-                    % (info.st_size, result, length, result + length)
+                    "({:d}) is not original ({:d}) + written ({:d}) total ({:d})".format(
+                        info.st_size, result, length, result + length
+                    )
                 )
             fo.move(fi, flags=gio.FILE_COPY_OVERWRITE)
             return result

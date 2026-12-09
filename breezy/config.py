@@ -1618,8 +1618,7 @@ class AuthenticationConfig:
                 and a_host.count(":") == 1
             ):
                 trace.warning(
-                    "'host' in %s contains a port; put it in a separate "
-                    "'port' entry.",
+                    "'host' in %s contains a port; put it in a separate 'port' entry.",
                     auth_def_name,
                 )
 

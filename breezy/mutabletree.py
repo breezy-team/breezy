@@ -114,10 +114,10 @@ class MutableTree(tree.Tree):
             for hook in MutableTree.hooks["start_commit"]:
                 hook(self)
             committed_id = commit.Commit().commit(
+                *args,
                 working_tree=self,
                 revprops=revprops,
                 possible_master_transports=possible_master_transports,
-                *args,
                 **kwargs,
             )
             post_hook_params = PostCommitHookParams(self)

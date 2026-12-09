@@ -291,7 +291,7 @@ class TestBranch(tests.TestCaseWithTransport):
     def test_branch_uncommitted_applies_source_changes(self):
         # bug #608851: 'brz branch --uncommitted FROM TO' applies
         # uncommitted changes from FROM to TO's working tree.
-        source = self.example_branch("source")
+        self.example_branch("source")
         self.build_tree_contents([("source/hello", b"uncommitted content")])
         self.run_bzr("branch --uncommitted source target")
         with open("target/hello", "rb") as f:
@@ -299,7 +299,7 @@ class TestBranch(tests.TestCaseWithTransport):
 
     def test_branch_uncommitted_requires_tree(self):
         self.example_branch("source")
-        out, err = self.run_bzr(
+        _out, err = self.run_bzr(
             "branch --uncommitted --no-tree source target", retcode=3
         )
         self.assertContainsRe(err, "requires a working tree")

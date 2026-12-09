@@ -273,7 +273,9 @@ class BzrFastExporter:
         with self.branch.repository.lock_read():
             interesting = self.interesting_history()
             self._commit_total = len(interesting)
-            self.note("Starting export of %d revisions ..." % self._commit_total)
+            self.note(
+                "Starting export of {:d} revisions ...".format(self._commit_total)
+            )
             if not self.plain_format:
                 self.emit_features()
             self.emit_commits(interesting)
@@ -400,7 +402,9 @@ class BzrFastExporter:
             and ncommits
             and ncommits % self.checkpoint == 0
         ):
-            self.note("Exported %i commits - adding checkpoint to output" % ncommits)
+            self.note(
+                "Exported {:d} commits - adding checkpoint to output".format(ncommits)
+            )
             self._save_marks()
             self.print_cmd(commands.CheckpointCommand())
 

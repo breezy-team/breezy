@@ -199,19 +199,17 @@ complete -F {function_name} -o default brz
             case += '\t\t# plugin "{}"\n'.format(command.plugin)
         options = []
         enums = []
-        for option in command.options:
-            for message in option.error_messages:
+        for opt in command.options:
+            for message in opt.error_messages:
                 case += "\t\t# {}\n".format(message)
-            if option.registry_keys:
-                for key in option.registry_keys:
-                    options.append("{}={}".format(option, key))
+            if opt.registry_keys:
+                for key in opt.registry_keys:
+                    options.append("{}={}".format(opt, key))
                 enums.append(
-                    "{}) optEnums=( {} ) ;;".format(
-                        option, " ".join(option.registry_keys)
-                    )
+                    "{}) optEnums=( {} ) ;;".format(opt, " ".join(opt.registry_keys))
                 )
             else:
-                options.append(str(option))
+                options.append(str(opt))
         case += "\t\tcmdOpts=( {} )\n".format(" ".join(options))
         if command.fixed_words:
             fixed_words = command.fixed_words

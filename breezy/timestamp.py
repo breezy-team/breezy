@@ -62,8 +62,8 @@ def format_highres_date(t, offset=0):
         + time.strftime(" %Y-%m-%d %H:%M:%S", tt)
         +
         # Get the high-res seconds, but ignore the 0
-        ("%.9f" % (t - int(t)))[1:]
-        + " %+03d%02d" % (offset / 3600, (offset / 60) % 60)
+        "{:.9f}".format(t - int(t))[1:]
+        + " {:+03d}{:02d}".format(int(offset / 3600), int(offset / 60) % 60)
     )
 
 
@@ -160,7 +160,9 @@ def parse_patch_date(date_str):
     secs_str = match.group(1)
     offset_hours, offset_mins = int(match.group(2)), int(match.group(3))
     if abs(offset_hours) >= 24 or offset_mins >= 60:
-        raise ValueError("invalid timezone %r" % (match.group(2) + match.group(3)))
+        raise ValueError(
+            "invalid timezone {!r}".format(match.group(2) + match.group(3))
+        )
     offset = offset_hours * 3600 + offset_mins * 60
     tm_time = time.strptime(secs_str, "%Y-%m-%d %H:%M:%S")
     # adjust seconds according to offset before converting to POSIX

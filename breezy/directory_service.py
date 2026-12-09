@@ -84,7 +84,7 @@ class DirectoryServiceRegistry(registry.Registry):
         width = max((len(k) for k in self.keys()), default=0)
         for key in sorted(self.keys()):
             summary = self.get_help(key) or ""
-            lines.append("  %-*s  %s" % (width, key, summary))
+            lines.append("  {:<{}}  {}".format(key, width, summary))
         lines.append("")
         lines.append("See also ``brz help urlspec`` and ``brz help location-alias``.")
         return "\n".join(lines) + "\n"

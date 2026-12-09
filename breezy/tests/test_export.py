@@ -325,9 +325,7 @@ class ZipExporterTests(tests.TestCaseWithTransport):
         tree.commit("setup")
         export.export(tree, "test.zip", format="zip", exclude=["b/c"])
         zfile = zipfile.ZipFile("test.zip")
-        self.assertEqual(
-            ["test/a", "test/b/", "test/b/d"], sorted(zfile.namelist())
-        )
+        self.assertEqual(["test/a", "test/b/", "test/b/d"], sorted(zfile.namelist()))
 
     def test_per_file_timestamps(self):
         tree = self.make_branch_and_tree(".")

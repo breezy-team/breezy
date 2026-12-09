@@ -69,7 +69,7 @@ class LocationList:
 
     def get_lines(self):
         max_len = max(len(l) for l, u in self.locs)
-        return ["  %*s: %s\n" % (max_len, l, u) for l, u in self.locs]
+        return ["  {:>{}}: {}\n".format(l, max_len, u) for l, u in self.locs]
 
 
 def gather_location_info(repository=None, branch=None, working=None, control=None):
@@ -296,12 +296,12 @@ def _show_working_stats(working, outfile):
 
     outfile.write("\n")
     outfile.write("In the working tree:\n")
-    outfile.write("  %8s unchanged\n" % len(delta.unchanged))
-    outfile.write("  %8d modified\n" % len(delta.modified))
-    outfile.write("  %8d added\n" % len(delta.added))
-    outfile.write("  %8d removed\n" % len(delta.removed))
-    outfile.write("  %8d renamed\n" % len(delta.renamed))
-    outfile.write("  %8d copied\n" % len(delta.copied))
+    outfile.write("  {:8} unchanged\n".format(len(delta.unchanged)))
+    outfile.write("  {:8d} modified\n".format(len(delta.modified)))
+    outfile.write("  {:8d} added\n".format(len(delta.added)))
+    outfile.write("  {:8d} removed\n".format(len(delta.removed)))
+    outfile.write("  {:8d} renamed\n".format(len(delta.renamed)))
+    outfile.write("  {:8d} copied\n".format(len(delta.copied)))
 
     ignore_cnt = unknown_cnt = 0
     for path in working.extras():
@@ -309,16 +309,17 @@ def _show_working_stats(working, outfile):
             ignore_cnt += 1
         else:
             unknown_cnt += 1
-    outfile.write("  %8d unknown\n" % unknown_cnt)
-    outfile.write("  %8d ignored\n" % ignore_cnt)
+    outfile.write("  {:8d} unknown\n".format(unknown_cnt))
+    outfile.write("  {:8d} ignored\n".format(ignore_cnt))
 
     dir_cnt = 0
     for path, entry in working.iter_entries_by_dir():
         if entry.kind == "directory" and path != "":
             dir_cnt += 1
     outfile.write(
-        "  %8d versioned %s\n"
-        % (dir_cnt, plural(dir_cnt, "subdirectory", "subdirectories"))
+        "  {:8d} versioned {}\n".format(
+            dir_cnt, plural(dir_cnt, "subdirectory", "subdirectories")
+        )
     )
 
 
@@ -330,15 +331,15 @@ def _show_branch_stats(branch, verbose, outfile):
         return {}
     outfile.write("\n")
     outfile.write("Branch history:\n")
-    outfile.write("  %8d revision%s\n" % (revno, plural(revno)))
+    outfile.write("  {:8d} revision{}\n".format(revno, plural(revno)))
     stats = branch.repository.gather_stats(head, committers=verbose)
     if verbose:
         committers = stats["committers"]
-        outfile.write("  %8d committer%s\n" % (committers, plural(committers)))
+        outfile.write("  {:8d} committer{}\n".format(committers, plural(committers)))
     if revno:
         timestamp, timezone = stats["firstrev"]
         age = int((time.time() - timestamp) / 3600 / 24)
-        outfile.write("  %8d day%s old\n" % (age, plural(age)))
+        outfile.write("  {:8d} day{} old\n".format(age, plural(age)))
         outfile.write(
             "   first revision: {}\n".format(osutils.format_date(timestamp, timezone))
         )
@@ -361,9 +362,9 @@ def _show_repository_stats(repository, stats, outfile):
     f = StringIO()
     if "revisions" in stats:
         revisions = stats["revisions"]
-        f.write("  %8d revision%s\n" % (revisions, plural(revisions)))
+        f.write("  {:8d} revision{}\n".format(revisions, plural(revisions)))
     if "size" in stats:
-        f.write("  %8d KiB\n" % (stats["size"] / 1024))
+        f.write("  {:8d} KiB\n".format(int(stats["size"] / 1024)))
     for hook in hooks["repository"]:
         hook(repository, stats, f)
     if f.getvalue() != "":

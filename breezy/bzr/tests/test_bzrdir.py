@@ -724,7 +724,7 @@ class ChrootedTests(TestCaseWithTransport):
             self.get_readonly_url("g/p/q"),
         )
         bzrdir.BzrDir.create(self.get_url())
-        branch, relpath = bzrdir.BzrDir.open_containing(self.get_readonly_url(""))
+        _branch, relpath = bzrdir.BzrDir.open_containing(self.get_readonly_url(""))
         self.assertEqual("", relpath)
         _branch, relpath = bzrdir.BzrDir.open_containing(self.get_readonly_url("g/p/q"))
         self.assertEqual("g/p/q", relpath)
@@ -831,7 +831,7 @@ class ChrootedTests(TestCaseWithTransport):
             _mod_transport.get_transport_from_url(self.get_readonly_url("g/p/q")),
         )
         bzrdir.BzrDir.create(self.get_url())
-        branch, relpath = bzrdir.BzrDir.open_containing_from_transport(
+        _branch, relpath = bzrdir.BzrDir.open_containing_from_transport(
             _mod_transport.get_transport_from_url(self.get_readonly_url(""))
         )
         self.assertEqual("", relpath)

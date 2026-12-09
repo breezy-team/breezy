@@ -1931,7 +1931,7 @@ class GroupCompressVersionedFiles(VersionedFilesWithFallbacks):
             if max_fulltext_len < chunks_len:
                 max_fulltext_len = chunks_len
                 max_fulltext_prefix = prefix
-            (found_sha1, start_point, end_point, type) = self._compressor.compress(
+            (found_sha1, start_point, end_point, _type) = self._compressor.compress(
                 record.key,
                 chunks,
                 chunks_len,

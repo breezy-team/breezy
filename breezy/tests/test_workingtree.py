@@ -358,7 +358,7 @@ class TestWorkingTreeFormat3(TestCaseWithTransport):
         # correctly and last-revision file becomes present.
 
     def test_uses_lockdir(self):
-        """WorkingTreeFormat3 uses its own LockDir:
+        """WorkingTreeFormat3 uses its own LockDir.
 
         - lock is a directory
         - when the WorkingTree is locked, LockDir can see that
@@ -439,7 +439,7 @@ class TestAutoResolve(TestCaseWithTransport):
             [_mod_bzr_conflicts.TextConflict("hello", b"hello_id")], this.conflicts()
         )
         self.build_tree_contents([("this/hello", "\n>>>>>>>")])
-        remaining, resolved = this.auto_resolve()
+        _remaining, resolved = this.auto_resolve()
         self.assertEqual(
             [_mod_bzr_conflicts.TextConflict("hello", b"hello_id")], this.conflicts()
         )

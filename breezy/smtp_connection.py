@@ -202,7 +202,9 @@ class SMTPConnection:
             self._connection.sendmail(from_email, to_emails, message.as_string())
         except smtplib.SMTPRecipientsRefused as e:
             raise SMTPError(
-                "server refused recipient: %d %s" % next(iter(e.recipients.values()))
+                "server refused recipient: {:d} {}".format(
+                    *next(iter(e.recipients.values()))
+                )
             )
         except smtplib.SMTPResponseException as e:
             raise SMTPError(f"{e.smtp_code} {e.smtp_error}")

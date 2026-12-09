@@ -73,13 +73,12 @@ class _ChooseUI:
         Setup final prompt and the lists of choices and associated
         shortcuts.
         """
-        index = 0
         help_list = []
         self.alternatives = {}
         choices = choices.split("\n")
         if default is not None and default not in range(0, len(choices)):
             raise ValueError("invalid default index")
-        for c in choices:
+        for index, c in enumerate(choices):
             name = c.replace("&", "").lower()
             choice = (name, index)
             if name in self.alternatives:
@@ -104,7 +103,6 @@ class _ChooseUI:
                 self.alternatives[""] = choice
                 self.alternatives["\r"] = choice
             help_list.append(help)
-            index += 1
 
         self.prompt = "{} ({}): ".format(msg, ", ".join(help_list))
 
@@ -496,9 +494,9 @@ class TextProgressView:
         if not task.show_count:
             s = ""
         elif task.current_cnt is not None and task.total_cnt is not None:
-            s = " %d/%d" % (task.current_cnt, task.total_cnt)
+            s = " {:d}/{:d}".format(task.current_cnt, task.total_cnt)
         elif task.current_cnt is not None:
-            s = " %d" % (task.current_cnt)
+            s = " {:d}".format(task.current_cnt)
         else:
             s = ""
         # compose all the parent messages
@@ -604,9 +602,8 @@ class TextProgressView:
             # often
             rate = self._bytes_since_update / (now - self._transport_update_time)
             # using base-10 units (see HACKING.txt).
-            msg = "%6dkB %5dkB/s " % (
-                self._total_byte_count / 1000,
-                int(rate) / 1000,
+            msg = "{:6d}kB {:5d}kB/s ".format(
+                int(self._total_byte_count / 1000), int(rate / 1000)
             )
             self._transport_update_time = now
             self._last_repaint = now
@@ -631,7 +628,7 @@ class TextProgressView:
             self._bytes_by_direction["write"] / 1000.0,
         )
         if self._bytes_by_direction["unknown"] > 0:
-            msg += " u:%.0fkB)" % (self._bytes_by_direction["unknown"] / 1000.0)
+            msg += " u:{:.0f}kB)".format(self._bytes_by_direction["unknown"] / 1000.0)
         else:
             msg += ")"
         return msg

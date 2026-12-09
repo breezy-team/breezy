@@ -114,7 +114,7 @@ Message: %(message)s.
         content = self.error_message_format % {"code": code, "message": message}
         self.send_response(code, message)
         self.send_header("Content-Type", self.error_content_type)
-        self.send_header("Content-Length", "%d" % len(content))
+        self.send_header("Content-Length", "{:d}".format(len(content)))
         self.send_header("Connection", "close")
         self.end_headers()
         if self.command != "HEAD" and code >= 200 and code not in (204, 304):
@@ -194,17 +194,19 @@ Message: %(message)s.
         self.send_response(206)
         length = end - start + 1
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Content-Length", "%d" % length)
+        self.send_header("Content-Length", "{:d}".format(length))
 
         self.send_header("Content-Type", "application/octet-stream")
-        self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, file_size))
+        self.send_header(
+            "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
+        )
         self.end_headers()
         self.send_range_content(file, start, length)
 
     def get_multiple_ranges(self, file, file_size, ranges):
         self.send_response(206)
         self.send_header("Accept-Ranges", "bytes")
-        boundary = "%d" % random.randint(0, 0x7FFFFFFF)
+        boundary = "{:d}".format(random.randint(0, 0x7FFFFFFF))
         self.send_header(
             "Content-Type", "multipart/byteranges; boundary={}".format(boundary)
         )
@@ -217,7 +219,7 @@ Message: %(message)s.
                 "Content-type", "application/octet-stream"
             )
             content_length += self._header_line_length(
-                "Content-Range", "bytes %d-%d/%d" % (start, end, file_size)
+                "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
             )
             content_length += len("\r\n")  # end headers
             content_length += end - start + 1
@@ -230,7 +232,7 @@ Message: %(message)s.
             self.wfile.write(boundary_line)
             self.send_header("Content-type", "application/octet-stream")
             self.send_header(
-                "Content-Range", "bytes %d-%d/%d" % (start, end, file_size)
+                "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
             )
             self.end_headers()
             self.send_range_content(file, start, end - start + 1)

@@ -30,7 +30,7 @@ except ImportError:
     from distutils.version import LooseVersion as Version
 
 try:
-    from setuptools_gettext import build_mo
+    from setuptools_gettext import build_mo  # noqa: F401
 except ImportError:
     sys.stderr.write(
         "[ERROR] Please install setuptools_gettext to build translations.\n"

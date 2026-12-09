@@ -32,7 +32,8 @@ from breezy import (
 from breezy.i18n import gettext, ngettext
 """,
 )
-from . import commands, errors, hooks as _mod_hooks, option, osutils, registry, trace
+from . import commands, errors, option, osutils, registry, trace
+from . import hooks as _mod_hooks
 
 
 class ConflictHooks(_mod_hooks.Hooks):

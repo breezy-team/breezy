@@ -1872,10 +1872,9 @@ class ShortLogFormatter(LogFormatter):
             tags = " {{{}}}".format(", ".join(sorted(revision.tags)))
         to_file.write(
             indent
-            + "%*s %s\t%s%s%s\n"
-            % (
-                revno_width,
+            + "{:>{}} {}\t{}{}{}\n".format(
                 revision.revno or "",
+                revno_width,
                 self.short_author(revision.rev),
                 format_date(
                     revision.rev.timestamp,

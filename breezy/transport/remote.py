@@ -227,7 +227,7 @@ class RemoteTransport(transport.ConnectedTransport):
         if mode is None:
             return b""
         else:
-            return ("%d" % mode).encode("ascii")
+            return "{:d}".format(mode).encode("ascii")
 
     def mkdir(self, relpath, mode=None):
         self._call2(

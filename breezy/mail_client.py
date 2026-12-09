@@ -604,7 +604,7 @@ class MAPIClient(BodyExternalMailClient):
         except simplemapi.MAPIError as e:
             if e.code != simplemapi.MAPI_USER_ABORT:
                 raise MailClientNotFound(
-                    ["MAPI supported mail client (error %d)" % (e.code,)]
+                    ["MAPI supported mail client (error {:d})".format(e.code)]
                 )
 
 

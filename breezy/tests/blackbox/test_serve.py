@@ -183,7 +183,7 @@ class TestBzrServe(TestBzrServeBase):
         prefix = b"listening on port: "
         self.assertStartsWith(port_line, prefix)
         port = int(port_line[len(prefix) :])
-        url = "bzr://localhost:%d/" % port
+        url = "bzr://localhost:{:d}/".format(port)
         self.permit_url(url)
         return process, url
 
@@ -359,7 +359,7 @@ class TestCmdServeChrooting(TestBzrServeBase):
         client_medium = medium.SmartTCPClientMedium(
             "127.0.0.1",
             self.tcp_server.port,
-            "bzr://localhost:%d/" % (self.tcp_server.port,),
+            "bzr://localhost:{:d}/".format(self.tcp_server.port),
         )
         smart_client = client._SmartClient(client_medium)
         resp = smart_client.call("mkdir", "foo", "")

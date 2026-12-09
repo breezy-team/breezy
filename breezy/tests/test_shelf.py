@@ -759,7 +759,7 @@ class TestShelfManager(tests.TestCaseWithTransport):
 
     def test_read_shelf(self):
         manager = self.get_manager()
-        shelf_id, shelf_file = manager.new_shelf()
+        _shelf_id, shelf_file = manager.new_shelf()
         try:
             shelf_file.write(b"foo")
         finally:

@@ -664,9 +664,12 @@ class DirStateWorkingTree(InventoryWorkingTree):
             to_entry_dirname, to_basename = os.path.split(to_dir_utf8)
             # check destination directory
             # get the details for it
-            (to_entry_block_index, to_entry_entry_index, dir_present, entry_present) = (
-                state._get_block_entry_index(to_entry_dirname, to_basename, 0)
-            )
+            (
+                to_entry_block_index,
+                to_entry_entry_index,
+                _dir_present,
+                entry_present,
+            ) = state._get_block_entry_index(to_entry_dirname, to_basename, 0)
             if not entry_present:
                 raise errors.BzrMoveFailedError(
                     "", to_dir, errors.NotVersionedError(to_dir)

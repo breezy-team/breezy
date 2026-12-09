@@ -962,7 +962,7 @@ class MultipleRangeWithoutContentLengthRequestHandler(
         self.send_header("Accept-Ranges", "bytes")
         # XXX: this is strange; the 'random' name below seems undefined and
         # yet the tests pass -- mbp 2010-10-11 bug 658773
-        boundary = "%d" % random.randint(0, 0x7FFFFFFF)
+        boundary = "{:d}".format(random.randint(0, 0x7FFFFFFF))
         self.send_header(
             "Content-Type", "multipart/byteranges; boundary={}".format(boundary)
         )
@@ -971,7 +971,7 @@ class MultipleRangeWithoutContentLengthRequestHandler(
             self.wfile.write(b"--%s\r\n" % boundary.encode("ascii"))
             self.send_header("Content-type", "application/octet-stream")
             self.send_header(
-                "Content-Range", "bytes %d-%d/%d" % (start, end, file_size)
+                "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
             )
             self.end_headers()
             self.send_range_content(file, start, end - start + 1)
@@ -1009,7 +1009,7 @@ class TruncatedMultipleRangeRequestHandler(http_server.TestingHTTPRequestHandler
                 "Content-type", "application/octet-stream"
             )
             content_length += self._header_line_length(
-                "Content-Range", "bytes %d-%d/%d" % (start, end, file_size)
+                "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
             )
             content_length += len("\r\n")  # end headers
             content_length += end - start  # + 1
@@ -1018,12 +1018,11 @@ class TruncatedMultipleRangeRequestHandler(http_server.TestingHTTPRequestHandler
         self.end_headers()
 
         # Send the multipart body
-        cur = 0
-        for start, end in ranges:
+        for cur, (start, end) in enumerate(ranges):
             self.wfile.write(boundary_line)
             self.send_header("Content-type", "application/octet-stream")
             self.send_header(
-                "Content-Range", "bytes %d-%d/%d" % (start, end, file_size)
+                "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
             )
             self.end_headers()
             if cur + self._truncated_ranges >= len(ranges):
@@ -1031,7 +1030,6 @@ class TruncatedMultipleRangeRequestHandler(http_server.TestingHTTPRequestHandler
                 self.close_connection = 1
                 return
             self.send_range_content(file, start, end - start + 1)
-            cur += 1
         # Final boundary
         self.wfile.write(boundary_line)
 
@@ -1086,7 +1084,7 @@ class TruncatedBeforeBoundaryRequestHandler(http_server.TestingHTTPRequestHandle
                 "Content-type", "application/octet-stream"
             )
             content_length += self._header_line_length(
-                "Content-Range", "bytes %d-%d/%d" % (start, end, file_size)
+                "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
             )
             content_length += len("\r\n")  # end headers
             content_length += end - start  # + 1
@@ -1095,8 +1093,7 @@ class TruncatedBeforeBoundaryRequestHandler(http_server.TestingHTTPRequestHandle
         self.end_headers()
 
         # Send the multipart body
-        cur = 0
-        for start, end in ranges:
+        for cur, (start, end) in enumerate(ranges):
             if cur + self._truncated_ranges >= len(ranges):
                 # Abruptly ends the response and close the connection
                 self.close_connection = 1
@@ -1104,11 +1101,10 @@ class TruncatedBeforeBoundaryRequestHandler(http_server.TestingHTTPRequestHandle
             self.wfile.write(boundary_line)
             self.send_header("Content-type", "application/octet-stream")
             self.send_header(
-                "Content-Range", "bytes %d-%d/%d" % (start, end, file_size)
+                "Content-Range", "bytes {:d}-{:d}/{:d}".format(start, end, file_size)
             )
             self.end_headers()
             self.send_range_content(file, start, end - start + 1)
-            cur += 1
         # Final boundary
         self.wfile.write(boundary_line)
 
@@ -1310,7 +1306,7 @@ class TestProxyHttpServer(http_utils.TestCaseWithTwoWebservers):
         )
         # Let's setup some attributes for tests
         server = self.get_readonly_server()
-        self.server_host_port = "%s:%d" % (server.host, server.port)
+        self.server_host_port = "{}:{:d}".format(server.host, server.port)
         self.no_proxy_host = self.server_host_port
         # The secondary server is the proxy
         self.proxy_url = self.get_secondary_url()
@@ -1387,7 +1383,7 @@ class TestRanges(http_utils.TestCaseWithWebserver):
         coalesce = t._coalesce_offsets
         coalesced = list(coalesce(offsets, limit=0, fudge_factor=0))
         code, data = t._get(relpath, coalesced)
-        self.assertTrue(code in (200, 206), "_get returns: %d" % code)
+        self.assertTrue(code in (200, 206), "_get returns: {:d}".format(code))
         for start, end in ranges:
             data.seek(start)
             yield data.read(end - start + 1)
@@ -1395,7 +1391,7 @@ class TestRanges(http_utils.TestCaseWithWebserver):
     def _file_tail(self, relpath, tail_amount):
         t = self.get_readonly_transport()
         code, data = t._get(relpath, [], tail_amount)
-        self.assertTrue(code in (200, 206), "_get returns: %d" % code)
+        self.assertTrue(code in (200, 206), "_get returns: {:d}".format(code))
         data.seek(-tail_amount, 2)
         return data.read(tail_amount)
 
@@ -1827,9 +1823,9 @@ class TestAuth(http_utils.TestCaseWithWebserver):
         self.assertEqual(1, self.server.auth_required_errors)
 
     def _check_password_prompt(self, scheme, user, actual_prompt):
-        expected_prompt = self._password_prompt_prefix + (
-            "%s %s@%s:%d, Realm: '%s' password: "
-            % (
+        expected_prompt = (
+            self._password_prompt_prefix
+            + "{} {}@{}:{:d}, Realm: '{}' password: ".format(
                 scheme.upper(),
                 user,
                 self.server.host,
@@ -1840,11 +1836,14 @@ class TestAuth(http_utils.TestCaseWithWebserver):
         self.assertEqual(expected_prompt, actual_prompt)
 
     def _expected_username_prompt(self, scheme):
-        return self._username_prompt_prefix + "%s %s:%d, Realm: '%s' username: " % (
-            scheme.upper(),
-            self.server.host,
-            self.server.port,
-            self.server.auth_realm,
+        return (
+            self._username_prompt_prefix
+            + "{} {}:{:d}, Realm: '{}' username: ".format(
+                scheme.upper(),
+                self.server.host,
+                self.server.port,
+                self.server.auth_realm,
+            )
         )
 
     def test_no_prompt_for_password_when_using_auth_config(self):

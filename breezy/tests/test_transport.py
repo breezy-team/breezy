@@ -498,7 +498,7 @@ class TestChrootServer(tests.TestCase):
         server = chroot.ChrootServer(backing_transport)
         server.start_server()
         self.addCleanup(server.stop_server)
-        self.assertEqual("chroot-%d:///" % id(server), server.get_url())
+        self.assertEqual("chroot-{:d}:///".format(id(server)), server.get_url())
 
 
 class TestHooks(tests.TestCase):
@@ -1137,7 +1137,7 @@ class TestSSHConnections(tests.TestCaseWithTransport):
             # On Windows, we export all drives as '/C:/, etc. So we need to
             # prefix a '/' to get the right path.
             path_to_branch = "/" + path_to_branch
-        url = "bzr+ssh://fred:secret@localhost:%d%s" % (port, path_to_branch)
+        url = "bzr+ssh://fred:secret@localhost:{:d}{}".format(port, path_to_branch)
         t = transport.get_transport(url)
         self.permit_url(t.base)
         t.mkdir("foo")

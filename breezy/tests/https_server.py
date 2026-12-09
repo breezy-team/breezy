@@ -115,12 +115,16 @@ class HTTPSServer(http_server.HttpServer):
         self,
         request_handler=http_server.TestingHTTPRequestHandler,
         protocol_version=None,
-        key_file=ssl_certs.build_path("server_without_pass.key"),
-        cert_file=ssl_certs.build_path("server.crt"),
+        key_file=None,
+        cert_file=None,
     ):
         http_server.HttpServer.__init__(
             self, request_handler=request_handler, protocol_version=protocol_version
         )
+        if key_file is None:
+            key_file = ssl_certs.build_path("server_without_pass.key")
+        if cert_file is None:
+            cert_file = ssl_certs.build_path("server.crt")
         self.key_file = key_file
         self.cert_file = cert_file
         self.temp_files = []

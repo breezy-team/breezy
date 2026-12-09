@@ -916,7 +916,7 @@ def _alter_files(
             )
             tt.create_file(bytes, trans_id, mode_id)
     else:
-        for (trans_id, mode_id, target_path), bytes in target_tree.iter_files_bytes(
+        for (trans_id, mode_id, _target_path), bytes in target_tree.iter_files_bytes(
             deferred_files
         ):
             tt.create_file(bytes, trans_id, mode_id)

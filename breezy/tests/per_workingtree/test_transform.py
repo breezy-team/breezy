@@ -82,7 +82,7 @@ class TestTreeTransform(TestCaseWithWorkingTree):
         return trans, root, contents, sha1
 
     def test_existing_limbo(self):
-        transform, root = self.transform()
+        transform, _root = self.transform()
         limbo_name = transform._limbodir
         deletion_path = transform._deletiondir
         os.mkdir(pathjoin(limbo_name, "hehe"))

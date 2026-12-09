@@ -152,7 +152,7 @@ class TestTrace(TestCase):
         self.assertEqual(msg, 'brz: ERROR: Not a branch: "wibble".\n')
 
     def test_log_exception_quietly_accepts_exc_info(self):
-        """bug #785695: log_exception_quietly uses the given exc_info."""
+        """Bug #785695: log_exception_quietly uses the given exc_info."""
         calls = []
         self.overrideAttr(
             trace, "mutter", lambda *a, **kw: calls.append(a[0] if a else "")

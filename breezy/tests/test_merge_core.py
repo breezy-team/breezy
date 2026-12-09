@@ -179,9 +179,9 @@ class MergeBuilder:
             parent_id = tt.trans_id_file_id(parent)
             tt.adjust_path(tt.final_name(trans_id), parent_id, trans_id)
 
-    def change_contents(self, trans_id, base=None, this=None, other=None):
+    def change_contents(self, trans_ids, base=None, this=None, other=None):
         for trans_id, (contents, tt) in zip(
-            trans_id, self.selected_transforms(this, base, other), strict=False
+            trans_ids, self.selected_transforms(this, base, other), strict=False
         ):
             tt.cancel_creation(trans_id)
             tt.create_file([contents], trans_id)

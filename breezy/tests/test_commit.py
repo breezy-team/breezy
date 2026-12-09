@@ -355,7 +355,7 @@ class TestCommit(TestCaseWithTransport):
                 wt.add(["hello"], ids=[b"hello-id"])
             rev_id = b"test@rev-%d" % (i + 1)
             rev_ids.append(rev_id)
-            wt.commit(message="rev %d" % (i + 1), rev_id=rev_id)
+            wt.commit(message="rev {:d}".format(i + 1), rev_id=rev_id)
         for i in range(4):
             self.assertThat(rev_ids[: i + 1], MatchesAncestry(b.repository, rev_ids[i]))
 

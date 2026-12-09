@@ -443,10 +443,10 @@ class HttpDavTransport(urllib.HttpTransport):
         # We generate a sufficiently random name to *assume* that
         # no collisions will occur and don't worry about it (nor
         # handle it).
-        stamp = ".tmp.%.9f.%d.%d" % (
+        stamp = ".tmp.{:.9f}.{:d}.{:d}".format(
             time.time(),
             os.getpid(),
-            random.randint(0, 0x7FFFFFFF),
+            random.randint(0, 0x7FFFFFFF),  # noqa: S311
         )
         # A temporary file to hold  all the data to guard against
         # client death
@@ -550,7 +550,7 @@ class HttpDavTransport(urllib.HttpTransport):
         headers = {
             "Accept": "*/*",
             "Content-type": "application/octet-stream",
-            "Content-Range": "bytes %d-%d/*" % (at, at + len(bytes) - 1),
+            "Content-Range": "bytes {:d}-{:d}/*".format(at, at + len(bytes) - 1),
             # FIXME: We should complete the
             # implementation of
             # htmllib.HTTPConnection, it's just a

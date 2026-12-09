@@ -128,7 +128,7 @@ class TestMerge(tests.TestCaseWithTransport):
         _out, err = self.run_bzr("merge -r revno:1:./hello", retcode=3, working_dir="a")
         self.assertTrue("Not a branch" in err)
         self.run_bzr(
-            "merge -r revno:%d:./..revno:%d:../b" % (ancestor, b.revno()),
+            "merge -r revno:{:d}:./..revno:{:d}:../b".format(ancestor, b.revno()),
             working_dir="a",
         )
         self.assertEqual(
@@ -136,7 +136,7 @@ class TestMerge(tests.TestCaseWithTransport):
         )
         self.check_file_contents("a/goodbye", b"quux")
         a_tree.revert(backups=False)
-        self.run_bzr("merge -r revno:%d:../b" % b.revno(), working_dir="a")
+        self.run_bzr("merge -r revno:{:d}:../b".format(b.revno()), working_dir="a")
         self.assertEqual(
             a.get_parent_ids(), [a.branch.last_revision(), b.last_revision()]
         )
@@ -145,9 +145,9 @@ class TestMerge(tests.TestCaseWithTransport):
         self.assertEqual([a_tip], a.get_parent_ids())
 
     def test_merge_check_conflicts_reports(self):
-        """bug #409643: --check-conflicts reports conflicts and exits 1."""
-        tree, _other = self.create_conflicting_branches()
-        out, err = self.run_bzr(
+        """Bug #409643: --check-conflicts reports conflicts and exits 1."""
+        _tree, _other = self.create_conflicting_branches()
+        _out, err = self.run_bzr(
             "merge --check-conflicts ../other",
             working_dir="tree",
             retcode=1,
@@ -656,7 +656,7 @@ class TestMerge(tests.TestCaseWithTransport):
         tree_a.commit("test")
         tree_b = tree_a.controldir.sprout("b").open_workingtree()
         tree_c = tree_a.controldir.sprout("c").open_workingtree()
-        out, err = self.run_bzr(["merge", "-d", "c"])
+        _out, err = self.run_bzr(["merge", "-d", "c"])
         self.assertContainsRe(err, "Merging from remembered parent location .*a\\/")
         with tree_c.branch.lock_write():
             tree_c.branch.set_submit_branch(tree_b.controldir.root_transport.base)
@@ -670,7 +670,7 @@ class TestMerge(tests.TestCaseWithTransport):
         self.assertIs(tree_b.branch.get_submit_branch(), None)
 
         # Remember should not happen if using default from parent
-        out, err = self.run_bzr(["merge", "-d", "b"])
+        _out, _err = self.run_bzr(["merge", "-d", "b"])
         refreshed = workingtree.WorkingTree.open("b")
         self.assertIs(refreshed.branch.get_submit_branch(), None)
 
@@ -690,7 +690,7 @@ class TestMerge(tests.TestCaseWithTransport):
         self.assertIs(tree_b.branch.get_submit_branch(), None)
 
         # Remember should not happen if using default from parent
-        out, err = self.run_bzr(["merge", "-d", "b", "--no-remember"])
+        _out, _err = self.run_bzr(["merge", "-d", "b", "--no-remember"])
         self.assertEqual(None, tree_b.branch.get_submit_branch())
 
         # Remember should not happen if user supplies location but ask for not

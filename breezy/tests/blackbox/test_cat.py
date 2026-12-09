@@ -152,7 +152,7 @@ class TestCat(tests.TestCaseWithTransport):
         url = self.get_readonly_url() + "/README"
 
         # Test unfiltered output
-        out, err = self.run_bzr(["cat", url])
+        out, _err = self.run_bzr(["cat", url])
         self.assertEqual("contents of README\n", out)
 
         # Test --filters option is legal but has no impact if no filters

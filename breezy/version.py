@@ -54,7 +54,7 @@ def show_version(show_config=True, show_copyright=True, to_file=None):
     else:
         # pythonXY.dll
         basedir = os.path.dirname(sys.executable)
-        python_dll = "python%d%d.dll" % sys.version_info[:2]
+        python_dll = "python{:d}{:d}.dll".format(*sys.version_info[:2])
         to_file.write(os.path.join(basedir, python_dll) + " ")
     # and now version of python interpreter
     to_file.write(breezy._format_version_tuple(sys.version_info))

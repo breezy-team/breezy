@@ -223,29 +223,29 @@ class Option:
         optargfn = self.type
         if optargfn is None:
             parser.add_option(
+                *option_strings,
                 action="callback",
                 callback=self._optparse_bool_callback,
                 callback_args=(True,),
                 help=help,
-                *option_strings,
             )
             negation_strings = ["--{}".format(self.get_negation_name())]
             parser.add_option(
+                *negation_strings,
                 action="callback",
                 callback=self._optparse_bool_callback,
                 callback_args=(False,),
                 help=optparse.SUPPRESS_HELP,
-                *negation_strings,
             )
         else:
             parser.add_option(
+                *option_strings,
                 action="callback",
                 callback=self._optparse_callback,
                 type="string",
                 metavar=self.argname.upper(),
                 help=help,
                 default=OptionParser.DEFAULT_VALUE,
-                *option_strings,
             )
 
     def _optparse_bool_callback(self, option, opt_str, value, parser, bool_v):
@@ -295,6 +295,7 @@ class ListOption(Option):
         if short_name is not None:
             option_strings.append("-{}".format(short_name))
         parser.add_option(
+            *option_strings,
             action="callback",
             callback=self._optparse_callback,
             type="string",
@@ -302,7 +303,6 @@ class ListOption(Option):
             help=self.help,
             dest=self._param_name,
             default=[],
-            *option_strings,
         )
 
     def _optparse_callback(self, option, opt, value, parser):
@@ -444,10 +444,10 @@ class RegistryOption(Option):
                 if self.short_value_switches and key in self.short_value_switches:
                     option_strings.append("-{}".format(self.short_value_switches[key]))
                 parser.add_option(
+                    *option_strings,
                     action="callback",
                     callback=self._optparse_value_callback(key),
                     help=help,
-                    *option_strings,
                 )
 
     def _optparse_value_callback(self, cb_value):
