@@ -1159,7 +1159,7 @@ class cmd_mv(Command):
             rel_names = list(tree.get_canonical_paths(rel_names))
             # Record the kind of each source before we rename, so the
             # output can indicate directories with a trailing slash
-            #.
+            # .
             src_kinds = {}
             for src in rel_names[:-1]:
                 try:
@@ -5999,6 +5999,10 @@ class cmd_missing(Command):
                 )
             display_url = urlutils.unescape_for_display(parent, self.outf.encoding)
             message(gettext("Using saved parent location: {0}\n").format(display_url))
+        else:
+            # Expand directory service aliases like ``:parent`` or
+            # ``:push`` so plain ``Branch.open`` can resolve them.
+            other_branch = directory_service.directories.dereference(other_branch)
 
         remote_branch = Branch.open(other_branch)
         if remote_branch.base == local_branch.base:

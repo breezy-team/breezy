@@ -222,6 +222,17 @@ class TestMissing(tests.TestCaseWithTransport):
         )
         self.assertEqual("", err)
 
+    def test_missing_colon_parent(self):
+        """``brz missing :parent`` resolves the ``:parent`` alias."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/a", b"initial\n")])
+        a_tree.add("a")
+        a_tree.commit(message="initial")
+        a_tree.controldir.sprout("b").open_workingtree()
+        out, err = self.run_bzr("missing :parent", working_dir="b")
+        self.assertEqualDiff("Branches are up to date.\n", out)
+        self.assertEqualDiff("", err)
+
     def test_missing_directory(self):
         """Test --directory option."""
         # create a source branch
