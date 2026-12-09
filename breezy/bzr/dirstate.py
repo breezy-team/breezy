@@ -4235,9 +4235,9 @@ class ProcessEntryPython:
                 try:
                     current_dir_info = next(dir_iterator)
                 except OSError as e:
-                    # on win32, python2.4 has e.errno == ERROR_DIRECTORY, but
-                    # python 2.5 has e.errno == EINVAL,
-                    #            and e.winerror == ERROR_DIRECTORY
+                    # On Windows ``e.errno`` is EINVAL and
+                    # ``e.winerror`` is ERROR_DIRECTORY when the entry
+                    # exists but isn't a directory.
                     e_winerror = getattr(e, "winerror", None)
                     win_errors = (ERROR_DIRECTORY, ERROR_PATH_NOT_FOUND)
                     # there may be directories in the inventory even though

@@ -1393,9 +1393,8 @@ class TestCase(testtools.TestCase):
         self.assertEqual(expected.st_mtime, actual.st_mtime, "st_mtime did not match")
         self.assertEqual(expected.st_ctime, actual.st_ctime, "st_ctime did not match")
         if sys.platform == "win32":
-            # On Win32 both 'dev' and 'ino' cannot be trusted. In python2.4 it
-            # is 'dev' that varies, in python 2.5 (6?) it is st_ino that is
-            # odd. We just force it to always be 0 to avoid any problems.
+            # On Win32 both 'dev' and 'ino' cannot be trusted; force
+            # them to always be 0 to avoid platform-specific drift.
             self.assertEqual(0, expected.st_dev)
             self.assertEqual(0, actual.st_dev)
             self.assertEqual(0, expected.st_ino)
