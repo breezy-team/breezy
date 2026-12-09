@@ -2305,19 +2305,21 @@ class StreamSource:
             raise AssertionError(
                 f"cannot copy revisions to fill in missing deltas {keys['revisions']}"
             )
-        for substream_kind, keys in keys.items():  # noqa: B020
+        for substream_kind, substream_keys in keys.items():
             vf = getattr(self.from_repository, substream_kind)
-            if vf is None and keys:
+            if vf is None and substream_keys:
                 raise AssertionError(
                     "cannot fill in keys for a versioned file we don't"
-                    f" have: {substream_kind} needs {keys}"
+                    f" have: {substream_kind} needs {substream_keys}"
                 )
-            if not keys:
+            if not substream_keys:
                 # No need to stream something we don't have
                 continue
             if substream_kind == "inventories":
                 # Some missing keys are genuinely ghosts, filter those out.
-                present = self.from_repository.inventories.get_parent_map(keys)
+                present = self.from_repository.inventories.get_parent_map(
+                    substream_keys
+                )
                 revs = [key[0] for key in present]
                 # Get the inventory stream more-or-less as we do for the
                 # original stream; there's no reason to assume that records
@@ -2333,7 +2335,7 @@ class StreamSource:
             # ensure that ghosts don't introduce missing data for future
             # fetches.
             stream = versionedfile.filter_absent(
-                vf.get_record_stream(keys, self.to_format._fetch_order, True)
+                vf.get_record_stream(substream_keys, self.to_format._fetch_order, True)
             )
             yield substream_kind, stream
 

@@ -41,6 +41,7 @@ from ..controldir import (
 from .mapping import decode_git_path, encode_git_path
 from .push import GitPushResult
 from .transportgit import OBJECTDIR, TransportObjectStore
+from .urls import git_url_to_bzr_url
 
 
 class GitDirConfig:
@@ -384,7 +385,9 @@ class GitDir(ControlDir):
                     if sublocation is None:
                         trace.warning("Unable to find submodule info for %s", path)
                         continue
-                    remote_url = urlutils.join(self.user_url, sublocation)
+                    remote_url = urlutils.join(
+                        self.user_url, git_url_to_bzr_url(sublocation)
+                    )
                     try:
                         subbranch = _mod_branch.Branch.open(
                             remote_url, possible_transports=possible_transports
@@ -992,12 +995,8 @@ class LocalGitDir(GitDir):
             except NoSuchFile:
                 base_url = self.user_url.rstrip("/")
             else:
-                base_url = (
-                    urlutils.local_path_to_url(  # noqa: B005
-                        decode_git_path(commondir)
-                    ).rstrip("/.git/")
-                    + "/"
-                )
+                commondir_url = urlutils.local_path_to_url(decode_git_path(commondir))
+                base_url = commondir_url.rstrip("/.git/") + "/"  # noqa: B005
             return urlutils.join_segment_parameters(base_url, params)
         return None
 

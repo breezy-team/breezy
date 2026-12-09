@@ -686,6 +686,10 @@ impl LockHeldInfo {
     fn is_lock_holder_known_dead(&self) -> bool {
         self.0.is_lock_holder_known_dead()
     }
+
+    fn is_lock_holder_known_alive(&self) -> bool {
+        self.0.is_lock_holder_known_alive()
+    }
 }
 
 #[pyfunction]
@@ -1619,11 +1623,11 @@ fn external_diff(
     to_file.call_method0(py, "flush")?;
 
     let tempfile = py.import("tempfile")?;
-    let make_temp = |prefix: &str| -> PyResult<(std::os::fd::RawFd, String)> {
+    let make_temp = |prefix: &str| -> PyResult<(i32, String)> {
         let kwargs = pyo3::types::PyDict::new(py);
         kwargs.set_item("prefix", prefix)?;
         let res = tempfile.call_method("mkstemp", (), Some(&kwargs))?;
-        res.extract::<(std::os::fd::RawFd, String)>()
+        res.extract::<(i32, String)>()
     };
     let (old_fd, old_abspath) = make_temp("brz-diff-old-")?;
     let (new_fd, new_abspath) = make_temp("brz-diff-new-")?;
@@ -1652,13 +1656,38 @@ fn external_diff(
     result
 }
 
+/// Write lines to a C file descriptor returned by `tempfile.mkstemp` and close it.
+fn write_and_close_temp_fd(py: Python, fd: i32, lines: &[Vec<u8>]) -> PyResult<()> {
+    let os = py.import("os")?;
+    let f = os.call_method1("fdopen", (fd, "wb"))?;
+    let write_res = (|| -> PyResult<()> {
+        let total: usize = lines.iter().map(Vec::len).sum();
+        if total > 0 {
+            let data = PyBytes::new_with(py, total, |buf| {
+                let mut pos = 0;
+                for line in lines {
+                    buf[pos..pos + line.len()].copy_from_slice(line);
+                    pos += line.len();
+                }
+                Ok(())
+            })?;
+            f.call_method1("write", (data,))?;
+        }
+        Ok(())
+    })();
+    let close_res = f.call_method0("close");
+    write_res?;
+    close_res?;
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn external_diff_inner(
     py: Python,
-    old_fd: std::os::fd::RawFd,
+    old_fd: i32,
     old_abspath: &str,
     oldlines: &[Vec<u8>],
-    new_fd: std::os::fd::RawFd,
+    new_fd: i32,
     new_abspath: &str,
     newlines: &[Vec<u8>],
     old_label: String,
@@ -1666,20 +1695,12 @@ fn external_diff_inner(
     diff_opts: Vec<String>,
     to_file: &Py<PyAny>,
 ) -> PyResult<()> {
-    use std::os::fd::FromRawFd;
-
-    // mkstemp handed us owned fds; adopt them so the files are flushed/closed
-    // before diff reads them.
-    {
-        let mut old_f = unsafe { std::fs::File::from_raw_fd(old_fd) };
-        for line in oldlines {
-            old_f.write_all(line)?;
-        }
-        let mut new_f = unsafe { std::fs::File::from_raw_fd(new_fd) };
-        for line in newlines {
-            new_f.write_all(line)?;
-        }
-    }
+    // mkstemp handed us owned fds; adopt and close both so the files are
+    // flushed/closed before diff reads them (and removable on Windows on error).
+    let old_res = write_and_close_temp_fd(py, old_fd, oldlines);
+    let new_res = write_and_close_temp_fd(py, new_fd, newlines);
+    old_res?;
+    new_res?;
 
     let mut diffcmd: Vec<String> = vec![
         "diff".into(),

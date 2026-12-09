@@ -71,6 +71,7 @@ from ..decorators import only_raises
 from ..mutabletree import BadReferenceTarget, MutableTree
 from .dir import BareLocalGitControlDirFormat, LocalGitDir
 from .mapping import decode_git_path, encode_git_path, mode_kind
+from .transportgit import TransportGitFile
 from .tree import MutableGitIndexTree
 
 CONFLICT_SUFFIXES = [".BASE", ".OTHER", ".THIS"]
@@ -530,10 +531,18 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
         self._format = GitWorkingTreeFormat()
         self.index = None
         self._index_file = None
-        self.views = self._make_views()
         self._rules_searcher = None
         self._detect_case_handling()
         self._reset_data()
+
+    @property
+    def views(self):
+        """View manager for this tree.
+
+        Made on demand: stored views would point back at this tree and keep
+        pack files open until gc.collect().
+        """
+        return self._make_views()
 
     def _get_rules_searcher(self, default_searcher):
         """Stack the gitattributes-derived rules on top of any inherited searcher.
@@ -1200,12 +1209,17 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
         return osutils.lexists(self.abspath(filename))
 
     def _iter_files_recursive(
-        self, from_dir=None, include_dirs=False, recurse_nested=False
+        self,
+        from_dir=None,
+        include_dirs=False,
+        recurse_nested=False,
+        skip_ignored=False,
     ):
         if from_dir is None:
             from_dir = ""
         if not isinstance(from_dir, str):
             raise TypeError(from_dir)
+        ignore_manager = self._get_ignore_manager() if skip_ignored else None
         encoded_from_dir = os.fsencode(self.abspath(from_dir))
         for dirpath, dirnames, filenames in os.walk(encoded_from_dir):
             dir_relpath = dirpath[len(self.basedir) :].strip(b"/")
@@ -1216,13 +1230,24 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                     dirnames.remove(name)
                     continue
                 relpath = os.path.join(dir_relpath, name)
+                relpath_str = os.fsdecode(relpath)
                 if not recurse_nested and self._directory_is_tree_reference(
-                    os.fsdecode(relpath)
+                    relpath_str
                 ):
                     dirnames.remove(name)
+                if ignore_manager is not None and ignore_manager.may_prune_directory(
+                    relpath_str + "/"
+                ):
+                    # Named-exclusion directory with no re-including negation
+                    # inside; skip the whole subtree.
+                    try:
+                        dirnames.remove(name)
+                    except ValueError:
+                        pass
+                    continue
                 if include_dirs:
-                    yield os.fsdecode(relpath)
-                    if not self.is_versioned(os.fsdecode(os.fsdecode(relpath))):
+                    yield relpath_str
+                    if not self.is_versioned(relpath_str):
                         try:
                             dirnames.remove(name)
                         except ValueError:
@@ -1233,7 +1258,10 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                 if self.controldir.is_control_filename(os.fsdecode(name)):
                     continue
                 yp = os.path.join(dir_relpath, name)
-                yield os.fsdecode(yp)
+                yp_str = os.fsdecode(yp)
+                if ignore_manager is not None and ignore_manager.is_ignored(yp_str):
+                    continue
+                yield yp_str
 
     def extras(self):
         """Yield all unversioned files in this WorkingTree."""
@@ -1266,10 +1294,16 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
         """
         if self._lock_mode != "w":
             raise errors.NotWriteLocked(self)
-        # TODO(jelmer): This shouldn't be writing in-place, but index.lock is
-        # already in use and GitFile doesn't allow overriding the lock file
-        # name :(
-        f = open(self.control_transport.local_abspath("index"), "wb")
+        try:
+            st = self.control_transport.stat("index")
+        except _mod_transport.NoSuchFile:
+            mask = None
+        else:
+            mask = stat.S_IMODE(st.st_mode) if stat.S_ISREG(st.st_mode) else None
+        # index.lock is held by the tree write lock.
+        f = TransportGitFile(
+            self.control_transport, "index", "wb", mask=mask, lock=False
+        )
         # Note that _flush will close the file
         self._flush(f)
 

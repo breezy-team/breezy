@@ -542,7 +542,9 @@ class TestRevisionSpec_date(TestRevisionSpec):
     def test_day(self):
         now = datetime.datetime.now()
         self.assertInHistoryIs(
-            2, self.revid2, "date:%04d-%02d-%02d" % (now.year, now.month, now.day)
+            2,
+            self.revid2,
+            "date:{:04d}-{:02d}-{:02d}".format(now.year, now.month, now.day),
         )
 
     def test_as_revision_id(self):

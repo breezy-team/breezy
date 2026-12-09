@@ -459,7 +459,7 @@ class DigestAuthServer(AuthServer):
         A2 = f"{command}:{auth['uri']}".encode()
 
         def H(x):
-            return hashlib.md5(x).hexdigest()  # noqa: S324
+            return hashlib.md5(x).hexdigest()
 
         def KD(secret, data):
             return H(f"{secret}:{data}".encode())

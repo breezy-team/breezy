@@ -57,7 +57,7 @@ class TestInventory(TestCaseWithTransport):
 
     def test_inventory_show_ids(self):
         expected = "".join(
-            ("%-50s %s\n" % (path, file_id))
+            "{:<50} {}\n".format(path, file_id)
             for path, file_id in [("a", "a-id"), ("b", "b-id"), ("b/c", "c-id")]
         )
         self.assertInventoryEqual(expected, "--show-ids")
@@ -70,8 +70,8 @@ class TestInventory(TestCaseWithTransport):
 
     def test_inventory_mixed(self):
         """Test that we get expected results when mixing parameters."""
-        a_line = "%-50s %s\n" % ("a", "a-id")
-        c_line = "%-50s %s\n" % ("b/c", "c-id")
+        a_line = "{:<50} {}\n".format("a", "a-id")
+        c_line = "{:<50} {}\n".format("b/c", "c-id")
 
         self.assertInventoryEqual("", "--kind directory a")
         self.assertInventoryEqual(a_line + c_line, "--kind file --show-ids")

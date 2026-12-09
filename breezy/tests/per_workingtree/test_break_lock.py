@@ -38,21 +38,21 @@ class TestBreakLock(TestCaseWithWorkingTree):
         # if the workingtree isn't locked - and the easiest way
         # to see if that happened is to lock the repo.
         self.workingtree.branch.repository.lock_write()
-        ui.ui_factory = ui.CannedInputUIFactory([True])
+        ui.ui_factory = ui.CannedInputUIFactory([True, True])
         try:
             self.unused_workingtree.break_lock()
         except NotImplementedError:
             # workingtree does not support break_lock
             self.workingtree.branch.repository.unlock()
             return
-        if ui.ui_factory.responses == [True]:
+        if ui.ui_factory.responses == [True, True]:
             raise TestNotApplicable("repository does not physically lock.")
         self.assertRaises(errors.LockBroken, self.workingtree.branch.repository.unlock)
 
     def test_locked(self):
         # break_lock when locked should
         self.workingtree.lock_write()
-        ui.ui_factory = ui.CannedInputUIFactory([True, True, True])
+        ui.ui_factory = ui.CannedInputUIFactory([True] * 6)
         try:
             self.unused_workingtree.break_lock()
         except (NotImplementedError, errors.LockActive):

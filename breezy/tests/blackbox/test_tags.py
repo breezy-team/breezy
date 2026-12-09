@@ -35,6 +35,25 @@ class TestTagging(TestCaseWithTransport):
         _out, err = self.run_bzr("tag -r1..10 name", retcode=3)
         self.assertContainsRe(err, "Tags can only be placed on a single revision")
 
+    def test_tag_local_on_bound_branch(self):
+        """Bug #628278: 'brz tag --local' only tags the local side."""
+        trunk = self.make_branch_and_tree("trunk")
+        trunk.commit("c1", rev_id=b"rev1")
+        # Set up a bound checkout.
+        self.run_bzr("checkout trunk co")
+        self.run_bzr(["tag", "--local", "v1"], working_dir="co")
+        co_branch = _mod_branch.Branch.open("co")
+        self.assertEqual(b"rev1", co_branch.tags.lookup_tag("v1"))
+        # The master branch must NOT have gained the tag.
+        self.assertRaises(errors.NoSuchTag, trunk.branch.tags.lookup_tag, "v1")
+
+    def test_tag_local_requires_bound_branch(self):
+        self.make_branch_and_tree("standalone")
+        _out, err = self.run_bzr(
+            ["tag", "--local", "v1"], working_dir="standalone", retcode=3
+        )
+        self.assertContainsRe(err, "local-only commits on unbound branches")
+
     def test_no_tag_name(self):
         _out, err = self.run_bzr("tag -d branch", retcode=3)
         self.assertContainsRe(err, "Please specify a tag name.")
@@ -87,6 +106,33 @@ class TestTagging(TestCaseWithTransport):
     def test_tag_delete_requires_name(self):
         _out, err = self.run_bzr("tag -d branch", retcode=3)
         self.assertContainsRe(err, "Please specify a tag name\\.")
+
+    def test_tag_prune_dangling(self):
+        """'brz tag --prune-dangling' removes tags not in tip ancestry."""
+        tree = self.make_branch_and_tree("tree")
+        rev1 = tree.commit("c1")
+        branch = tree.branch
+        branch.tags.set_tag("reachable", rev1)
+        branch.tags.set_tag("dangling", b"bogus-revid-that-does-not-exist")
+        _out, err = self.run_bzr("tag --prune-dangling", working_dir="tree")
+        self.assertContainsRe(err, "Deleted dangling tag dangling")
+        remaining = sorted(branch.tags.get_tag_dict())
+        self.assertEqual(["reachable"], remaining)
+
+    def test_tag_prune_dangling_rejects_combination(self):
+        self.make_branch_and_tree("tree")
+        _out, err = self.run_bzr(
+            "tag --prune-dangling some-name", working_dir="tree", retcode=3
+        )
+        self.assertContainsRe(err, "cannot be combined")
+
+    def test_untag_removes_tag(self):
+        tree = self.make_branch_and_tree("branch")
+        tree.commit(allow_pointless=True, message="first", rev_id=b"first-revid")
+        self.run_bzr("tag -rrevid:first-revid -d branch mytag")
+        _out, err = self.run_bzr("untag -d branch mytag")
+        self.assertContainsRe(err, r"Deleted tag mytag\.")
+        self.assertEqual({}, Branch.open("branch").tags.get_tag_dict())
 
     def test_branch_push_pull_merge_copies_tags(self):
         t = self.make_branch_and_tree("branch1")

@@ -175,6 +175,16 @@ impl Tree for PyTree {
         getattr_extract(&self.0, "supports_file_ids")
     }
 
+    fn path2id(&self, path: &str) -> Result<Option<FileId>, Error> {
+        Python::attach(|py| {
+            self.0
+                .bind(py)
+                .call_method1("path2id", (path,))
+                .and_then(|r| r.extract())
+                .map_err(|e| map_py_err_to_err(py, e))
+        })
+    }
+
     fn supports_content_filtering(&self) -> Result<bool, Error> {
         call0_bool(&self.0, "supports_content_filtering")
     }

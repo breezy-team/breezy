@@ -510,7 +510,7 @@ class BzrUploader:
         import random
         import time
 
-        stamp = ".tmp.%.9f.%d.%d" % (
+        stamp = ".tmp.{:.9f}.{:d}.{:d}".format(
             time.time(),
             os.getpid(),
             random.randint(0, 0x7FFFFFFF),  # noqa: S311

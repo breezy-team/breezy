@@ -2046,7 +2046,7 @@ class TestSmartProtocol(tests.TestCase):
         # GZ 2010-08-10: Cycle with closure affects 4 tests
 
         class FakeCommand(_mod_request.SmartServerRequest):
-            def do_body(self_cmd, body_bytes):  # noqa: N805
+            def do_body(self_cmd, body_bytes):
                 self.end_received = True
                 self.assertEqual(b"abcdefg", body_bytes)
                 return _mod_request.SuccessfulSmartServerResponse((b"ok",))
@@ -3344,7 +3344,7 @@ class TestClientEncodingProtocolThree(TestSmartProtocol):
             yield b"bbb"
             raise Exception("Boom!")
 
-        self.assertRaises(  # noqa: B017
+        self.assertRaises(
             Exception,
             requester.call_with_body_stream,
             (b"one arg",),

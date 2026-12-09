@@ -403,7 +403,15 @@ def get_user_plugin_path():
     """
     from .bedding import config_dir
 
-    return osutils.pathjoin(config_dir(), "plugins")
+    path = osutils.pathjoin(config_dir(), "plugins")
+    # Create the directory on first access so dropping a plugin in it
+    # just works.  Ignore any error (read-only HOME, etc); callers
+    # already tolerate a missing plugins directory.
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError:
+        pass
+    return path
 
 
 def record_plugin_warning(warning_message):

@@ -610,7 +610,7 @@ class TestPackRepository(TestCaseWithTransport):
     def prepare_for_break_lock(self):
         # Setup the global ui factory state so that a break-lock method call
         # will find usable input in the input stream.
-        ui.ui_factory = ui.CannedInputUIFactory([True])
+        ui.ui_factory = ui.CannedInputUIFactory([True, True])
 
     def test_break_lock_breaks_physical_lock(self):
         repo = self.make_repository(".", format=self.get_format())
@@ -789,7 +789,7 @@ class TestPackRepository(TestCaseWithTransport):
         upload_transport = repo._pack_collection._upload_transport
         limbo_files = upload_transport.list_dir("")
         self.assertEqual(sorted(expected_names), sorted(limbo_files))
-        md5 = hashlib.md5(upload_transport.get_bytes(expected_pack_name))  # noqa: S324
+        md5 = hashlib.md5(upload_transport.get_bytes(expected_pack_name))
         self.assertEqual(wg_tokens[0], md5.hexdigest())
 
     def test_resume_chk_bytes(self):

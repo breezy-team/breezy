@@ -430,7 +430,7 @@ class TestKnitToPackFetch(TestCaseWithTransport):
         # well and the deltas get bigger.
         to_add = [("add", ("", b"TREE_ROOT", "directory", None))]
         for i in range(10):
-            fname = "file%03d" % (i,)
+            fname = f"file{i:03d}"
             fileid = f"{fname}-{osutils.rand_chars(64)}".encode("ascii")
             to_add.append(("add", (fname, fileid, "file", b"content\n")))
         builder.build_snapshot(None, to_add, revision_id=b"A")

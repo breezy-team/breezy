@@ -538,9 +538,9 @@ class TextProgressView:
         if not task.show_count:
             s = ""
         elif task.current_cnt is not None and task.total_cnt is not None:
-            s = " %d/%d" % (task.current_cnt, task.total_cnt)
+            s = " {:d}/{:d}".format(task.current_cnt, task.total_cnt)
         elif task.current_cnt is not None:
-            s = " %d" % (task.current_cnt)
+            s = " {:d}".format(task.current_cnt)
         else:
             s = ""
         # compose all the parent messages
@@ -646,9 +646,8 @@ class TextProgressView:
             # often
             rate = self._bytes_since_update / (now - self._transport_update_time)
             # using base-10 units (see HACKING.txt).
-            msg = "%6dkB %5dkB/s " % (
-                self._total_byte_count / 1000,
-                int(rate) / 1000,
+            msg = "{:6d}kB {:5d}kB/s ".format(
+                int(self._total_byte_count / 1000), int(rate / 1000)
             )
             self._transport_update_time = now
             self._last_repaint = now

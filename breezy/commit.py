@@ -867,10 +867,16 @@ class Commit:
         # XXX: when we use iter_changes this would likely be faster if
         # iter_changes would check for us (even in the presence of
         # selected_files).
-        if self.strict:
-            # raise an exception as soon as we find a single unknown.
-            for _unknown in self.work_tree.unknowns():
-                raise StrictCommitFailed()
+        if not self.strict:
+            return
+        includes = self.specific_files
+        excludes = self.exclude or []
+        for unknown in self.work_tree.unknowns():
+            if includes is not None and not is_inside_any(includes, unknown):
+                continue
+            if excludes and is_inside_any(excludes, unknown):
+                continue
+            raise StrictCommitFailed()
 
     def _commit_nested_tree(self, path):
         """Commit a nested tree."""

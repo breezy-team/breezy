@@ -44,6 +44,12 @@ class TestLS(tests.TestCaseWithTransport):
         self.assertEqual("", err)
         self.assertEqualDiff(value, out)
 
+    def test_dir_alias(self):
+        """'brz dir' is an alias for 'brz ls'."""
+        out, err = self.run_bzr("dir")
+        self.assertEqual("", err)
+        self.assertEqual(".bzrignore\na\n", out)
+
     def test_ls_null_verbose(self):
         # Can't supply both
         self.run_bzr_error(
@@ -54,7 +60,10 @@ class TestLS(tests.TestCaseWithTransport):
         """Test the abilities of 'brz ls'."""
         self.ls_equals(".bzrignore\na\n")
         self.ls_equals(".bzrignore\na\n", "./")
-        self.ls_equals("?        .bzrignore\n?        a\n", "--verbose")
+        self.ls_equals(
+            "?                 6  .bzrignore\n?                 6  a\n",
+            "--verbose",
+        )
         self.ls_equals(".bzrignore\na\n", "--unknown")
         self.ls_equals("", "--ignored")
         self.ls_equals("", "--versioned")
@@ -67,17 +76,26 @@ class TestLS(tests.TestCaseWithTransport):
 
     def test_ls_added(self):
         self.wt.add(["a"])
-        self.ls_equals("?        .bzrignore\nV        a\n", "--verbose")
+        self.ls_equals(
+            "?                 6  .bzrignore\nV                 6  a\n",
+            "--verbose",
+        )
         self.wt.commit("add")
 
         self.build_tree(["subdir/"])
         self.ls_equals(
-            "?        .bzrignore\nV        a\n?        subdir/\n", "--verbose"
+            "?                 6  .bzrignore\n"
+            "V                 6  a\n"
+            "?                 -  subdir/\n",
+            "--verbose",
         )
         self.build_tree(["subdir/b"])
         self.wt.add(["subdir/", "subdir/b", ".bzrignore"])
         self.ls_equals(
-            "V        .bzrignore\nV        a\nV        subdir/\nV        subdir/b\n",
+            "V                 6  .bzrignore\n"
+            "V                 6  a\n"
+            "V                 -  subdir/\n"
+            "V                21  subdir/b\n",
             "--verbose",
         )
 
@@ -91,9 +109,9 @@ class TestLS(tests.TestCaseWithTransport):
             "--show-ids",
         )
         self.ls_equals(
-            "?        .bzrignore\n"
-            "V        a                                         a-id\n"
-            "V        subdir/                                   subdir-id\n",
+            "?                 6  .bzrignore\n"
+            "V                 6  a                             a-id\n"
+            "V                 -  subdir/                       subdir-id\n",
             "--show-ids --verbose",
         )
         self.ls_equals(
@@ -107,7 +125,9 @@ class TestLS(tests.TestCaseWithTransport):
         self.ls_equals(".bzrignore\na\nsubdir/\n", recursive=False)
 
         self.ls_equals(
-            "V        .bzrignore\nV        a\nV        subdir/\n",
+            "V                 6  .bzrignore\n"
+            "V                 6  a\n"
+            "V                 -  subdir/\n",
             "--verbose",
             recursive=False,
         )
@@ -137,10 +157,10 @@ class TestLS(tests.TestCaseWithTransport):
             working_dir="subdir",
         )
         self.ls_equals(
-            "?        ../.bzrignore\n"
-            "?        ../a\n"
-            "V        ../subdir/\n"
-            "V        ../subdir/b\n",
+            "?                 6  ../.bzrignore\n"
+            "?                 6  ../a\n"
+            "V                 -  ../subdir/\n"
+            "V                21  ../subdir/b\n",
             ".. --verbose",
             working_dir="subdir",
         )
@@ -158,7 +178,7 @@ class TestLS(tests.TestCaseWithTransport):
 
         # Check what happens when we supply a specific revision
         self.ls_equals("a\n", "--revision 1")
-        self.ls_equals("V        a\n", "--verbose --revision 1")
+        self.ls_equals("V                 6  a\n", "--verbose --revision 1")
 
         self.ls_equals("", "--revision 1", working_dir="subdir")
 
@@ -181,11 +201,11 @@ class TestLS(tests.TestCaseWithTransport):
         self.build_tree(["blah.py", "blah.pyo", "user-ignore"])
         self.ls_equals(".bzrignore\na\nblah.py\nblah.pyo\nuser-ignore\n")
         self.ls_equals(
-            "V        .bzrignore\n"
-            "V        a\n"
-            "?        blah.py\n"
-            "I        blah.pyo\n"
-            "I        user-ignore\n",
+            "V                 6  .bzrignore\n"
+            "V                 6  a\n"
+            "?                20  blah.py\n"
+            "I                21  blah.pyo\n"
+            "I                24  user-ignore\n",
             "--verbose",
         )
         self.ls_equals("blah.pyo\nuser-ignore\n", "--ignored")

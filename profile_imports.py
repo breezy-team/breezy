@@ -66,7 +66,9 @@ def log_stack_info(out_file, sorted=True, hide_fast=True):
         hide_fast: Whether to hide fast imports.
     """
     # Find all of the roots with import = 0
-    out_file.write("%5s %5s %-40s @ %s:%s\n" % ("cum", "local", "name", "file", "line"))
+    out_file.write(
+        "{:5} {:5} {:<40} @ {}:{}\n".format("cum", "local", "name", "file", "line")
+    )
     todo = [(value[-1], key) for key, value in _info.items() if value[0] == 0]
 
     if sorted:
@@ -92,8 +94,7 @@ def log_stack_info(out_file, sorted=True, hide_fast=True):
         # indent, cum_time, mod_time, name,
         # scope_name, frame_name, frame_lineno
         out_file.write(
-            "%5.1f %5.1f %-40s @ %s:%d\n"
-            % (
+            "{:5.1f} {:5.1f} {:<40} @ {}:{:d}\n".format(
                 info[-1] * 1000.0,
                 mod_time * 1000.0,
                 ("+" * info[0] + cur[1]),

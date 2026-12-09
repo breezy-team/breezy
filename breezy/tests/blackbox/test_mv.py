@@ -38,6 +38,17 @@ class TestMove(TestCaseWithTransport):
         self.assertPathExists(to_path)
         self.assertInWorkingTree(to_path)
 
+    def test_mv_shows_directory_indicator(self):
+        """``brz mv dir newdir`` appends ``/`` to directories."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["dir/", "f"])
+        tree.add(["dir", "f"])
+        tree.commit("init")
+        out, _err = self.run_bzr(["mv", "dir", "newdir"])
+        self.assertEqual("dir/ => newdir/\n", out)
+        out, _err = self.run_bzr(["mv", "f", "g"])
+        self.assertEqual("f => g\n", out)
+
     def test_mv_modes(self):
         """Test two modes of operation for mv."""
         tree = self.make_branch_and_tree(".")
@@ -447,6 +458,57 @@ class TestMove(TestCaseWithTransport):
         self.assertNotInWorkingTree("c")
         self.assertPathExists("d")
         self.assertInWorkingTree("d")
+
+    def test_mv_after_mistyped_source_to_unversioned_dir(self):
+        """Test that mv --after with mistyped src reports src as unversioned.
+
+        https://bugs.launchpad.net/bzr/+bug/225929
+        """
+        self.build_tree(["a/"])
+        tree = self.make_branch_and_tree(".")
+        tree.add(["a"])
+        osutils.rename("a", "b")
+        out, err = self.run_bzr("mv --after typo b", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: Could not move typo => b: typo is not versioned.\n", err
+        )
+        self.assertPathDoesNotExist("a")
+        self.assertInWorkingTree("a")
+        self.assertPathExists("b")
+        self.assertNotInWorkingTree("b")
+
+    def test_mv_after_mistyped_source_in_subdir(self):
+        self.build_tree(["sub/", "sub/a/"])
+        tree = self.make_branch_and_tree(".")
+        tree.add(["sub", "sub/a"])
+        osutils.rename("sub/a", "sub/b")
+        out, err = self.run_bzr("mv --after typo b", working_dir="sub", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: Could not move typo => b: sub/typo is not versioned.\n", err
+        )
+
+    def test_mv_after_mistyped_source_to_versioned_dir(self):
+        self.build_tree(["sub/"])
+        tree = self.make_branch_and_tree(".")
+        tree.add(["sub"])
+        out, err = self.run_bzr("mv --after typo sub", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: Could not move typo => sub: typo is not versioned.\n", err
+        )
+
+    def test_mv_after_mistyped_source_to_unversioned_file(self):
+        self.build_tree(["a"])
+        tree = self.make_branch_and_tree(".")
+        tree.add(["a"])
+        osutils.rename("a", "b")
+        out, err = self.run_bzr("mv --after typo b", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: Could not rename typo => b: typo is not versioned.\n", err
+        )
 
     def make_abcd_tree(self):
         tree = self.make_branch_and_tree("tree")

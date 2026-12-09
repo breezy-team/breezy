@@ -365,4 +365,4 @@ class TestRegistryChangedWhileLoading(tests.TestCase):
 
 class TestRegistryClass(tests.TestCase):
     def test_pickle(self):
-        self.assertIs(registry.Registry, pickle.loads(pickle.dumps(registry.Registry)))  # noqa: S301
+        self.assertIs(registry.Registry, pickle.loads(pickle.dumps(registry.Registry)))

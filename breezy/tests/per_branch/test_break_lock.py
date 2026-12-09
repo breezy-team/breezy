@@ -46,7 +46,7 @@ class TestBreakLock(per_branch.TestCaseWithBranch):
         other_instance = self.branch.repository.controldir.open_repository()
         if not other_instance.get_physical_lock_status():
             raise tests.TestNotApplicable("Repository does not lock persistently.")
-        ui.ui_factory = ui.CannedInputUIFactory([True])
+        ui.ui_factory = ui.CannedInputUIFactory([True, True])
         try:
             self.unused_branch.break_lock()
         except NotImplementedError:
@@ -58,7 +58,7 @@ class TestBreakLock(per_branch.TestCaseWithBranch):
     def test_locked(self):
         # break_lock when locked should unlock the branch and repo
         self.branch.lock_write()
-        ui.ui_factory = ui.CannedInputUIFactory([True, True])
+        ui.ui_factory = ui.CannedInputUIFactory([True] * 4)
         try:
             self.unused_branch.break_lock()
         except NotImplementedError:
@@ -77,7 +77,7 @@ class TestBreakLock(per_branch.TestCaseWithBranch):
             # this branch does not support binding.
             return
         master.lock_write()
-        ui.ui_factory = ui.CannedInputUIFactory([True, True])
+        ui.ui_factory = ui.CannedInputUIFactory([True] * 4)
         try:
             fresh = _mod_branch.Branch.open(self.unused_branch.base)
             fresh.break_lock()

@@ -20,6 +20,7 @@ import json
 from datetime import datetime
 
 from dromedary.errors import NoSuchFile, UnexpectedHttpStatus
+from dromedary.tests import http_server
 
 from .... import urlutils
 from ....forge import (
@@ -38,6 +39,8 @@ from ....forge import (
 )
 from ....git.mapping import default_mapping
 from ....tests import TestCase
+from ....transport import get_transport
+from .. import _ssh_authentication_hint
 from ..forge import (
     GitHub,
     GitHubMergeProposal,
@@ -45,6 +48,20 @@ from ..forge import (
     _LazyDict,
     parse_timestring,
 )
+
+
+class SSHAuthenticationHintTests(TestCase):
+    def test_github_host(self):
+        for host in ("github.com", "GitHub.COM."):
+            with self.subTest(host=host):
+                hint = _ssh_authentication_hint(host)
+                self.assertIn("https://github.com/settings/keys", hint)
+                self.assertIn("'git' as the SSH username", hint)
+
+    def test_other_hosts(self):
+        for host in ("notgithub.com", "github.com.example.net", "", None):
+            with self.subTest(host=host):
+                self.assertIsNone(_ssh_authentication_hint(host))
 
 
 class ParseTimestringTests(TestCase):
@@ -128,7 +145,7 @@ class MetadataTests(TestCase):
         # Search results only include a summary of the pull request, so the
         # rest is retrieved when needed.
         url = "https://api.github.com/repos/foo/bar/pulls/1"
-        search = "https://api.github.com/search/issues?q=is%3Apr%20is%3Aopen%20author%3Ajelmer;per_page=100;page={}"
+        search = "https://api.github.com/search/issues?q=is%3Apr%20is%3Aopen%20author%3Ajelmer&per_page=100&page={}"
         transport = FakeTransport(
             {
                 ("GET", search.format(1)): FakeResponse(
@@ -630,7 +647,7 @@ class IterCommentsTests(TestCase):
     def test_comments(self):
         mp, _ = make_proposal(
             {
-                ("GET", COMMENTS_URL + "?per_page=100;page=1"): FakeResponse(
+                ("GET", COMMENTS_URL + "?per_page=100&page=1"): FakeResponse(
                     200,
                     [
                         {
@@ -647,7 +664,7 @@ class IterCommentsTests(TestCase):
                         },
                     ],
                 ),
-                ("GET", COMMENTS_URL + "?per_page=100;page=2"): FakeResponse(200, []),
+                ("GET", COMMENTS_URL + "?per_page=100&page=2"): FakeResponse(200, []),
             }
         )
         self.assertEqual(
@@ -673,7 +690,7 @@ class IterReviewsTests(TestCase):
     def test_reviews(self):
         mp, _ = make_proposal(
             {
-                ("GET", PR_URL + "/reviews?per_page=100;page=1"): FakeResponse(
+                ("GET", PR_URL + "/reviews?per_page=100&page=1"): FakeResponse(
                     200,
                     [
                         {
@@ -701,7 +718,7 @@ class IterReviewsTests(TestCase):
                         },
                     ],
                 ),
-                ("GET", PR_URL + "/reviews?per_page=100;page=2"): FakeResponse(200, []),
+                ("GET", PR_URL + "/reviews?per_page=100&page=2"): FakeResponse(200, []),
             }
         )
         self.assertEqual(
@@ -738,7 +755,7 @@ def graphql_page(path, items, has_next=False, cursor=None, key="nodes"):
 
 
 def search_responses(query, pulls):
-    url = "https://api.github.com/search/issues?q={};per_page=100;page={}"
+    url = "https://api.github.com/search/issues?q={}&per_page=100&page={}"
     return {
         ("GET", url.format(urlutils.quote(query), 1)): FakeResponse(
             200, {"items": [{"pull_request": pull} for pull in pulls]}
@@ -1017,3 +1034,17 @@ class PostReviewTests(TestCase):
         mp, transport = self.make_proposal({})
         self.assertRaises(ValueError, mp.post_review, HEAD_REVISION)
         self.assertEqual([], transport.requests)
+
+
+class UnexpectedStatusTests(TestCase):
+    def test_full_url(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                self.send_error(403)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        gh = GitHub(get_transport(server.get_url()))
+        e = self.assertRaises(UnexpectedHttpStatus, gh._get_repo, "owner", "repo")
+        self.assertEqual(server.get_url() + "repos/owner/repo", e.path)
+        self.assertEqual(403, e.code)

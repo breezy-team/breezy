@@ -117,6 +117,21 @@ Glossary
   repository
     A library of revisions for branches.
 
+  rich-root
+    A property of a repository format.  A rich-root repository stores
+    metadata (a file id and, in some formats, a revision-id) on the
+    :term:`working tree` root directory as it does for any other
+    versioned entry.  Older Bazaar formats pretended the root had no
+    file id, which broke subtree-reference features and made it
+    impossible to import histories from foreign systems (Subversion,
+    Mercurial, Git) that do record root-level metadata.
+
+    All Breezy-native formats since 1.6 are rich-root, including the
+    default ``2a`` format, so most users never see the term.  It
+    only comes up when pulling from or pushing to an older
+    non-rich-root repository; the usual fix is ``brz upgrade`` on
+    the older side.
+
   revision
     A revision is one state of the code.
 

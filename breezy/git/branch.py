@@ -30,7 +30,7 @@ from dulwich.config import ConfigFile as GitConfigFile
 from dulwich.config import parse_submodules
 from dulwich.object_store import peel_sha
 from dulwich.objects import ZERO_SHA, NotCommitError
-from dulwich.repo import check_ref_format
+from dulwich.refs import check_ref_format
 
 from .. import (
     branch,
@@ -499,12 +499,13 @@ class LocalGitTagDict(GitTags):
             if is_tag(name):
                 del self.repository._git[name]
 
-    def set_tag(self, name, revid):
+    def set_tag(self, name, revid, *, local=False):
         """Set a tag to point to a specific revision.
 
         Args:
             name: The name of the tag to set.
             revid: The revision ID the tag should point to.
+            local: If True, skip bound-master propagation.
 
         Raises:
             GhostTagsNotSupported: If the revision ID is not present in
@@ -517,11 +518,12 @@ class LocalGitTagDict(GitTags):
         self.refs[tag_name_to_ref(name)] = git_sha
         self.branch._tag_refs = None
 
-    def delete_tag(self, name):
+    def delete_tag(self, name, *, local=False):
         """Delete a tag.
 
         Args:
             name: The name of the tag to delete.
+            local: If True, skip bound-master propagation.
 
         Raises:
             NoSuchTag: If the tag does not exist.

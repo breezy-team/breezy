@@ -35,7 +35,7 @@ MSGMERGE?=msgmerge
 sw = $(sort $(wildcard $(1)))
 
 
-.PHONY: all clean extensions api-docs check-nodocs check clippy clippy-fix
+.PHONY: all clean realclean extensions api-docs check-nodocs check clippy clippy-fix
 
 all: extensions
 

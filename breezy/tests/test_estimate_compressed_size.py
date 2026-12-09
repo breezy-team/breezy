@@ -32,7 +32,7 @@ class TestZLibEstimator(tests.TestCase):
         The output should be deterministic, but the data stream is effectively
         random.
         """
-        h = hashlib.md5(seed)  # noqa: S324
+        h = hashlib.md5(seed)
         hex_content = []
         count = 0
         while count < length:
@@ -55,7 +55,7 @@ class TestZLibEstimator(tests.TestCase):
         # platform dependent, so give it +/- 5%.
         self.assertTrue(
             54000 <= start <= 60000,
-            "Unexpected amount of raw data added: %d bytes" % (start,),
+            f"Unexpected amount of raw data added: {start} bytes",
         )
         # The real compression should be 'close' to 32000, real measurement was
         # 32401
@@ -77,7 +77,7 @@ class TestZLibEstimator(tests.TestCase):
         # Practise showed that 'start' was 112000
         self.assertTrue(
             110000 <= start <= 114000,
-            "Unexpected amount of raw data added: %d bytes" % (start,),
+            "Unexpected amount of raw data added: {:d} bytes".format(start),
         )
         # The real compression should be 'close' to 32000, real measurement was
         # 32401

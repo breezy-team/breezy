@@ -305,7 +305,7 @@ class _CallTreeFilter:
         for entry in self.data:
             totaltime = int(entry.totaltime * 1000)
             max_cost = max(max_cost, totaltime)
-        self.out_file.write("summary: %d\n" % (max_cost,))
+        self.out_file.write("summary: {:d}\n".format(max_cost))
 
     def _entry(self, entry):
         """Output a single profiling entry in callgrind format.
@@ -325,7 +325,7 @@ class _CallTreeFilter:
         if isinstance(code, str):
             out_file.write(f"0  {inlinetime}\n")
         else:
-            out_file.write("%d %d\n" % (code.co_firstlineno, inlinetime))
+            out_file.write("{:d} {:d}\n".format(code.co_firstlineno, inlinetime))
         # recursive calls are counted in entry.calls
         calls = entry.calls if entry.calls else []
         lineno = 0 if isinstance(code, str) else code.co_firstlineno
@@ -386,9 +386,9 @@ def label(code, calltree=False):
         else:
             mname = _fn2mod[code.co_filename] = f"<{code.co_filename}>"
     if calltree:
-        return "%s %s:%d" % (code.co_name, mname, code.co_firstlineno)
+        return "{} {}:{:d}".format(code.co_name, mname, code.co_firstlineno)
     else:
-        return "%s:%d(%s)" % (mname, code.co_firstlineno, code.co_name)
+        return "{}:{:d}({})".format(mname, code.co_firstlineno, code.co_name)
 
 
 def main():

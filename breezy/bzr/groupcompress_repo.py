@@ -1593,7 +1593,8 @@ class RepositoryFormat2a(RepositoryFormatPack):
     def get_format_description(self):
         """See RepositoryFormat.get_format_description()."""
         return (
-            "Repository format 2a - rich roots, group compression and chk inventories"
+            "Repository format 2a - rich roots, group compression and "
+            "chk inventories (needs bzr 1.16 or later)"
         )
 
 

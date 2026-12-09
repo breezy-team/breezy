@@ -226,7 +226,7 @@ class SMTPConnection:
         except smtplib.SMTPRecipientsRefused as e:
             raise SMTPError(
                 "server refused recipient: %d %s" % next(iter(e.recipients.values()))
-            ) from er
+            ) from e
         except smtplib.SMTPResponseException as e:
             raise SMTPError("%d %s" % (e.smtp_code, e.smtp_error)) from e
         except smtplib.SMTPException as e:

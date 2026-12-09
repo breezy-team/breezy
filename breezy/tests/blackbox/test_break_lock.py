@@ -92,8 +92,8 @@ class TestBreakLock(tests.TestCaseWithTransport):
         self.wt.branch.lock_write()
         self.master_branch.lock_write()
         # run the break-lock
-        # we need 5 yes's - wt, branch, repo, bound branch, bound repo.
-        self.run_bzr("break-lock checkout", stdin="y\ny\ny\ny\n")
+        # Two confirmations per lock for the branches and repositories.
+        self.run_bzr("break-lock checkout", stdin="y\n" * 8)
         # a new tree instance should be lockable
         br = branch.Branch.open("checkout")
         br.lock_write()
@@ -120,6 +120,7 @@ class TestConfigBreakLock(tests.TestCaseWithTransport):
 
     def test_break_lock(self):
         self.run_bzr(
-            f"break-lock --config {osutils.dirname(self.config_file_name)}", stdin="y\n"
+            f"break-lock --config {osutils.dirname(self.config_file_name)}",
+            stdin="y\n" * 2,
         )
         self.assertRaises(errors.LockBroken, self.config.unlock)

@@ -35,7 +35,9 @@ from ..merge_directive import BaseMergeDirective
 from .mapping import object_mode
 from .object_store import get_object_store
 
-version_tail = "Breezy %s, dulwich %d.%d.%d" % ((brz_version,) + dulwich_version[:3])
+version_tail = "Breezy {}, dulwich {:d}.{:d}.{:d}".format(
+    brz_version, *dulwich_version[:3]
+)
 
 
 class GitDiffTree(_mod_diff.DiffTree):
@@ -119,7 +121,7 @@ def generate_patch_filename(num, summary):
     Returns:
         str: Filename in format NNNN-summary.patch.
     """
-    return "%04d-%s.patch" % (num, summary.replace("/", "_").rstrip("."))
+    return f"{num:04d}-{summary.replace('/', '_').rstrip('.')}.patch"
 
 
 class GitMergeDirective(BaseMergeDirective):

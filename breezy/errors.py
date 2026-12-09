@@ -714,7 +714,12 @@ class UnknownFormatError(BzrError):
     Raised when encountering a format that is not recognized.
     """
 
-    _fmt = "Unknown %(kind)s format: %(format)r"
+    _fmt = (
+        "Unknown %(kind)s format: %(format)r.  This running Breezy "
+        "(%(brz_version)s) does not know how to read it; the "
+        "repository may have been created with a newer Breezy or by "
+        "a plugin that is not installed here."
+    )
 
     def __init__(self, format, kind="branch"):
         """Initialize with the unknown format information.
@@ -723,8 +728,11 @@ class UnknownFormatError(BzrError):
             format: The unrecognized format.
             kind: The type of object with the unknown format.
         """
+        import breezy as _breezy
+
         self.kind = kind
         self.format = format
+        self.brz_version = _breezy.__version__
 
 
 class IncompatibleFormat(BzrError):
@@ -1181,13 +1189,13 @@ class UpgradeReadonly(BzrError):
 
 
 class UpToDateFormat(BzrError):
-    """Branch format is already up to date.
+    """Control directory format is already up to date.
 
-    Raised when attempting to upgrade a branch format that is already
-    at the most recent version.
+    Raised when attempting to upgrade a control directory format that is
+    already at the most recent version.
     """
 
-    _fmt = "The branch format %(format)s is already at the most recent format."
+    _fmt = "The control directory %(format)s is already at the most recent format."
 
     def __init__(self, format):
         """Initialize with the format that is already up to date.

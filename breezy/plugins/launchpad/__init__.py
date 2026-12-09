@@ -37,6 +37,7 @@ from ... import version_info  # noqa: F401
 from ...commands import plugin_cmds
 from ...directory_service import directories
 from ...help_topics import topic_registry
+from ...hooks import install_lazy_named_hook
 
 for klsname, aliases in [
     ("cmd_launchpad_open", ["lp-open"]),
@@ -57,6 +58,38 @@ def _register_directory():
 
 
 _register_directory()
+
+
+def _ssh_authentication_hint(host):
+    """Suggest how to set up SSH access for the Launchpad Bazaar service."""
+    if host:
+        host = host.rstrip(".").lower()
+        if host == "bazaar.launchpad.net" or host.endswith(".bazaar.launchpad.net"):
+            return (
+                "Upload an SSH public key at "
+                "https://launchpad.net/~<your-id>/+editsshkeys and set "
+                "``brz launchpad-login`` to that id."
+            )
+    return None
+
+
+def _install_ssh_hint_hook():
+    # The hook landed in dromedary after 0.1.7; installing it eagerly on an
+    # older dromedary trips ``test_valid_lazy_hooks``.
+    try:
+        from dromedary.ssh import hooks as _ssh_hooks  # noqa: F401
+    except ImportError:
+        return
+    install_lazy_named_hook(
+        "dromedary.ssh",
+        "hooks",
+        "authentication_failure_hint",
+        _ssh_authentication_hint,
+        "Launchpad SSH authentication hint",
+    )
+
+
+_install_ssh_hint_hook()
 
 
 def load_tests(loader, basic_tests, pattern):

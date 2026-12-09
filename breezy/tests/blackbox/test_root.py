@@ -53,6 +53,7 @@ class TestRoot(TestCaseWithTransport):
             "Options:\n"
             "  -h, --help     Show help message.\n"
             "  -q, --quiet    Only display errors and warnings.\n"
+            "  --show-ids     Also show the file id of the tree root.\n"
             "  --usage        Show usage message and options.\n"
             "  -v, --verbose  Display more information.\n"
             "\n"

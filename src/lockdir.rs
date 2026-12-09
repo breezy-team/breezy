@@ -175,6 +175,23 @@ impl LockHeldInfo {
         }
         breezy_osutils::is_local_pid_dead(self.pid.unwrap())
     }
+
+    /// True if the lock holder process is known to still be alive.
+    ///
+    /// False if it's known to be dead, or if we can't tell (e.g. the lock
+    /// holder is on a different machine, or the recorded pid is missing).
+    pub fn is_lock_holder_known_alive(&self) -> bool {
+        if self.hostname != Some(breezy_osutils::get_host_name().unwrap()) {
+            return false;
+        }
+        if self.hostname == Some("localhost".to_string()) {
+            return false;
+        }
+        match self.pid {
+            None => false,
+            Some(pid) => !breezy_osutils::is_local_pid_dead(pid),
+        }
+    }
 }
 
 impl std::fmt::Display for LockHeldInfo {

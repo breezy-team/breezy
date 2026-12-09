@@ -202,6 +202,27 @@ default_format = 1.9
         out, _err = self.run_bzr("init --no-tree")
         self.assertStartsWith(out, "Created a standalone branch")
 
+    def test_init_standalone(self):
+        """'brz init --standalone' ignores a parent shared repository."""
+        self.make_repository("repo", shared=True)
+        self.run_bzr("init --standalone repo/target")
+        b = _mod_branch.Branch.open("repo/target")
+        expected_repo_path = os.path.abspath("repo/target/.bzr/repository")
+        self.assertEqual(
+            urlutils.strip_trailing_slash(b.repository.base),
+            urlutils.strip_trailing_slash(
+                urlutils.local_path_to_url(expected_repo_path)
+            ),
+        )
+
+    def test_init_standalone_existing_controldir(self):
+        """'brz init --standalone' refuses an existing control directory."""
+        self.make_repository("repo", shared=True)
+        self.run_bzr_error(
+            ["Cannot create a standalone branch at an existing control directory"],
+            "init --standalone repo",
+        )
+
 
 class TestSFTPInit(TestCaseWithSFTPServer):
     def test_init(self):

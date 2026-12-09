@@ -277,7 +277,9 @@ def fancy_rename(old, new, rename_func, unlink_func):
     # callers use different encodings for the paths so the following MUST
     # respect that. We rely on python upcasting to unicode if new is unicode
     # and keeping a str if not.
-    tmp_name = "tmp.%s.%.9f.%d.%s" % (base, time.time(), os.getpid(), rand_chars(10))
+    tmp_name = "tmp.{}.{:.9f}.{:d}.{}".format(
+        base, time.time(), os.getpid(), rand_chars(10)
+    )
     tmp_name = pathjoin(dirname, tmp_name)
 
     # Rename the file out of the way, but keep track if it didn't exist

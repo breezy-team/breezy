@@ -191,7 +191,22 @@ def iter_sibling_branches(control_dir, possible_transports=None):
     if ref_branch is None or ref_branch.name:
         if ref_branch is not None:
             control_dir = ref_branch.controldir
+        yielded_any = False
         for name, branch in control_dir.get_branches().items():
+            yielded_any = True
+            yield name, branch
+        if yielded_any:
+            return
+        # No branches at this control directory. If this location hosts a
+        # shared repository, expose the branches inside it (bug #1174344).
+        try:
+            repo = control_dir.find_repository()
+        except errors.NoRepositoryPresent:
+            return
+        if not repo.is_shared():
+            return
+        for branch in repo.find_branches(using=True):
+            name = urlutils.relative_url(repo.user_url, branch.user_url).rstrip("/")
             yield name, branch
     else:
         repo = ref_branch.controldir.find_repository()
@@ -380,6 +395,11 @@ class cmd_status(Command):  # noqa: D101
         Option("versioned", help="Only show versioned files.", short_name="V"),
         Option("no-pending", help="Don't show pending merges."),
         Option("no-classify", help="Do not mark object type using indicator."),
+        Option(
+            "all",
+            help="Also show versioned files that have not changed.",
+            short_name="A",
+        ),
     ]
     aliases = ["st", "stat"]
 
@@ -397,6 +417,7 @@ class cmd_status(Command):  # noqa: D101
         no_pending=False,
         verbose=False,
         no_classify=False,
+        all=False,
     ):
         """Display status of files in the working tree.
 
@@ -441,6 +462,7 @@ class cmd_status(Command):  # noqa: D101
             show_pending=(not no_pending),
             verbose=verbose,
             classify=not no_classify,
+            want_unchanged=all,
         )
 
 
@@ -805,13 +827,10 @@ class cmd_add(Command):  # noqa: D101
     --dry-run will show which files would be added, but not actually
     add them.
 
-    --file-ids-from will try to use the file ids from the supplied path.
-    It looks up ids trying to find a matching parent directory with the
-    same filename, and then by pure path. This option is rarely needed
-    but can be useful when adding the same logical file into two
-    branches that will be merged later (without showing the two different
-    adds as a conflict). It is also useful when merging another project
-    into a subdirectory of this one.
+    In Bazaar branches, ``--file-ids-from`` tries to reuse the file ids
+    of matching paths in another tree (matching by parent directory and
+    filename first, then by path). This option is rarely needed; see
+    ``brz help file-ids`` for details on file ids and when to use it.
 
     Any files matching patterns in the ignore list will not be added
     unless they are explicitly mentioned.
@@ -835,7 +854,7 @@ class cmd_add(Command):  # noqa: D101
         Option("file-ids-from", type=str, help="Lookup file ids from this tree."),
     ]
     encoding_type = "replace"
-    _see_also = ["remove", "ignore"]
+    _see_also = ["remove", "ignore", "file-ids"]
 
     def run(
         self,
@@ -1269,15 +1288,39 @@ class cmd_mv(Command):  # noqa: D101
                     and tree.stored_kind(from_path) == "directory"
                 ):
                     into_existing = False
+                elif (
+                    after
+                    and not osutils.lexists(names_list[0])
+                    and not tree.is_versioned(from_path)
+                ):
+                    # ``mv --after SRC DEST`` where SRC is neither on disk
+                    # nor versioned: the user almost certainly mistyped
+                    # SRC, so complain about SRC rather than DEST.
+                    raise errors.BzrMoveFailedError(
+                        rel_names[0],
+                        rel_names[1],
+                        NotVersionedError(path=rel_names[0]),
+                    )
         # move/rename
         if into_existing:
             # move into existing directory
             # All entries reference existing inventory items, so fix them up
             # for cicp file-systems.
             rel_names = list(tree.get_canonical_paths(rel_names))
+            # Record the kind of each source before we rename, so the
+            # output can indicate directories with a trailing slash
+            # .
+            src_kinds = {}
+            for src in rel_names[:-1]:
+                try:
+                    src_kinds[src] = tree.kind(src)
+                except NoSuchFile:
+                    src_kinds[src] = None
             for src, dest in tree.move(rel_names[:-1], rel_names[-1], after=after):
                 if not is_quiet():
-                    self.outf.write(f"{src} => {dest}\n")
+                    kind = src_kinds.get(src)
+                    suffix = "/" if kind == "directory" else ""
+                    self.outf.write(f"{src}{suffix} => {dest}{suffix}\n")
         else:
             if len(names_list) != 2:
                 raise errors.CommandError(
@@ -1330,9 +1373,16 @@ class cmd_mv(Command):  # noqa: D101
                 dest_tail = os.path.basename(canon_dest)
             dest = osutils.pathjoin(dest_parent, dest_tail)
             mutter("attempting to move %s => %s", src, dest)
+            # Capture the source kind before the rename so the output can
+            # append ``/`` for directories.
+            try:
+                src_kind = tree.kind(src)
+            except NoSuchFile:
+                src_kind = None
             tree.rename_one(src, dest, after=after)
             if not is_quiet():
-                self.outf.write(f"{src} => {dest}\n")
+                suffix = "/" if src_kind == "directory" else ""
+                self.outf.write(f"{src}{suffix} => {dest}{suffix}\n")
 
 
 class cmd_pull(Command):  # noqa: D101
@@ -1774,6 +1824,10 @@ class cmd_branch(Command):  # noqa: D101
             type=str,
             help="Name of colocated branch to sprout.",
         ),
+        Option(
+            "uncommitted",
+            help="Also apply uncommitted changes from the source tree.",
+        ),
     ]
 
     def run(
@@ -1791,6 +1845,7 @@ class cmd_branch(Command):  # noqa: D101
         files_from=None,
         no_recurse_nested=False,
         colocated_branch=None,
+        uncommitted=False,
     ):
         """Execute the branch command.
 
@@ -1927,6 +1982,25 @@ class cmd_branch(Command):  # noqa: D101
             parent_branch = Branch.open(from_location)
             branch.bind(parent_branch)
             note(gettext("New branch bound to %s") % from_location)
+        if uncommitted:
+            if no_tree:
+                raise errors.CommandError(
+                    gettext("--uncommitted requires a working tree")
+                )
+            try:
+                source_tree = WorkingTree.open(from_location)
+            except (errors.NoWorkingTree, errors.NotLocalUrl) as exc:
+                raise errors.CommandError(
+                    gettext(
+                        "--uncommitted needs a local source tree with a "
+                        "working tree, but %s has none."
+                    )
+                    % from_location
+                ) from exc
+            new_tree = branch.controldir.open_workingtree()
+            merger = _mod_merge.Merger.from_uncommitted(new_tree, source_tree)
+            merger.merge_type = _mod_merge.Merge3Merger
+            merger.do_merge()
         if switch:
             # Switch to the new branch
             wt, _ = WorkingTree.open_containing(".")
@@ -1951,20 +2025,30 @@ class cmd_branches(Command):  # noqa: D101
             short_name="R",
             help="Recursively scan for branches rather than "
             "just looking in the specified location.",
-        )
+        ),
+        Option(
+            "merged",
+            help="Only list branches whose tip has been merged into the "
+            "active branch. Use ``--no-merged`` to invert.",
+        ),
     ]
 
-    def run(self, location=".", recursive=False):
+    def run(self, location=".", recursive=False, merged=None):
         """Execute the branches command.
 
         Args:
             location: Location to list branches from.
             recursive: Recursively scan for branches.
+            merged: Filter branches by whether they have been merged.
         """
         if recursive:
             t = transport.get_transport(location, purpose="read")
             if not t.listable():
                 raise errors.CommandError("Can't scan this type of location.")
+            if merged is not None:
+                raise errors.CommandError(
+                    gettext("--merged is not supported with --recursive")
+                )
             for b in controldir.ControlDir.find_branches(t):
                 self.outf.write(
                     "{}\n".format(
@@ -1979,21 +2063,49 @@ class cmd_branches(Command):  # noqa: D101
                 active_branch = dir.open_branch(name="")
             except errors.NotBranchError:
                 active_branch = None
-            names = {}
-            for name, branch in iter_sibling_branches(dir):
-                if name == "":
-                    continue
-                active = (
-                    active_branch is not None
-                    and active_branch.user_url == branch.user_url
+            if merged is not None and active_branch is None:
+                raise errors.CommandError(
+                    gettext("No active branch to compare against")
                 )
-                names[name] = active
+            names = {}
+            filtered = {}
+            if merged is not None:
+                with active_branch.lock_read():
+                    active_last = active_branch.last_revision()
+                    for name, branch in iter_sibling_branches(dir):
+                        if name == "":
+                            continue
+                        active = active_branch.user_url == branch.user_url
+                        names[name] = active
+                        if active:
+                            is_merged = True
+                        else:
+                            with branch.lock_read():
+                                tip = branch.last_revision()
+                                graph = active_branch.repository.get_graph(
+                                    branch.repository
+                                )
+                                is_merged = graph.is_ancestor(tip, active_last)
+                        filtered[name] = is_merged
+            else:
+                for name, branch in iter_sibling_branches(dir):
+                    if name == "":
+                        continue
+                    active = (
+                        active_branch is not None
+                        and active_branch.user_url == branch.user_url
+                    )
+                    names[name] = active
             # Only mention the current branch explicitly if it's not
             # one of the colocated branches
-            if not any(names.values()) and active_branch is not None:
+            if not any(names.values()) and active_branch is not None and merged is None:
                 self.outf.write(f"* {gettext('(default)')}\n")
             for name in sorted(names):
                 active = names[name]
+                if merged is True and not filtered.get(name, False):
+                    continue
+                if merged is False and filtered.get(name, False):
+                    continue
                 prefix = "*" if active else " "
                 self.outf.write(f"{prefix} {name}\n")
 
@@ -2143,6 +2255,7 @@ class cmd_renames(Command):  # noqa: D101
     # TODO: Only show renames under dir, rather than in the whole branch.
     _see_also = ["status"]
     takes_args = ["dir?"]
+    aliases = ["renamed"]
 
     @display_command
     def run(self, dir="."):
@@ -2582,6 +2695,10 @@ class cmd_init(Command):  # noqa: D101
             "  Append revisions to it only.",
         ),
         Option("no-tree", "Create a branch without a working tree."),
+        Option(
+            "standalone",
+            help="Do not use a shared repository, even if available.",
+        ),
     ]
 
     def run(
@@ -2591,6 +2708,7 @@ class cmd_init(Command):  # noqa: D101
         append_revisions_only=False,
         create_prefix=False,
         no_tree=False,
+        standalone=False,
     ):
         """Execute the init command.
 
@@ -2639,11 +2757,19 @@ class cmd_init(Command):  # noqa: D101
                 format=format,
                 possible_transports=[to_transport],
                 force_new_tree=force_new_tree,
+                force_new_repo=standalone,
             )
             a_controldir = branch.controldir
         else:
             from dromedary.local import LocalTransport
 
+            if standalone:
+                raise errors.CommandError(
+                    gettext(
+                        "Cannot create a standalone branch at an existing"
+                        " control directory."
+                    )
+                )
             if a_controldir.has_branch():
                 if (
                     isinstance(to_transport, LocalTransport)
@@ -2714,7 +2840,7 @@ class cmd_init_shared_repository(Command):  # noqa: D101
     """
 
     _see_also = ["init", "branch", "checkout", "repositories"]
-    takes_args = ["location"]
+    takes_args = ["location?"]
     takes_options = [
         RegistryOption(
             "format",
@@ -2735,7 +2861,7 @@ class cmd_init_shared_repository(Command):  # noqa: D101
     ]
     aliases = ["init-shared-repo", "init-repo"]
 
-    def run(self, location, format=None, no_trees=False):
+    def run(self, location=None, format=None, no_trees=False):
         """Execute the init-shared-repository command.
 
         Args:
@@ -2861,6 +2987,11 @@ class cmd_diff(Command):  # noqa: D101
         Show the differences using a custom diff program with options::
 
             brz diff --using /usr/bin/diff --diff-options -wu
+
+        To get a per-file summary of what changed (like ``svn diff
+        --summarize``), use ``brz status`` with a revision range instead::
+
+            brz status -r1..3
     """
     _see_also = ["status"]
     takes_args = ["file*"]
@@ -3033,6 +3164,7 @@ class cmd_deleted(Command):  # noqa: D101
     # if the directories are very large...)
     _see_also = ["status", "ls"]
     takes_options = ["directory", "show-ids"]
+    aliases = ["removed"]
 
     @display_command
     def run(self, show_ids=False, directory="."):
@@ -3059,25 +3191,40 @@ class cmd_deleted(Command):  # noqa: D101
 
 class cmd_modified(Command):  # noqa: D101
     __doc__ = """List files modified in working tree.
+
+    With --revision=X, list files that have changed in the working tree
+    compared to revision X instead of the working tree basis.
     """
 
     hidden = True
     _see_also = ["status", "ls"]
-    takes_options = ["directory", "null"]
+    takes_options = ["directory", "null", "revision"]
 
     @display_command
-    def run(self, null=False, directory="."):
+    def run(self, null=False, directory=".", revision=None):
         """Execute the modified command.
 
         Args:
             null: Use null separators.
             directory: Directory to check for modified files.
+            revision: Compare against this revision instead of basis.
         """
         from .workingtree import WorkingTree
 
         tree = WorkingTree.open_containing(directory)[0]
         self.enter_context(tree.lock_read())
-        td = tree.changes_from(tree.basis_tree())
+        if revision is None:
+            old_tree = tree.basis_tree()
+        else:
+            if len(revision) != 1:
+                raise errors.CommandError(
+                    gettext(
+                        "brz modified --revision takes exactly one revision specifier"
+                    )
+                )
+            old_tree = revision[0].as_tree(tree.branch)
+        self.enter_context(old_tree.lock_read())
+        td = tree.changes_from(old_tree)
         self.cleanup_now()
         for change in td.modified:
             if null:
@@ -3274,8 +3421,9 @@ class cmd_log(Command):  # noqa: D101
       The --match option can be used for finding revisions that match a
       regular expression in a commit message, committer, author or bug.
       Specifying the option several times will match any of the supplied
-      expressions. --match-author, --match-bugs, --match-committer and
-      --match-message can be used to only match a specific field.
+      expressions.  --match-author, --match-branch-nick, --match-bugs,
+      --match-committer and --match-message can be used to only match a
+      specific field.
 
     :Tips & tricks:
 
@@ -3397,6 +3545,11 @@ class cmd_log(Command):  # noqa: D101
             help="Show revisions whose bugs match this expression.",
             type=str,
         ),
+        ListOption(
+            "match-branch-nick",
+            help="Show revisions whose branch nick matches this expression.",
+            type=str,
+        ),
     ]
     encoding_type = "replace"
 
@@ -3424,6 +3577,7 @@ class cmd_log(Command):  # noqa: D101
         match_committer=None,
         match_author=None,
         match_bugs=None,
+        match_branch_nick=None,
         omit_merges=False,
     ):
         """Execute the log command.
@@ -3577,6 +3731,8 @@ class cmd_log(Command):  # noqa: D101
             match_dict["author"] = match_author
         if match_bugs:
             match_dict["bugs"] = match_bugs
+        if match_branch_nick:
+            match_dict["branch-nick"] = match_branch_nick
 
         # Build the LogRequest and execute it
         if len(files) == 0:
@@ -3736,7 +3892,17 @@ class cmd_ls(Command):  # noqa: D101
         "null",
         "show-ids",
         "directory",
+        Option(
+            "sort",
+            type=str,
+            help=(
+                "Sort entries by SORT: 'name' (default, alphabetical) "
+                "or 'date' (most recently modified first)."
+            ),
+            argname="SORT",
+        ),
     ]
+    aliases = ["dir"]
 
     @display_command
     def run(
@@ -3753,6 +3919,7 @@ class cmd_ls(Command):  # noqa: D101
         show_ids=False,
         path=None,
         directory=None,
+        sort="name",
     ):
         """Execute the ls command.
 
@@ -3775,6 +3942,10 @@ class cmd_ls(Command):  # noqa: D101
 
         if kind and kind not in ("file", "directory", "symlink", "tree-reference"):
             raise errors.CommandError(gettext("invalid kind specified"))
+        if sort not in ("name", "date"):
+            raise errors.CommandError(
+                gettext("--sort must be 'name' or 'date', not %r") % sort
+            )
 
         if verbose and null:
             raise errors.CommandError(gettext("Cannot set both --verbose and --null"))
@@ -3814,9 +3985,28 @@ class cmd_ls(Command):  # noqa: D101
                 note(gettext("Ignoring files outside view. View is %s") % view_str)
 
         self.enter_context(tree.lock_read())
-        for fp, fc, fkind, entry in tree.list_files(
+        entries = tree.list_files(
             include_root=False, from_dir=relpath, recursive=recursive
-        ):
+        )
+        if sort == "date":
+            # Materialise, then sort by file mtime descending (newest first).
+            # Fall back to zero for entries with no mtime (symlinks, missing
+            # kinds, etc.).
+            def _mtime(item):
+                fp, _fc, fkind, _entry = item
+                if fkind != "file":
+                    return 0.0
+                from .tree import FileTimestampUnavailable
+
+                try:
+                    return tree.get_file_mtime(
+                        osutils.pathjoin(relpath, fp) if relpath else fp
+                    )
+                except FileTimestampUnavailable:
+                    return 0.0
+
+            entries = sorted(entries, key=_mtime, reverse=True)
+        for fp, fc, fkind, entry in entries:
             # Apply additional masking
             if not all and not selection[fc]:
                 continue
@@ -3829,6 +4019,19 @@ class cmd_ls(Command):  # noqa: D101
                 except views.FileOutsideView:
                     continue
 
+            # For verbose, figure out the size (before we mangle fp with
+            # the display prefix).
+            if verbose:
+                if fkind == "file":
+                    try:
+                        size = tree.get_file_size(fp)
+                    except (errors.NoSuchFile, NotImplementedError):
+                        size_str = "-"
+                    else:
+                        size_str = str(size) if size is not None else "-"
+                else:
+                    size_str = "-"
+
             # Output the entry
             if prefix:
                 fp = osutils.pathjoin(prefix, fp)
@@ -3836,7 +4039,7 @@ class cmd_ls(Command):  # noqa: D101
             outstring = fp + kindch
             ui.ui_factory.clear_term()
             if verbose:
-                outstring = "%-8s %s" % (fc, outstring)
+                outstring = f"{fc:<8} {size_str:>10}  {outstring}"
                 if show_ids and getattr(entry, "file_id", None) is not None:
                     outstring = "%-50s %s" % (outstring, entry.file_id.decode("utf-8"))
                 self.outf.write(outstring + "\n")
@@ -3959,15 +4162,26 @@ class cmd_ignore(Command):  # noqa: D101
     takes_options = [
         "directory",
         Option("default-rules", help="Display the default ignore rules that brz uses."),
+        Option(
+            "unknowns",
+            help="Add all currently unknown files to the ignore list.",
+        ),
     ]
 
-    def run(self, name_pattern_list=None, default_rules=None, directory="."):
+    def run(
+        self,
+        name_pattern_list=None,
+        default_rules=None,
+        directory=".",
+        unknowns=False,
+    ):
         """Execute the ignore command.
 
         Args:
             name_pattern_list: Patterns to add to ignore list.
             default_rules: Show default ignore rules.
             directory: Directory to add ignore rules to.
+            unknowns: Add all currently unknown files to the ignore list.
         """
         from breezy import ignores
 
@@ -3979,9 +4193,21 @@ class cmd_ignore(Command):  # noqa: D101
             for pattern in ignores.USER_DEFAULTS:
                 self.outf.write(f"{pattern}\n")
             return
+        if unknowns:
+            tree, _relpath = WorkingTree.open_containing(directory)
+            with tree.lock_read():
+                unknown_paths = sorted(tree.unknowns())
+            if not unknown_paths:
+                return
+            name_pattern_list = (name_pattern_list or []) + [
+                "./" + p for p in unknown_paths
+            ]
         if not name_pattern_list:
             raise errors.CommandError(
-                gettext("ignore requires at least one NAME_PATTERN or --default-rules.")
+                gettext(
+                    "ignore requires at least one NAME_PATTERN, "
+                    "--default-rules or --unknowns."
+                )
             )
         name_pattern_list = [globbing.normalize_pattern(p) for p in name_pattern_list]
         bad_patterns = ""
@@ -4035,6 +4261,10 @@ class cmd_ignored(Command):  # noqa: D101
     List all the ignored files and the ignore pattern that caused the file to
     be ignored.
 
+    If PATH is given, only ignored files below that path are listed. PATH is
+    interpreted relative to the current directory (and may itself be below a
+    different tree directory specified with -d).
+
     Alternatively, to list just the files::
 
         brz ls --ignored
@@ -4042,25 +4272,32 @@ class cmd_ignored(Command):  # noqa: D101
 
     encoding_type = "replace"
     _see_also = ["ignore", "ls"]
+    takes_args = ["path?"]
     takes_options = ["directory"]
 
     @display_command
-    def run(self, directory="."):
+    def run(self, path=None, directory="."):
         """Execute the ignored command.
 
         Args:
+            path: If set, only ignored files below that path are listed.
             directory: Directory to list ignored files from.
         """
         from .workingtree import WorkingTree
 
         tree = WorkingTree.open_containing(directory)[0]
         self.enter_context(tree.lock_read())
-        for path, file_class, _kind, _entry in tree.list_files():
+        if path is not None:
+            from_dir = tree.relpath(osutils.pathjoin(directory, path))
+        else:
+            from_dir = None
+        for p, file_class, _kind, _entry in tree.list_files(from_dir=from_dir):
             if file_class != "I":
                 continue
+            full_path = osutils.pathjoin(from_dir, p) if from_dir else p
             # XXX: Slightly inefficient since this was already calculated
-            pat = tree.is_ignored(path)
-            self.outf.write("%-50s %s\n" % (path, pat))
+            pat = tree.is_ignored(full_path)
+            self.outf.write(f"{full_path:<50} {pat}\n")
 
 
 class cmd_lookup_revision(Command):  # noqa: D101
@@ -4089,7 +4326,10 @@ class cmd_lookup_revision(Command):  # noqa: D101
             raise errors.CommandError(
                 gettext("not a valid revision-number: %r") % revno
             ) from exc
-        revid = WorkingTree.open_containing(directory)[0].branch.get_rev_id(revno)
+        try:
+            revid = WorkingTree.open_containing(directory)[0].branch.get_rev_id(revno)
+        except errors.RevnoOutOfBounds as exc:
+            raise errors.CommandError(str(exc)) from exc
         self.outf.write(f"{revid.decode('utf-8')}\n")
 
 
@@ -4145,6 +4385,12 @@ class cmd_export(Command):  # noqa: D101
             "last revision.",
         ),
         Option("recurse-nested", help="Include contents of nested trees."),
+        ListOption(
+            "exclude",
+            type=str,
+            short_name="x",
+            help="Do not include changes to a given path.",
+        ),
     ]
 
     def run(
@@ -4159,6 +4405,7 @@ class cmd_export(Command):  # noqa: D101
         uncommitted=False,
         directory=".",
         recurse_nested=False,
+        exclude=None,
     ):
         """Execute the export command.
 
@@ -4223,6 +4470,7 @@ class cmd_export(Command):  # noqa: D101
                 subdir,
                 per_file_timestamps=per_file_timestamps,
                 recurse_nested=recurse_nested,
+                exclude=exclude,
             )
         except errors.NoSuchExportFormat as exc:
             raise errors.CommandError(
@@ -4506,6 +4754,23 @@ class cmd_commit(Command):  # noqa: D101
             "commit's message, authors and timestamp are reused; pass "
             "--message, --author or --commit-time to override them.",
         ),
+        Option(
+            "message-encoding",
+            type=str,
+            help="Encoding used to decode the --file commit message "
+            "(default: user encoding).",
+        ),
+        Option(
+            "edit",
+            short_name="e",
+            help="Open the editor on the message supplied via "
+            "--message or --file instead of using it unchanged.",
+        ),
+        Option(
+            "add",
+            help="Add any unknown files in the tree (or in the paths "
+            "given) before committing.",
+        ),
     ]
     aliases = ["ci", "checkin"]
 
@@ -4587,6 +4852,9 @@ class cmd_commit(Command):  # noqa: D101
         commit_time=None,
         lossy=False,
         amend=False,
+        message_encoding=None,
+        edit=False,
+        add=False,
     ):
         """Execute the commit command.
 
@@ -4606,6 +4874,9 @@ class cmd_commit(Command):  # noqa: D101
             commit_time: Set specific commit timestamp.
             lossy: Allow lossy commits to foreign branches.
             amend: Replace the tip revision rather than adding a new one.
+            message_encoding: Encoding used to decode --file commit message.
+            edit: Open the editor on the supplied message.
+            add: Add any unknown files before committing.
         """
         import itertools
 
@@ -4638,6 +4909,12 @@ class cmd_commit(Command):  # noqa: D101
             # as just default commit in that tree, and succeed even though
             # selected-file merge commit is not done yet
             selected_list = []
+
+        if add:
+            # Add any unknown files in the tree (or restricted to the
+            # selected paths) before computing the commit set.
+            add_paths = selected_list if selected_list else None
+            tree.smart_add(add_paths or ["."], recurse=True)
 
         if fixes is None:
             fixes = []
@@ -4691,7 +4968,10 @@ class cmd_commit(Command):  # noqa: D101
 
         if message is not None:
             try:
-                file_exists = osutils.lexists(message)
+                # Only warn about regular files: --file cannot take its input
+                # from a directory, so a path that happens to be a directory
+                # never means "the user meant --file".
+                file_exists = os.path.isfile(message)
             except UnicodeError:
                 # The commit message contains unicode characters that can't be
                 # represented in the filesystem encoding, so that can't be a
@@ -4714,11 +4994,37 @@ class cmd_commit(Command):  # noqa: D101
         def get_message(commit_obj):
             """Callback to get commit message."""
             if file:
+                encoding = message_encoding or osutils.get_user_encoding()
                 with open(file, "rb") as f:
-                    my_message = f.read().decode(osutils.get_user_encoding())
+                    try:
+                        my_message = f.read().decode(encoding)
+                    except UnicodeDecodeError as exc:
+                        raise errors.CommandError(
+                            gettext(
+                                "Commit message file %s is not valid %s: %s. "
+                                "Try --message-encoding."
+                            )
+                            % (file, encoding, exc)
+                        ) from exc
             elif message is not None:
                 my_message = message
             else:
+                my_message = None
+            if my_message is not None and edit:
+                my_message = edit_commit_message_encoded(
+                    make_commit_message_template_encoded(
+                        tree,
+                        selected_list,
+                        diff=show_diff,
+                        output_encoding=osutils.get_user_encoding(),
+                    ),
+                    start_message=my_message.encode(osutils.get_user_encoding()),
+                )
+                if not my_message:
+                    raise errors.CommandError(
+                        gettext("Empty commit message specified.")
+                    )
+            if my_message is None:
                 # No message supplied: make one up.
                 # text is the status of the tree
                 if amend:
@@ -4857,31 +5163,9 @@ class cmd_check(Command):  # noqa: D101
     This command checks various invariants about branch and repository storage
     to detect data corruption or brz bugs.
 
-    The working tree and branch checks will only give output if a problem is
-    detected. The output fields of the repository check are:
-
-    revisions
-        This is just the number of revisions checked.  It doesn't
-        indicate a problem.
-
-    versionedfiles
-        This is just the number of versionedfiles checked.  It
-        doesn't indicate a problem.
-
-    unreferenced ancestors
-        Texts that are ancestors of other texts, but
-        are not properly referenced by the revision ancestry.  This is a
-        subtle problem that Breezy can work around.
-
-    unique file texts
-        This is the total number of unique file contents
-        seen in the checked revisions.  It does not indicate a problem.
-
-    repeated file texts
-        This is the total number of repeated texts seen
-        in the checked revisions.  Texts can be repeated when their file
-        entries are modified, but the file contents are not.  It does not
-        indicate a problem.
+    The working tree and branch checks only produce output if a problem is
+    detected.  The repository check prints a short summary of what was
+    examined; the exact fields depend on the repository format.
 
     If no restrictions are specified, all data that is found at the given
     location will be checked.
@@ -5052,6 +5336,11 @@ class cmd_whoami(Command):  # noqa: D101
         if email:
             raise errors.CommandError(
                 gettext("--email can only be used to display existing identity")
+            )
+
+        if not name.strip():
+            raise errors.CommandError(
+                gettext("Empty identity. Pass a name like 'Alice <a@example.com>'.")
             )
 
         # display a warning if an email address isn't included in the given name.
@@ -5668,6 +5957,12 @@ class cmd_merge(Command):  # noqa: D101
             "rather than the one containing the working directory.",
         ),
         Option("preview", help="Instead of merging, show a diff of the merge."),
+        Option(
+            "check-conflicts",
+            help="Only report whether the merge would conflict, without "
+            "touching the working tree. Exits non-zero (1) if conflicts "
+            "would be produced.",
+        ),
         Option("interactive", help="Select changes interactively.", short_name="i"),
     ]
 
@@ -5685,6 +5980,7 @@ class cmd_merge(Command):  # noqa: D101
         directory=None,
         preview=False,
         interactive=False,
+        check_conflicts=False,
     ):
         """Execute the merge command.
 
@@ -5789,7 +6085,12 @@ class cmd_merge(Command):  # noqa: D101
             if merger.interesting_files is not None:
                 raise errors.CommandError(gettext("Cannot pull individual files"))
             if merger.base_rev_id == tree.last_revision():
-                result = tree.pull(merger.other_branch, False, merger.other_rev_id)
+                result = tree.pull(
+                    merger.other_branch,
+                    False,
+                    merger.other_rev_id,
+                    change_reporter=change_reporter,
+                )
                 result.report(self.outf)
                 return 0
         if merger.this_basis is None:
@@ -5800,10 +6101,32 @@ class cmd_merge(Command):  # noqa: D101
             )
         if preview:
             return self._do_preview(merger)
+        elif check_conflicts:
+            return self._do_check_conflicts(merger)
         elif interactive:
             return self._do_interactive(merger)
         else:
             return self._do_merge(merger, change_reporter, allow_pending, verified)
+
+    def _do_check_conflicts(self, merger):
+        """Report whether the merge would conflict, without touching the tree."""
+        tree_merger = merger.make_merger()
+        with tree_merger.make_preview_transform():
+            conflicts = tree_merger.cooked_conflicts
+        if not conflicts:
+            note(gettext("Merge would succeed with no conflicts."))
+            return 0
+        note(
+            ngettext(
+                "Merge would produce %d conflict.",
+                "Merge would produce %d conflicts.",
+                len(conflicts),
+            )
+            % len(conflicts)
+        )
+        for conflict in conflicts:
+            note("  %s", conflict)
+        return 1
 
     def _get_preview(self, merger):
         """Generate a preview tree showing the merge result.
@@ -6234,10 +6557,21 @@ class cmd_revert(Command):  # noqa: D101
         Option(
             "forget-merges", "Remove pending merge marker, without changing any files."
         ),
+        Option(
+            "ignore-unversioned",
+            "Silently skip paths that are not versioned instead of erroring.",
+        ),
     ]
     takes_args = ["file*"]
 
-    def run(self, revision=None, no_backup=False, file_list=None, forget_merges=None):
+    def run(
+        self,
+        revision=None,
+        no_backup=False,
+        file_list=None,
+        forget_merges=None,
+        ignore_unversioned=False,
+    ):
         """Execute the revert command.
 
         Args:
@@ -6245,6 +6579,7 @@ class cmd_revert(Command):  # noqa: D101
             no_backup: Don't save backups of reverted files.
             file_list: Specific files to revert.
             forget_merges: Remove pending merge marker without changing files.
+            ignore_unversioned: Skip unversioned paths instead of erroring.
         """
         from .workingtree import WorkingTree
 
@@ -6253,6 +6588,10 @@ class cmd_revert(Command):  # noqa: D101
         if forget_merges:
             tree.set_parent_ids(tree.get_parent_ids()[:1])
         else:
+            if ignore_unversioned and file_list:
+                file_list = [f for f in file_list if tree.is_versioned(f)]
+                if not file_list:
+                    return
             self._revert_tree_to_revision(tree, revision, file_list, no_backup)
 
     @staticmethod
@@ -6785,6 +7124,11 @@ class cmd_bind(Command):  # noqa: D101
                             )
                         )
         b_other = Branch.open(location)
+        if b_other.base == b.base:
+            # Binding a branch to itself leaves commit stuck in an
+            # infinite master-lookup loop; refuse up front rather than
+            # letting the user discover this at commit time.
+            raise errors.CommandError(gettext("Cannot bind a branch to itself."))
         try:
             b.bind(b_other)
         except errors.DivergedBranches as exc:
@@ -7006,7 +7350,9 @@ class cmd_break_lock(Command):  # noqa: D101
             location = "."
         if force:
             ui.ui_factory = ui.ConfirmationUserInterfacePolicy(
-                ui.ui_factory, None, {"breezy.lockdir.break": True}
+                ui.ui_factory,
+                None,
+                {"breezy.lockdir.break": True, "breezy.lockdir.break_live": True},
             )
         if config:
             conf = _mod_config.LockableConfig(file_name=location)
@@ -7647,6 +7993,17 @@ class cmd_tag(Command):  # noqa: D101
             "force",
             help="Replace existing tags.",
         ),
+        Option(
+            "prune-dangling",
+            help="Delete every tag pointing at a revision that is not in "
+            "the current branch's ancestry.",
+        ),
+        Option(
+            "local",
+            help="Only tag the local branch; do not propagate the tag "
+            "to the master branch of a bound branch. Useful when the "
+            "master is temporarily unavailable.",
+        ),
         "revision",
     ]
 
@@ -7657,6 +8014,8 @@ class cmd_tag(Command):  # noqa: D101
         directory=".",
         force=None,
         revision=None,
+        prune_dangling=False,
+        local=False,
     ):
         """Execute the tag command.
 
@@ -7668,11 +8027,29 @@ class cmd_tag(Command):  # noqa: D101
             revision: Revision to tag.
         """
         branch, _relpath = Branch.open_containing(directory)
+        if local and not branch.get_bound_location():
+            raise errors.LocalRequiresBoundBranch()
         self.enter_context(branch.lock_write())
+        tag_kwargs = {"local": True} if local else {}
+        if prune_dangling:
+            if tag_name or delete or revision:
+                raise errors.CommandError(
+                    gettext(
+                        "--prune-dangling cannot be combined with a tag "
+                        "name, --delete, or --revision."
+                    )
+                )
+            tip_rev_id = branch.last_revision()
+            graph = branch.repository.get_graph()
+            for name, rev_id in sorted(branch.tags.get_tag_dict().items()):
+                if not graph.is_ancestor(rev_id, tip_rev_id):
+                    branch.tags.delete_tag(name, **tag_kwargs)
+                    note(gettext("Deleted dangling tag %s.") % name)
+            return
         if delete:
             if tag_name is None:
                 raise errors.CommandError(gettext("No tag specified to delete."))
-            branch.tags.delete_tag(tag_name)
+            branch.tags.delete_tag(tag_name, **tag_kwargs)
             note(gettext("Deleted tag %s.") % tag_name)
         else:
             if revision:
@@ -7699,11 +8076,33 @@ class cmd_tag(Command):  # noqa: D101
             if existing_target == revision_id:
                 note(gettext("Tag %s already exists for that revision.") % tag_name)
             else:
-                branch.tags.set_tag(tag_name, revision_id)
+                branch.tags.set_tag(tag_name, revision_id, **tag_kwargs)
                 if existing_target is None:
                     note(gettext("Created tag %s.") % tag_name)
                 else:
                     note(gettext("Updated tag %s.") % tag_name)
+
+
+class cmd_untag(Command):  # noqa: D101
+    __doc__ = """Remove an existing tag.
+
+    Equivalent to ``brz tag --delete TAG_NAME``.
+    """
+
+    _see_also = ["tag", "tags"]
+    takes_args = ["tag_name"]
+    takes_options = [
+        custom_help("directory", help="Branch from which to remove the tag."),
+    ]
+
+    def run(self, tag_name, directory="."):
+        """Execute the untag command.
+
+        Args:
+            tag_name: Name of the tag to remove.
+            directory: Branch directory containing the tag.
+        """
+        return cmd_tag().run(tag_name=tag_name, delete=True, directory=directory)
 
 
 class cmd_tags(Command):  # noqa: D101
@@ -7982,6 +8381,10 @@ class cmd_switch(Command):  # noqa: D101
     takes_options = [
         "directory",
         Option("force", help="Switch even if local commits will be lost."),
+        Option(
+            "relocate",
+            help="Alias for --force; relocate a checkout to a moved branch.",
+        ),
         "revision",
         Option(
             "create-branch",
@@ -7995,6 +8398,7 @@ class cmd_switch(Command):  # noqa: D101
         self,
         to_location=None,
         force=False,
+        relocate=False,
         create_branch=False,
         revision=None,
         directory=".",
@@ -8005,11 +8409,14 @@ class cmd_switch(Command):  # noqa: D101
         Args:
             to_location: Branch location to switch to.
             force: Switch even if local commits will be lost.
+            relocate: Alias for ``force``.
             create_branch: Create target branch before switching.
             revision: Switch to this specific revision.
             directory: Directory containing working tree.
             store: Store and restore uncommitted changes.
         """
+        if relocate:
+            force = True
         from . import switch
 
         tree_location = directory
@@ -8334,6 +8741,27 @@ class cmd_remove_branch(Command):  # noqa: D101
         br.controldir.destroy_branch(br.name)
 
 
+def _list_shelves(command, directory=None):
+    """List active shelves in ``directory`` on ``command.outf``."""
+    from .workingtree import WorkingTree
+
+    if directory is None:
+        directory = "."
+    tree = WorkingTree.open_containing(directory)[0]
+    command.enter_context(tree.lock_read())
+    manager = tree.get_shelf_manager()
+    shelves = manager.active_shelves()
+    if len(shelves) == 0:
+        note(gettext("No shelved changes."))
+        return 0
+    for shelf_id in reversed(shelves):
+        message = manager.get_metadata(shelf_id).get(b"message")
+        if message is None:
+            message = "<no message>"
+        command.outf.write(f"{shelf_id:3d}: {message}\n")
+    return 1
+
+
 class cmd_shelve(Command):  # noqa: D101
     __doc__ = """Temporarily set aside some changes from the current tree.
 
@@ -8437,35 +8865,8 @@ class cmd_shelve(Command):  # noqa: D101
             return 0
 
     def run_for_list(self, directory=None):
-        """List all shelved changes in the working tree.
-
-        Args:
-            directory: Directory containing the working tree to list shelves for.
-                      Defaults to current directory.
-
-        Returns:
-            0 on success.
-
-        Note:
-            Displays shelf ID, number of hunks, and message for each shelf.
-        """
-        from .workingtree import WorkingTree
-
-        if directory is None:
-            directory = "."
-        tree = WorkingTree.open_containing(directory)[0]
-        self.enter_context(tree.lock_read())
-        manager = tree.get_shelf_manager()
-        shelves = manager.active_shelves()
-        if len(shelves) == 0:
-            note(gettext("No shelved changes."))
-            return 0
-        for shelf_id in reversed(shelves):
-            message = manager.get_metadata(shelf_id).get(b"message")
-            if message is None:
-                message = "<no message>"
-            self.outf.write("%3d: %s\n" % (shelf_id, message))
-        return 1
+        """List all shelved changes in the working tree."""
+        return _list_shelves(self, directory)
 
 
 class cmd_unshelve(Command):  # noqa: D101
@@ -8491,20 +8892,35 @@ class cmd_unshelve(Command):  # noqa: D101
             delete_only="Delete changes without applying them.",
             keep="Apply changes but don't delete them.",
         ),
+        Option("show-base", help="Show base revision text in conflicts."),
+        Option("list", help="List shelved changes."),
     ]
     _see_also = ["shelve"]
 
-    def run(self, shelf_id=None, action="apply", directory="."):
+    def run(
+        self,
+        shelf_id=None,
+        action="apply",
+        directory=".",
+        show_base=False,
+        list=False,
+    ):
         """Execute the unshelve command.
 
         Args:
             shelf_id: ID of shelf to unshelve.
             action: Action to perform with shelved changes.
             directory: Directory containing working tree.
+            show_base: Show base revision text in conflicts.
+            list: List shelved changes instead of unshelving.
         """
+        if list:
+            return _list_shelves(self, directory)
         from .shelf_ui import Unshelver
 
-        unshelver = Unshelver.from_args(shelf_id, action, directory=directory)
+        unshelver = Unshelver.from_args(
+            shelf_id, action, directory=directory, show_base=show_base
+        )
         try:
             unshelver.run()
         finally:
@@ -8535,6 +8951,10 @@ class cmd_clean_tree(Command):  # noqa: D101
             " backups, and failed selftest dirs.",
         ),
         Option("unknown", help="Delete files unknown to brz (default)."),
+        Option(
+            "all",
+            help="Shortcut for --unknown --ignored --detritus.",
+        ),
         Option("dry-run", help="Show files to delete instead of deleting them."),
         Option("force", help="Do not prompt before deleting."),
     ]
@@ -8544,6 +8964,7 @@ class cmd_clean_tree(Command):  # noqa: D101
         unknown=False,
         ignored=False,
         detritus=False,
+        all=False,
         dry_run=False,
         force=False,
         directory=".",
@@ -8560,6 +8981,10 @@ class cmd_clean_tree(Command):  # noqa: D101
         """
         from .clean_tree import clean_tree
 
+        if all:
+            unknown = True
+            ignored = True
+            detritus = True
         if not (unknown or ignored or detritus):
             unknown = True
         if dry_run:

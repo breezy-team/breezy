@@ -324,7 +324,14 @@ class _ChangeReporter:
             return
         if paths[1] == "" and versioned == "added" and self.suppress_root_add:
             return
-        if self.view_files and not osutils.is_inside_any(self.view_files, paths[1]):
+        # Skip the view-filter check when the "new" path is None (e.g. a
+        # file was removed): is_inside_any can't compare against None and
+        # we have nothing useful to filter on. Bug #1030689.
+        if (
+            self.view_files
+            and paths[1] is not None
+            and not osutils.is_inside_any(self.view_files, paths[1])
+        ):
             return
         if versioned == "unversioned":
             # skip ignored unversioned files if needed.

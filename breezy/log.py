@@ -1063,6 +1063,7 @@ def _match_filter(search_re, rev):
         "committer": (rev.committer,),
         "author": (rev.get_apparent_authors()),
         "bugs": list(_mod_revision.iter_bugs(rev)),
+        "branch-nick": (rev.properties.get("branch-nick", ""),),
     }
     strings[""] = [item for inner_list in strings.values() for item in inner_list]
     for k, v in search_re:
@@ -1937,10 +1938,9 @@ class ShortLogFormatter(LogFormatter):
             tags = " {{{}}}".format(", ".join(sorted(revision.tags)))
         to_file.write(
             indent
-            + "%*s %s\t%s%s%s\n"
-            % (
-                revno_width,
+            + "{:>{}} {}\t{}{}{}\n".format(
                 revision.revno or "",
+                revno_width,
                 self.short_author(revision.rev),
                 format_date(
                     revision.rev.timestamp,
@@ -2300,7 +2300,10 @@ def show_changed_revisions(branch, old_rh, new_rh, to_file=None, log_format="lon
     # removed revisions, it shouldn't be as important
     if base_idx < len(old_rh):
         to_file.write("*" * 60)
-        to_file.write("\nRemoved Revisions:\n")
+        to_file.write(
+            "\nRevisions no longer on the mainline (reordered by the "
+            "pulled-in history):\n"
+        )
         for i in range(base_idx, len(old_rh)):
             rev = branch.repository.get_revision(old_rh[i])
             lr = LogRevision(rev, i + 1, 0, None)
@@ -2389,7 +2392,10 @@ def show_branch_change(branch, output, old_revno, old_revision_id):
     lf = log_format(show_ids=False, to_file=output, show_timezone="original")
     if old_history != []:
         output.write("*" * 60)
-        output.write("\nRemoved Revisions:\n")
+        output.write(
+            "\nRevisions no longer on the mainline (reordered by the "
+            "pulled-in history):\n"
+        )
         show_flat_log(branch.repository, old_history, old_revno, lf)
         output.write("*" * 60)
         output.write("\n\n")

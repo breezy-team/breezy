@@ -83,6 +83,7 @@ __all__ = [
     "is_url",
     "join",
     "join_segment_parameters",
+    "join_segment_parameters_encoded",
     "join_segment_parameters_raw",
     "joinpath",
     "local_path_from_url",
@@ -96,6 +97,7 @@ __all__ = [
     "relative_url",
     "split",
     "split_segment_parameters",
+    "split_segment_parameters_decoded",
     "split_segment_parameters_raw",
     "splitpath",
     "strip_segment_parameters",
@@ -106,3 +108,40 @@ __all__ = [
     "unquote_to_bytes",
     "urlparse",
 ]
+
+
+# TODO: fold these into dromedary.urlutils; they wrap the raw pair to also
+# en/decode the values.
+def split_segment_parameters_decoded(url):
+    """Split the segment parameters of a URL, decoding the values.
+
+    Only the values are decoded. Keys are not.
+
+    Args:
+      url: A relative or absolute URL
+    Returns: (url, segment_parameters)
+    """
+    (base_url, parameters) = split_segment_parameters(url)
+    return (base_url, {key: unescape(value) for key, value in parameters.items()})
+
+
+def join_segment_parameters_encoded(url, parameters):
+    """Create a new URL by adding segment parameters, encoding the values.
+
+    Only the values are encoded, so a value may hold "/" or "," and still
+    come back unchanged from split_segment_parameters_decoded. Keys are
+    not encoded. Parameters already in the URL are kept as they are.
+
+    Args:
+      url: A URL, as string
+      parameters: Dictionary of parameters, keys and values as strings
+    Returns: the new URL
+    """
+    # A value that is not a str is left for join_segment_parameters to reject.
+    return join_segment_parameters(
+        url,
+        {
+            key: escape(value, safe="") if isinstance(value, str) else value
+            for key, value in parameters.items()
+        },
+    )

@@ -398,13 +398,26 @@ class LockDir(lock.Lock):
             if ui.ui_factory.get_boolean(f"Break (corrupt {self!r})"):
                 self.force_break_corrupt(e.file_data)
             return
-        if holder_info is not None and ui.ui_factory.confirm_action(
-            "Break %(lock_info)s",
-            "breezy.lockdir.break",
-            {"lock_info": str(holder_info)},
-        ):
-            result = self.force_break(holder_info)
-            ui.ui_factory.show_message(f"Broke lock {result.lock_url}")
+        if holder_info is not None:
+            if holder_info.is_lock_holder_known_alive():
+                if not ui.ui_factory.confirm_action(
+                    "Process %(pid)s on this machine still appears to be"
+                    " running and holding %(lock_info)s."
+                    " Break the lock anyway?",
+                    "breezy.lockdir.break_live",
+                    {
+                        "pid": holder_info.pid,
+                        "lock_info": str(holder_info),
+                    },
+                ):
+                    return
+            if ui.ui_factory.confirm_action(
+                "Break %(lock_info)s",
+                "breezy.lockdir.break",
+                {"lock_info": str(holder_info)},
+            ):
+                result = self.force_break(holder_info)
+                ui.ui_factory.show_message(f"Broke lock {result.lock_url}")
 
     def force_break(self, dead_holder_info):
         """Release a lock held by another process.

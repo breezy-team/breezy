@@ -22,7 +22,7 @@ from .. import urlutils
 from .._git_rs import bzr_url_to_git_url  # noqa: F401
 from .refs import ref_to_branch_name
 
-KNOWN_GIT_SCHEMES = ["git+ssh", "git", "http", "https", "ftp", "ssh"]
+KNOWN_GIT_SCHEMES = ["git+ssh", "git", "http", "https", "ftp", "ssh", "file"]
 SCHEME_REPLACEMENT = {
     "ssh": "git+ssh",
 }

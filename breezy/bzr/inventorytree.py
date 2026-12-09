@@ -18,7 +18,6 @@
 
 import contextlib
 import os
-import re
 import stat
 from collections import deque
 
@@ -975,6 +974,18 @@ class _SmartAddHelper:
         else:
             self.conflicts_related = conflicts_related
 
+    def _skip_invalid_path(self, path, abspath):
+        # Newlines and carriage returns break the dirstate.
+        if "\n" in path or "\r" in path:
+            trace.warning(f"skipping {abspath!r} (contains \\n or \\r)")
+            return True
+        # XML rejects the remaining C0 characters except tab, which
+        # normalizes to a space in the inventory's name attribute.
+        if any(ord(char) < 0x20 for char in path):
+            trace.warning(f"skipping {abspath!r} (contains an ASCII control character)")
+            return True
+        return False
+
     def add(self, file_list, recurse=True):
         """Add files to the tree.
 
@@ -1006,6 +1017,8 @@ class _SmartAddHelper:
                 raise errors.ForbiddenControlFileError(filename=filepath)
 
             abspath = self.tree.abspath(filepath)
+            if self._skip_invalid_path(filepath, abspath):
+                continue
             kind = file_kind(abspath)
             # ensure the named path is added, so that ignore rules in the later
             # directory walk dont skip it.
@@ -1029,7 +1042,6 @@ class _SmartAddHelper:
 
         things_to_add = list(self._gather_dirs_to_add(user_dirs))
 
-        illegalpath_re = re.compile(r"[\r\n]")
         for directory, inv_path, this_ie, parent_ie in things_to_add:
             # directory is tree-relative
             abspath = self.tree.abspath(directory)
@@ -1053,8 +1065,7 @@ class _SmartAddHelper:
                     "skipping %s (can't add file of kind '%s')", abspath, kind
                 )
                 continue
-            if illegalpath_re.search(directory):
-                trace.warning(f"skipping {abspath!r} (contains \\n or \\r)")
+            if self._skip_invalid_path(directory, abspath):
                 continue
             if directory in self.conflicts_related:
                 # If the file looks like one generated for a conflict, don't
@@ -1575,6 +1586,7 @@ class InterInventoryTree(InterTree):
         extra_trees=None,
         require_versioned=True,
         want_unversioned=False,
+        **kwargs,
     ):
         """Generate an iterator of changes between trees.
 
@@ -1934,6 +1946,7 @@ class InterCHKRevisionTree(InterInventoryTree):
         extra_trees=None,
         require_versioned=True,
         want_unversioned=False,
+        **kwargs,
     ):
         """Iterate changes between trees using CHK optimization.
 

@@ -18,8 +18,38 @@
 
 from ... import version_info  # noqa: F401
 from ...commands import plugin_cmds
+from ...hooks import install_lazy_named_hook
 
 plugin_cmds.register_lazy("cmd_github_login", ["gh-login"], __name__ + ".cmds")
+
+
+def _ssh_authentication_hint(host):
+    """Suggest how to set up SSH access to github.com."""
+    if host and host.rstrip(".").lower() == "github.com":
+        return (
+            "Use 'git' as the SSH username and add your SSH public key to "
+            "your GitHub account at https://github.com/settings/keys."
+        )
+    return None
+
+
+def _install_ssh_hint_hook():
+    # The hook landed in dromedary after 0.1.7; installing it eagerly on an
+    # older dromedary trips ``test_valid_lazy_hooks``.
+    try:
+        from dromedary.ssh import hooks as _ssh_hooks  # noqa: F401
+    except ImportError:
+        return
+    install_lazy_named_hook(
+        "dromedary.ssh",
+        "hooks",
+        "authentication_failure_hint",
+        _ssh_authentication_hint,
+        "GitHub SSH authentication hint",
+    )
+
+
+_install_ssh_hint_hook()
 
 
 from ...forge import forges

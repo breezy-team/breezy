@@ -73,7 +73,7 @@ class TestPack(tests.TestCaseWithTransport):
         # by 'brz pack'
         self._make_versioned_file("file0.txt")
         for i in range(5):
-            self._update_file("file0.txt", "HELLO %d\n" % i)
+            self._update_file("file0.txt", "HELLO {:d}\n".format(i))
 
         _out, _err = self.run_bzr(["pack", "--clean-obsolete-packs"])
 

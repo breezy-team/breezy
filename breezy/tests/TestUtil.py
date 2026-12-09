@@ -137,7 +137,7 @@ def _run_and_collect_case(case, res):
 class TestLoader(unittest.TestLoader):
     """Custom TestLoader to extend the stock python one."""
 
-    suiteClass = TestSuite  # noqa: N815
+    suiteClass = TestSuite
     # Memoize test names by test class dict
     test_func_names: dict[str, list[str]] = {}
 

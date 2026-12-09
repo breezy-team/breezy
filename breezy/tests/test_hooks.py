@@ -281,7 +281,7 @@ class TestHookErrors(tests.TestCase):
 class TestPickleHooksClasses(tests.TestCase):
     def test_classes(self):
         for cls in [Hooks, _mod_hooks.KnownHooksRegistry]:
-            self.assertIs(cls, pickle.loads(pickle.dumps(cls)))  # noqa: S301
+            self.assertIs(cls, pickle.loads(pickle.dumps(cls)))
 
 
 class TestHook(tests.TestCase):

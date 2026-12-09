@@ -17,7 +17,7 @@
 """Tests for Launchpad URI handling."""
 
 from ...tests import TestCase
-from . import uris
+from . import _ssh_authentication_hint, uris
 
 
 class TestWebRootForServiceRoot(TestCase):
@@ -33,3 +33,15 @@ class TestWebRootForServiceRoot(TestCase):
             "https://beta.launchpad.net",
             uris.web_root_for_service_root("https://api.beta.launchpad.net/"),
         )
+
+
+class TestSSHAuthenticationHint(TestCase):
+    def test_launchpad_hosts(self):
+        for host in ("bazaar.launchpad.net", "codehost.Bazaar.Launchpad.Net."):
+            hint = _ssh_authentication_hint(host)
+            self.assertIn("launchpad-login", hint)
+            self.assertIn("+editsshkeys", hint)
+
+    def test_other_hosts(self):
+        for host in ("example.com", "notbazaar.launchpad.net", "", None):
+            self.assertIsNone(_ssh_authentication_hint(host))

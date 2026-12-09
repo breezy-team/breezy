@@ -848,6 +848,15 @@ inventory::submit! {
 inventory::submit! {
     HelpTopic::new(
         Section::Concept,
+        "cherrypick",
+        "What cherrypicking is and how it differs from a regular merge",
+        help_topic_file!("cherrypick")
+    )
+}
+
+inventory::submit! {
+    HelpTopic::new(
+        Section::Concept,
         "content-filters",
         "Conversion of content into/from working trees",
         help_topic_file!("content-filters")
@@ -860,6 +869,24 @@ inventory::submit! {
         "diverged-branches",
         "How to fix diverged branches",
         help_topic_file!("diverged-branches")
+    )
+}
+
+inventory::submit! {
+    HelpTopic::new(
+        Section::Concept,
+        "file-ids",
+        "Information on file ids in Bazaar branches",
+        help_topic_file!("file-ids")
+    )
+}
+
+inventory::submit! {
+    HelpTopic::new(
+        Section::Concept,
+        "plugins",
+        "How to install and use Breezy plugins",
+        help_topic_file!("plugins")
     )
 }
 
@@ -1197,8 +1224,18 @@ pub fn help_text(
             let shadowed: Vec<String> = found[1..].iter().map(|f| f.shadowed_term()).collect();
             out.push_str(&(found[0].text)(&shadowed)?);
         }
-        // An alias that names no topic still reports its expansion.
-        Err(HelpError::NoHelpTopic(_)) if alias.is_some() => {}
+        // An alias that names no topic itself resolves to its target command's
+        // help (bug #621643), so users get the same output as for a builtin
+        // alias like ``brz help st``.
+        Err(HelpError::NoHelpTopic(_)) if alias.is_some() => {
+            if let Some(target) = alias.and_then(|a| a.first()) {
+                if let Ok(found) = search(indexes, Some(target)) {
+                    let shadowed: Vec<String> =
+                        found[1..].iter().map(|f| f.shadowed_term()).collect();
+                    out.push_str(&(found[0].text)(&shadowed)?);
+                }
+            }
+        }
         Err(e) => return Err(e),
     }
     if let Some(alias) = alias {
@@ -1413,6 +1450,16 @@ mod search_tests {
         let alias = vec!["commit".to_string()];
         assert_eq!(
             "'brz ci' is an alias for 'brz commit'.\n",
+            help_text(&[&a], Some("ci"), Some(&alias)).unwrap()
+        );
+    }
+
+    #[test]
+    fn help_text_for_alias_renders_target_command_help() {
+        let a = fake("", &["commit"]);
+        let alias = vec!["commit".to_string(), "--strict".to_string()];
+        assert_eq!(
+            "[commit]'brz ci' is an alias for 'brz commit --strict'.\n",
             help_text(&[&a], Some("ci"), Some(&alias)).unwrap()
         );
     }
