@@ -100,8 +100,11 @@ class StubSFTPServer(paramiko.SFTPServerInterface):
             #     foo/bar
             # win32 needs to use the Unicode APIs. so we require the
             # paths to be utf8 (Linux just uses bytestreams)
-            thispath = path.decode("utf8")
-            if path.startswith("/"):
+            if isinstance(path, bytes):
+                thispath = path.decode("utf8")
+            else:
+                thispath = path
+            if thispath.startswith("/"):
                 # Abspath H:/foo/bar
                 return os.path.normpath(thispath[1:])
             else:
