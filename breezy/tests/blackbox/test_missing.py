@@ -307,3 +307,18 @@ class TestMissing(tests.TestCaseWithTransport):
                 f"missing --log-format={log_format} ../b", working_dir="a", retcode=1
             )
             self.assertContainsString(out, "a-tag")
+
+    def test_missing_parent_alias(self):
+        # ``brz missing :parent`` resolves the alias through the directory
+        # service registry, matching ``brz pull :parent`` and so on.
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/f", b"initial\n")])
+        a_tree.add("f")
+        a_tree.commit(message="initial")
+
+        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        self.build_tree_contents([("b/f", b"initial\nmore\n")])
+        b_tree.commit(message="more")
+
+        out, _err = self.run_bzr("missing :parent", working_dir="b", retcode=1)
+        self.assertContainsString(out, "more")

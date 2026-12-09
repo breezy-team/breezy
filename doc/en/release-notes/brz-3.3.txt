@@ -481,6 +481,11 @@ brz 3.3.27
    to get this was a Python one-liner.
    (#83874, Jelmer Vernooĳ)
 
+ * ``brz missing :parent`` (and the other ``:``-prefixed aliases)
+   are now resolved through the directory service registry, matching
+   ``brz pull`` and friends.  ``location_to_url`` also no longer
+   misinterprets a directory-service URL such as ``lp:foo`` as an
+   rcp-style ``ssh://lp/foo`` location. (#785633, Jelmer Vernooĳ)
 
 brz 3.3.26
 ##########
