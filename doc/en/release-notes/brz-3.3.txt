@@ -95,6 +95,11 @@ brz 3.3.27
    ``doc.bazaar.canonical.com`` in the user guide and developer
    docs; those domains are gone.  (#1045415, Jelmer Vernooĳ)
 
+ * ``brz pull FILE`` where ``FILE`` is a regular file (and not a
+   valid merge directive) now says so and suggests ``patch`` or a
+   proper bundle, instead of a bare ``Not a branch`` error.
+   (#59670, Jelmer Vernooĳ)
+
  * ``breezy.ui`` module docstring now explains the ``ui_factory``
    module-level attribute and how to replace it from an embedding
    program.  (#529760, Jelmer Vernooĳ)
