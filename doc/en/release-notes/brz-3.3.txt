@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * The ``ssh://`` unsupported-protocol error now also mentions
+   ``sftp://`` for plain file transfer alongside ``bzr+ssh`` and
+   ``git+ssh``. (#347986, Jelmer Vernooĳ)
+
  * In a checkout, ``brz missing`` now falls back to the bound master
    branch as the peer location if no parent and no explicit location
    were given, instead of refusing to run. (#127918, Jelmer Vernooĳ)
