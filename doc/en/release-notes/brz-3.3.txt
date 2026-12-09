@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``trace.mutter`` no longer re-raises when the underlying trace
+   file is closed or returns ``[Errno 22] Invalid argument``; this
+   stops a closed stderr (common when breezy is embedded in a GUI)
+   from killing the caller. (#603389, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
