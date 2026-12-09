@@ -33,13 +33,23 @@ def _ssh_authentication_hint(host):
     return None
 
 
-install_lazy_named_hook(
-    "breezy.transport.ssh",
-    "hooks",
-    "authentication_failure_hint",
-    _ssh_authentication_hint,
-    "GitHub SSH authentication hint",
-)
+def _install_ssh_hint_hook():
+    # The hook landed in dromedary after 0.1.7; installing it eagerly on an
+    # older dromedary trips ``test_valid_lazy_hooks``.
+    try:
+        from dromedary.ssh import hooks as _ssh_hooks  # noqa: F401
+    except ImportError:
+        return
+    install_lazy_named_hook(
+        "dromedary.ssh",
+        "hooks",
+        "authentication_failure_hint",
+        _ssh_authentication_hint,
+        "GitHub SSH authentication hint",
+    )
+
+
+_install_ssh_hint_hook()
 
 
 from ...forge import forges
