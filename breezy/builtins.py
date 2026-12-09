@@ -2788,6 +2788,16 @@ class cmd_diff(Command):
             "check-style",
             help=("Warn if trailing whitespace or spurious changes have been  added."),
         ),
+        RegistryOption.from_kwargs(
+            "algorithm",
+            help="Sequence-matching algorithm to use.",
+            title="Diff algorithm",
+            value_switches=False,
+            enum_switch=True,
+            patience="Patience diff (default; often better on code).",
+            myers="difflib-based Myers diff (sometimes produces smaller "
+            "hunks when adjacent sections repeat).",
+        ),
     ]
 
     aliases = ["di", "dif"]
@@ -2804,6 +2814,7 @@ class cmd_diff(Command):
         new=None,
         using=None,
         format=None,
+        algorithm="patience",
         context=None,
         color="never",
     ):
@@ -2858,6 +2869,18 @@ class cmd_diff(Command):
             from .colordiff import DiffWriter
 
             outf = DiffWriter(outf)
+        if algorithm == "myers":
+            import difflib
+
+            sequence_matcher = difflib.SequenceMatcher
+        elif algorithm in ("patience", None):
+            import patiencediff
+
+            sequence_matcher = patiencediff.PatienceSequenceMatcher
+        else:
+            raise errors.CommandError(
+                gettext("Unknown diff algorithm: %s") % (algorithm,)
+            )
         return show_diff_trees(
             old_tree,
             new_tree,
@@ -2871,6 +2894,7 @@ class cmd_diff(Command):
             using=using,
             context=context,
             format_cls=format,
+            sequence_matcher=sequence_matcher,
         )
 
 

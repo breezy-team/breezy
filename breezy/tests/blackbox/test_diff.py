@@ -186,6 +186,32 @@ class TestDiff(DiffBase):
             error_regexes=("are mutually exclusive",),
         )
 
+    def test_diff_algorithm_myers_tighter_than_patience(self):
+        """``--algorithm=myers`` can give tighter hunks on repeating anchors."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents(
+            [("a", b" x\n  A\n y\n x\n  B\n y\n x\n  C\n y\n x\n  D\n y\n")]
+        )
+        tree.add("a")
+        tree.commit("initial")
+        self.build_tree_contents(
+            [("a", b" x\n  A\n y\n x\n  b\n y\n x\n  c\n y\n x\n  d\n y\n")]
+        )
+        patience = self.run_bzr("diff", retcode=1)[0]
+        myers = self.run_bzr("diff --algorithm=myers", retcode=1)[0]
+
+        def count_diff_lines(text):
+            return sum(
+                1
+                for line in text.splitlines()
+                if (line.startswith("+") and not line.startswith("+++"))
+                or (line.startswith("-") and not line.startswith("---"))
+            )
+
+        # Myers should have fewer ``+``/``-`` lines (each line is just
+        # the single changed character).
+        self.assertLess(count_diff_lines(myers), count_diff_lines(patience))
+
     def test_diff_nonexistent_revision(self):
         _out, _err = self.run_bzr(
             "diff -r 123",
