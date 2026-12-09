@@ -75,6 +75,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``transport.LateReadError`` now implements ``seek`` and ``tell``,
+   so callers that use ``readv`` on a path that cannot be read
+   (such as a directory) get a clean ``ReadError`` instead of an
+   ``AttributeError``. (#400003, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########

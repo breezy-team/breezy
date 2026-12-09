@@ -239,6 +239,12 @@ class LateReadError:
     def readlines(self):
         self._fail()
 
+    def seek(self, offset, whence=0):
+        self._fail()
+
+    def tell(self):
+        self._fail()
+
 
 class FileStream:
     """Base class for FileStreams."""

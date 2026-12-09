@@ -142,6 +142,12 @@ class TestTransport(tests.TestCase):
         self.assertRaises(errors.ReadError, a_file.read, 40)
         a_file.close()
 
+    def test_LateReadError_seek_and_tell(self):
+        """``seek`` and ``tell`` on a LateReadError raise ReadError too."""
+        a_file = transport.LateReadError("a path")
+        self.assertRaises(errors.ReadError, a_file.seek, 0)
+        self.assertRaises(errors.ReadError, a_file.tell)
+
     def test_local_abspath_non_local_transport(self):
         # the base implementation should throw
         t = memory.MemoryTransport()
