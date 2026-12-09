@@ -411,9 +411,10 @@ if have_ctypes_win32:
             )
             if handle in (INVALID_HANDLE_VALUE, 0):
                 e = ctypes.WinError()
-                if e.args[0] == ERROR_ACCESS_DENIED:
+                code = getattr(e, "winerror", None) or e.args[0]
+                if code == ERROR_ACCESS_DENIED:
                     raise errors.LockFailed(filename, e)
-                if e.args[0] == ERROR_SHARING_VIOLATION:
+                if code == ERROR_SHARING_VIOLATION:
                     raise errors.LockContention(filename, e)
                 raise e
             fd = msvcrt.open_osfhandle(handle, cflags)
