@@ -63,7 +63,6 @@ dev = [
     "testtools>=2.8",
     "testscenarios",
     "python-subunit",
-    "flake8",
     "cython>=0.29",
     "ruff",
 ]

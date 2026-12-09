@@ -32,7 +32,7 @@ BRZ_PLUGIN_PATH=-site:-user
 sw = $(sort $(wildcard $(1)))
 
 
-.PHONY: all clean realclean extensions flake8 api-docs check-nodocs check
+.PHONY: all clean realclean extensions ruff api-docs check-nodocs check
 
 all: extensions
 
@@ -67,12 +67,9 @@ check-ci: docs extensions brz
 brz:
 	$(PYTHON) setup.py build_rust -i $(PYTHON_BUILDFLAGS)
 
-# Run Python style checker (apt-get install flake8)
-#
-# Note that at present this gives many false warnings, because it doesn't
-# know about identifiers loaded through lazy_import.
-flake8:
-	$(PYTHON) -m flake8 breezy
+# Run Python style checker (pip install ruff)
+ruff:
+	$(PYTHON) -m ruff check breezy
 
 mypy:
 	$(PYTHON) -m mypy breezy
