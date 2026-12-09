@@ -15,6 +15,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
 import contextlib
+import difflib
 import os
 import re
 import subprocess
@@ -826,6 +827,51 @@ class TestShowDiffTrees(tests.TestCaseWithTransport):
             b"test_txt": test_txt.encode("cp1251"),
         }
         self.assertEqualDiff(output, shouldbe)
+
+    def test_sequence_matcher(self):
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree_contents(
+            [("tree/a", b" x\n  A\n y\n x\n  B\n y\n x\n  C\n y\n x\n  D\n y\n")]
+        )
+        tree.add("a")
+        tree.commit("initial")
+        self.build_tree_contents(
+            [("tree/a", b" x\n  A\n y\n x\n  b\n y\n x\n  c\n y\n x\n  d\n y\n")]
+        )
+        default_out = BytesIO()
+        diff.show_diff_trees(tree.basis_tree(), tree, default_out)
+        myers_out = BytesIO()
+        diff.show_diff_trees(
+            tree.basis_tree(),
+            tree,
+            myers_out,
+            sequence_matcher=difflib.SequenceMatcher,
+        )
+        self.assertEqual(
+            b"=== modified file 'a'\n"
+            b"--- a/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            b"+++ b/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            b"@@ -2,11 +2,11 @@\n"
+            b"   A\n"
+            b"  y\n"
+            b"  x\n"
+            b"-  B\n"
+            b"+  b\n"
+            b"  y\n"
+            b"  x\n"
+            b"-  C\n"
+            b"+  c\n"
+            b"  y\n"
+            b"  x\n"
+            b"-  D\n"
+            b"+  d\n"
+            b"  y\n\n",
+            subst_dates(myers_out.getvalue()),
+        )
+        self.assertNotEqual(
+            subst_dates(default_out.getvalue()),
+            subst_dates(myers_out.getvalue()),
+        )
 
 
 class DiffWasIs(diff.DiffPath):
