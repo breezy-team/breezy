@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz commit --commit-time`` now accepts fractional seconds in
+   the timestamp (as produced by, for example, ``stat --style=
+   full-iso``); the sub-second portion is discarded since commits
+   are stored at second precision. (#804967, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 

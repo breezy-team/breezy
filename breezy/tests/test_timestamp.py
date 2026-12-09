@@ -77,6 +77,16 @@ class TestPatchHeader(tests.TestCase):
             (1173193459, -5 * 3600),
             timestamp.parse_patch_date("2007-03-06     10:04:19     -0500"),
         )
+        # Fractional seconds (as emitted by ``stat --style=full-iso``)
+        # are accepted and ignored.
+        self.assertEqual(
+            (1173193459, -5 * 3600),
+            timestamp.parse_patch_date("2007-03-06 10:04:19.000000000 -0500"),
+        )
+        self.assertEqual(
+            (1173193459, -5 * 3600),
+            timestamp.parse_patch_date("2007-03-06 10:04:19.123 -0500"),
+        )
 
     def test_parse_patch_date_bad(self):
         self.assertRaises(ValueError, timestamp.parse_patch_date, "NOT A TIME")

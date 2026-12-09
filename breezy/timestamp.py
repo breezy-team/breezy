@@ -135,10 +135,13 @@ def format_patch_date(secs, offset=0):
     return osutils.format_date(secs, offset=offset, date_fmt="%Y-%m-%d %H:%M:%S")
 
 
-# Format for patch dates: %Y-%m-%d %H:%M:%S [+-]%H%M
+# Format for patch dates: %Y-%m-%d %H:%M:%S[.FRAC] [+-]%H%M
 # Groups: 1 = %Y-%m-%d %H:%M:%S; 2 = [+-]%H; 3 = %M
-RE_PATCHDATE = re.compile("(\\d+-\\d+-\\d+\\s+\\d+:\\d+:\\d+)\\s*([+-]\\d\\d)(\\d\\d)$")
-RE_PATCHDATE_NOOFFSET = re.compile("\\d+-\\d+-\\d+\\s+\\d+:\\d+:\\d+$")
+# Fractional seconds (as produced by e.g. ``stat --style=full-iso``)
+# are accepted and discarded since the underlying storage is
+# second-precision.
+RE_PATCHDATE = re.compile(r"(\d+-\d+-\d+\s+\d+:\d+:\d+)(?:\.\d+)?\s*([+-]\d\d)(\d\d)$")
+RE_PATCHDATE_NOOFFSET = re.compile(r"\d+-\d+-\d+\s+\d+:\d+:\d+(?:\.\d+)?$")
 
 
 def parse_patch_date(date_str):
