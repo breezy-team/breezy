@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz log`` now suggests ``--include-merged`` when a start
+   revision cannot be found in the end revision's history (for
+   example when the start revision lives inside a merge).
+   (#527871, Jelmer Vernooĳ)
+
  * ``trace.mutter`` no longer re-raises when the underlying trace
    file is closed or returns ``[Errno 22] Invalid argument``; this
    stops a closed stderr (common when breezy is embedded in a GUI)

@@ -781,10 +781,15 @@ def _generate_all_revisions(
                 # No merged revisions found
                 return initial_revisions
         except _StartNotLinearAncestor:
-            # A merge was never detected so the lower revision limit can't
-            # be nested down somewhere
+            # A merge was never detected so the lower revision limit
+            # can't be nested down somewhere.  Hint at
+            # ``--include-merged`` since the revision may be reachable
+            # only via a merge.
             raise errors.CommandError(
-                gettext("Start revision not found in history of end revision.")
+                gettext(
+                    "Start revision not found in history of end revision. "
+                    "Use ``--include-merged`` to search inside merges."
+                )
             )
 
     # We exit the loop above because we encounter a revision with merges, from
