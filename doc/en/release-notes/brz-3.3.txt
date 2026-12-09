@@ -214,6 +214,11 @@ brz 3.3.26
    stacking, making clear that the new branch really is stacked.
    (#395277, Jelmer Vernooĳ)
 
+ * ``brz removed`` and ``brz renamed`` are now aliases for
+   ``brz deleted`` and ``brz renames``, matching the past-tense wording
+   of ``brz status`` and the ``remove`` / ``rename`` commands.
+   (#134796, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
