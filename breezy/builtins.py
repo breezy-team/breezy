@@ -1463,23 +1463,49 @@ class cmd_pull(Command):
         if revision is not None:
             revision_id = revision.as_revision_id(branch_from)
 
-        if tree_to is not None:
-            view_info = _get_view_info_for_change_reporter(tree_to)
-            change_reporter = delta._ChangeReporter(
-                unversioned_filter=tree_to.is_ignored, view_info=view_info
-            )
-            result = tree_to.pull(
-                branch_from,
-                overwrite=overwrite,
-                stop_revision=revision_id,
-                change_reporter=change_reporter,
-                local=local,
-                show_base=show_base,
-            )
-        else:
-            result = branch_to.pull(
-                branch_from, overwrite=overwrite, stop_revision=revision_id, local=local
-            )
+        try:
+            if tree_to is not None:
+                view_info = _get_view_info_for_change_reporter(tree_to)
+                change_reporter = delta._ChangeReporter(
+                    unversioned_filter=tree_to.is_ignored, view_info=view_info
+                )
+                result = tree_to.pull(
+                    branch_from,
+                    overwrite=overwrite,
+                    stop_revision=revision_id,
+                    change_reporter=change_reporter,
+                    local=local,
+                    show_base=show_base,
+                )
+            else:
+                result = branch_to.pull(
+                    branch_from,
+                    overwrite=overwrite,
+                    stop_revision=revision_id,
+                    local=local,
+                )
+        except (errors.ReadOnlyError, errors.TransportNotPossible) as exc:
+            # Pulling into a checkout also writes to the master branch.
+            # If that master is read-only (typically because its URL is
+            # http(s) rather than ssh), the user probably wanted
+            # ``brz update`` or ``brz pull --local``.
+            bound_to = None
+            if not local:
+                try:
+                    bound_to = branch_to.get_bound_location()
+                except (NotImplementedError, errors.NotStacked):
+                    bound_to = None
+            if bound_to:
+                raise errors.CommandError(
+                    gettext(
+                        "Cannot pull into a checkout whose master branch is "
+                        "read-only (%s): use 'brz update' to refresh the "
+                        "checkout, or 'brz pull --local' to pull into just "
+                        "this checkout."
+                    )
+                    % bound_to
+                ) from exc
+            raise
 
         result.report(self.outf)
         if verbose and result.old_revid != result.new_revid:
