@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz pull FILE`` where ``FILE`` is a regular file (and not a
+   valid merge directive) now says so and suggests ``patch`` or a
+   proper bundle, instead of a bare ``Not a branch`` error.
+   (#59670, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 

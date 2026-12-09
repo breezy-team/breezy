@@ -23,7 +23,7 @@ import sys
 from breezy import branch, debug, osutils, tests, uncommit, urlutils, workingtree
 from breezy.bzr import remote
 from breezy.directory_service import directories
-from breezy.tests import fixtures, script
+from breezy.tests import fixtures, http_server, script
 
 
 class TestPull(tests.TestCaseWithTransport):
@@ -40,6 +40,87 @@ class TestPull(tests.TestCaseWithTransport):
         tree.add("goodbye")
         tree.commit(message="setup")
         return tree
+
+    def test_pull_from_regular_file(self):
+        """``brz pull FILE`` where ``FILE`` is a regular file (not a
+        bundle) now points at ``patch`` instead of reporting
+        ``Not a branch``.
+        """
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/patch.txt", b"not a bundle\n")])
+        out, err = self.run_bzr("pull patch.txt", retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: patch.txt is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_regular_file_url(self):
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("patch.txt", b"not a bundle\n")])
+        url = urlutils.local_path_to_url("patch.txt")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {url} is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_regular_file_smart_server(self):
+        self.setup_smart_server_with_call_log()
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("patch.txt", b"not a bundle\n")])
+        url = self.get_url("patch.txt")
+        self.assertStartsWith(url, "bzr://")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {url} is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_regular_file_http(self):
+        self.transport_readonly_server = http_server.HttpServer
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("patch.txt", b"not a bundle\n")])
+        url = self.get_readonly_url("patch.txt")
+        self.assertStartsWith(url, "http://")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {url} is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_http_directory(self):
+        self.transport_readonly_server = http_server.HttpServer
+        self.make_branch_and_tree("a")
+        self.build_tree(["somedir/"])
+        url = self.get_readonly_url("somedir")
+        self.assertStartsWith(url, "http://")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"{url} is permanently redirected to {url}/\n"
+            f'brz: ERROR: Not a branch: "{url}/".\n',
+            err,
+        )
+        root_url = self.get_readonly_url()
+        out, err = self.run_bzr(["pull", root_url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(f'brz: ERROR: Not a branch: "{root_url}".\n', err)
 
     def test_pull(self):
         """Pull changes from one branch to another."""

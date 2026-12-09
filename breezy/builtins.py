@@ -1362,7 +1362,37 @@ class cmd_pull(Command):
             )
             branch_from = branch_to
         else:
-            branch_from = Branch.open(location, possible_transports=possible_transports)
+            from_transport = transport.get_transport(
+                location, possible_transports=possible_transports
+            )
+            try:
+                branch_from = Branch.open_from_transport(
+                    from_transport, possible_transports=possible_transports
+                )
+            except errors.NotBranchError as exc:
+                # If ``location`` is a regular file, the user probably
+                # handed us a patch or a corrupt bundle; point them at
+                # the right tool instead of a bare "Not a branch".
+                parent_transport = from_transport.clone("..")
+                filename = parent_transport.relpath(from_transport.base)
+                if filename:
+                    try:
+                        parent_transport.get_bytes(filename)
+                    except (errors.TransportError, errors.PathError):
+                        pass
+                    else:
+                        # TODO: Suggest ``brz patch`` once breezy supports a
+                        # patch command.
+                        raise errors.CommandError(
+                            gettext(
+                                "%s is a file, not a branch.  If it is a "
+                                "patch, apply it with ``patch``; if you "
+                                "meant to pull a bundle, make sure the "
+                                "file is a valid merge directive."
+                            )
+                            % location
+                        ) from exc
+                raise
             self.enter_context(branch_from.lock_read())
             # Remembers if asked explicitly or no previous location is set
             if remember or (remember is None and branch_to.get_parent() is None):
