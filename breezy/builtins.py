@@ -1292,6 +1292,7 @@ class cmd_pull(Command):
         ),
         Option("show-base", help="Show base revision text in conflicts."),
         Option("overwrite-tags", help="Overwrite tags only."),
+        "log-format",
     ]
     takes_args = ["location?"]
     encoding_type = "replace"
@@ -1307,6 +1308,7 @@ class cmd_pull(Command):
         local=False,
         show_base=False,
         overwrite_tags=False,
+        log_format=None,
     ):
         if overwrite:
             overwrite = ["history", "tags"]
@@ -1402,7 +1404,11 @@ class cmd_pull(Command):
         result.report(self.outf)
         if verbose and result.old_revid != result.new_revid:
             log.show_branch_change(
-                branch_to, self.outf, result.old_revno, result.old_revid
+                branch_to,
+                self.outf,
+                result.old_revno,
+                result.old_revid,
+                log_format=log_format,
             )
         if getattr(result, "tag_conflicts", None):
             return 1

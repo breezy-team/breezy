@@ -212,6 +212,10 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz pull`` accepts ``--log-format`` to override the formatter
+   used for the verbose listing of pulled revisions, matching
+   ``brz log``'s ``--log-format``. (#53872, Jelmer Vernooĳ)
+
  * ``brz remove-tree`` error messages now include the offending
    location, so passing multiple paths makes it clear which one
    had no working tree, which was a lightweight checkout, or which

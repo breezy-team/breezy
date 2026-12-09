@@ -366,6 +366,14 @@ class TestPull(tests.TestCaseWithTransport):
         self.assertContainsRe(out, r"\n {4}1 .*\n {6}setup\n")
         self.assertNotContainsRe(out, r"revno: 1\ncommitter: .*\nbranch nick: source")
 
+    def test_pull_verbose_log_format_override(self):
+        """``brz pull -v --log-format=line`` picks the line formatter."""
+        self.example_branch("source")
+        self.make_branch_and_tree("target")
+        out = self.run_bzr("pull -v --log-format=line source -d target")[0]
+        self.assertContainsRe(out, r"1: .*setup")
+        self.assertNotContainsRe(out, r"revno: 1\ncommitter: ")
+
     def test_pull_smart_bound_branch(self):
         self.setup_smart_server_with_call_log()
         parent = self.make_branch_and_tree("parent")
