@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``Not a branch`` errors with non-ASCII paths now show the actual
+   characters (e.g. ``Not a branch: "/tmp/Тест/"``) instead of
+   ``%XX`` percent-escaped bytes.  (#680508, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 

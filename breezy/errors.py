@@ -429,9 +429,12 @@ class NotBranchError(PathError):
     _fmt = 'Not a branch: "%(path)s"%(detail)s.'
 
     def __init__(self, path, detail=None, controldir=None):
-        from . import urlutils
+        from . import osutils, urlutils
 
-        path = urlutils.unescape_for_display(path, "ascii")
+        # Decode ``%xx`` escapes with the terminal encoding so paths
+        # with non-ASCII characters show up as readable text rather
+        # than ``%D0%A2...`` percent-escapes.
+        path = urlutils.unescape_for_display(path, osutils.get_terminal_encoding())
         if detail is not None:
             detail = ": " + detail
         self.detail = detail

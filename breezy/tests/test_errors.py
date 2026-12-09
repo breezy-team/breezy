@@ -376,6 +376,12 @@ class TestErrors(tests.TestCase):
         err = errors.NotBranchError("path")
         self.assertEqual('Not a branch: "path".', str(err))
 
+    def test_not_branch_decodes_percent_escapes(self):
+        """A ``file://`` URL with percent-encoded non-ASCII decodes
+        to the readable local path in the error message."""
+        err = errors.NotBranchError("file:///tmp/%D0%A2%D0%B5%D1%81%D1%82/")
+        self.assertEqual('Not a branch: "/tmp/Тест/".', str(err))
+
     def test_not_branch_bzrdir_with_recursive_not_branch_error(self):
         class FakeBzrDir:
             def open_repository(self):
