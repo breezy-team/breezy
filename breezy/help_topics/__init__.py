@@ -250,9 +250,6 @@ topic_registry.register_lazy(
 # Note that we might choose to remove these from the online help in the
 # future or implement them via loading content from files. In the meantime,
 # please keep them concise.
-# TODO: cherrypick, file-ids and plugins topics added on 3.3 are not yet
-# registered on the Rust side; expose them from src/help.rs so ``brz help
-# cherrypick`` etc. work.
 
 
 class HelpTopicIndex:

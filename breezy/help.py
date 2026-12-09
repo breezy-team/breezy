@@ -58,9 +58,6 @@ def help(topic=None, outfile=None):
     """Write the help for the specific topic to outfile."""
     if outfile is None:
         outfile = ui.ui_factory.make_output_stream()
-    # TODO: user-defined aliases that are not themselves known help topics
-    # should resolve to the target command's help (see 3.3 bug fix). The Rust
-    # implementation currently only emits the "is an alias for" line.
     outfile.write(_help_rs.help_text(topic))
 
 
