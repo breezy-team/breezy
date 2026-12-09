@@ -2140,31 +2140,33 @@ class BranchPushResult(_Result):
     def report(self, to_file: TextIO) -> None:
         from breezy.i18n import gettext, ngettext
 
-        # TODO: This function gets passed a to_file, but then
-        # ignores it and calls note() instead. This is also
-        # inconsistent with PullResult(), which writes to stdout.
-        # -- JRV20110901, bug #838853
         tag_conflicts = getattr(self, "tag_conflicts", None)
         tag_updates = getattr(self, "tag_updates", None)
         if not is_quiet():
             if self.old_revid != self.new_revid:
                 if self.new_revno is not None:
-                    note(gettext("Pushed up to revision %d."), self.new_revno)
+                    to_file.write(
+                        gettext("Pushed up to revision %d.\n") % self.new_revno
+                    )
                 else:
-                    note(
-                        gettext("Pushed up to revision id %s."),
-                        self.new_revid.decode("utf-8"),
+                    to_file.write(
+                        gettext("Pushed up to revision id %s.\n")
+                        % self.new_revid.decode("utf-8")
                     )
             if tag_updates:
-                note(
-                    ngettext("%d tag updated.", "%d tags updated.", len(tag_updates))
+                to_file.write(
+                    ngettext(
+                        "%d tag updated.\n",
+                        "%d tags updated.\n",
+                        len(tag_updates),
+                    )
                     % len(tag_updates)
                 )
             if self.old_revid == self.new_revid and not tag_updates:
                 if not tag_conflicts:
-                    note(gettext("No new revisions or tags to push."))
+                    to_file.write(gettext("No new revisions or tags to push.\n"))
                 else:
-                    note(gettext("No new revisions to push."))
+                    to_file.write(gettext("No new revisions to push.\n"))
         self._show_tag_conficts(to_file)
 
 

@@ -164,8 +164,8 @@ class TestGitBlackBox(ExternalBase):
         output, error = self.run_bzr(
             ["push", "-Ocalculate_revnos=no", "-d", "foo", "bla"]
         )
-        self.assertEqual("", output)
-        self.assertContainsRe(error, "Pushed up to revision id git(.*).\n")
+        self.assertContainsRe(output, "^Pushed up to revision id git(.*).\n$")
+        self.assertNotIn("Pushed up to", error)
 
     def test_merge(self):
         self.run_bzr(["init", "--git", "orig"])
@@ -191,12 +191,11 @@ class TestGitBlackBox(ExternalBase):
         self.run_bzr(["merge", "-d", "foo", "foo1"])
         self.run_bzr(["commit", "--unchanged", "-m", "merge", "foo"])
         output, error = self.run_bzr(["push", "--lossy", "-r1.1.1", "-d", "foo", "bla"])
-        self.assertEqual("", output)
+        self.assertEqual("Pushed up to revision 2.\n", output)
         self.assertEqual(
             "Pushing from a Bazaar to a Git repository. For better "
             "performance, push into a Bazaar repository.\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 2.\n",
+            "All changes applied successfully.\n",
             error,
         )
 
@@ -206,22 +205,20 @@ class TestGitBlackBox(ExternalBase):
         self.run_bzr(["commit", "--unchanged", "-m", "bla", "foo"])
         self.run_bzr(["commit", "--unchanged", "-m", "bla", "foo"])
         output, error = self.run_bzr(["push", "--lossy", "-d", "foo", "bla"])
-        self.assertEqual("", output)
+        self.assertEqual("Pushed up to revision 2.\n", output)
         self.assertEqual(
             "Pushing from a Bazaar to a Git repository. For better "
             "performance, push into a Bazaar repository.\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 2.\n",
+            "All changes applied successfully.\n",
             error,
         )
         self.run_bzr(["commit", "--unchanged", "-m", "bla", "foo"])
         output, error = self.run_bzr(["push", "--lossy", "-d", "foo", "bla"])
-        self.assertEqual("", output)
+        self.assertEqual("Pushed up to revision 3.\n", output)
         self.assertEqual(
             "Pushing from a Bazaar to a Git repository. For better "
             "performance, push into a Bazaar repository.\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 3.\n",
+            "All changes applied successfully.\n",
             error,
         )
 
