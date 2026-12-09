@@ -169,12 +169,15 @@ def location_to_url(location, purpose=None, base=None):
     if location.startswith("file:") and not location.startswith("file://"):
         return urlutils.join(urlutils.local_path_to_url("."), location[5:])
 
-    try:
-        url = rcp_location_to_url(location, scheme="ssh")
-    except ValueError:
-        pass
-    else:
-        return url
+    # Leave registered directory-service prefixes (e.g. ``lp:foo``) alone
+    # so ``rcp_location_to_url`` doesn't mis-parse them as ``ssh://lp/foo``.
+    if directories.get_prefix(location) is None:
+        try:
+            url = rcp_location_to_url(location, scheme="ssh")
+        except ValueError:
+            pass
+        else:
+            return url
 
     if not urlutils.is_url(location):
         return urlutils.local_path_to_url(location)
