@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz whoami`` rejects identities containing line breaks instead
+   of silently storing them.  Such values would otherwise break
+   testament generation for any revision they committed.
+   (#791068, Jelmer Vernooĳ)
+
  * The ``ssh://`` unsupported-protocol error now also mentions
    ``sftp://`` for plain file transfer alongside ``bzr+ssh`` and
    ``git+ssh``. (#347986, Jelmer Vernooĳ)
