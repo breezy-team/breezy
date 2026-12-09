@@ -22,7 +22,7 @@
 # TODO: `help commands --all` should show hidden commands
 
 from . import commands as _mod_commands
-from . import errors, help_topics, osutils, plugin, ui, utextwrap
+from . import errors, help_topics, osutils, plugin, trace, ui, utextwrap
 
 
 class NoHelpTopic(errors.BzrError):
@@ -88,8 +88,18 @@ def _help_commands_to_text(topic):
     else:
         hidden = False
     names = list(_mod_commands.all_command_names())
-    commands = ((n, _mod_commands.get_cmd_object(n)) for n in names)
-    shown_commands = [(n, o) for n, o in commands if o.hidden == hidden]
+
+    def _iter_commands():
+        for name in names:
+            try:
+                yield name, _mod_commands.get_cmd_object(name)
+            except ImportError as exc:
+                # A plugin lazily registered this command but failed to
+                # import at look-up time.  Log and skip it so the whole
+                # command list still renders.
+                trace.mutter("Skipping %s in help listing: %s", name, exc)
+
+    shown_commands = [(n, o) for n, o in _iter_commands() if o.hidden == hidden]
     max_name = max(len(n) for n, o in shown_commands)
     indent = " " * (max_name + 1)
     width = osutils.terminal_width()

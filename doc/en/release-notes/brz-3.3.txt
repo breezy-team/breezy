@@ -273,6 +273,11 @@ brz 3.3.27
  * Regression test: ``brz rm \\`` (backslash filename) no longer
    crashes with IndexError. (#176263, Jelmer Vernooĳ)
 
+ * ``brz help commands`` no longer crashes when a plugin's lazily
+   registered command fails to import; the broken command is
+   quietly skipped so the rest of the listing still renders.
+   (#599567, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
