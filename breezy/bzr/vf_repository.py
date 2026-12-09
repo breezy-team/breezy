@@ -2537,6 +2537,17 @@ class InterVersionedFileRepository(InterRepository):
 
 
 class InterDifferingSerializer(InterVersionedFileRepository):
+    """Fetches revisions between two repositories that use different
+    on-disk serializations.
+
+    The matching-format fetcher in ``InterVersionedFileRepository``
+    requires both sides to share serializer formats.  When they differ,
+    ``InterDifferingSerializer`` falls back to a per-revision copy that
+    re-serializes each revision from the source model into the target
+    model.  It is slower than the matching-format path but makes
+    cross-format upgrades (e.g. plain pack to 2a rich-root) possible.
+    """
+
     @classmethod
     def _get_repo_format_to_test(self):
         return None
