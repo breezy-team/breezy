@@ -890,6 +890,19 @@ class Repository(controldir.ControlComponent, _RelockDebugMixin):
         """
         raise NotImplementedError(self.has_revisions)
 
+    def is_empty(self):
+        """Return True if this repository contains no revisions.
+
+        Useful for callers (plugins such as bzr-svn) that want to skip
+        expensive setup when they already know there is nothing to
+        compare against.  Subclasses may override with a cheaper
+        implementation.
+        """
+        with self.lock_read():
+            for _ in self.all_revision_ids():
+                return False
+            return True
+
     def get_revision(self, revision_id):
         """Return the Revision object for a named revision."""
         with self.lock_read():
