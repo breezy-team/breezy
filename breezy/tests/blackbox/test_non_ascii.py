@@ -492,12 +492,9 @@ class TestNonAscii(tests.TestCaseWithTransport):
         fname = self.info["filename"] + "2"
         self.build_tree_contents([(fname, b"unknown\n")])
 
-        # TODO: jam 20060112 brz unknowns is the only one which
-        #       quotes paths do we really want it to?
-        #       awilkins 20080521 added and modified do it now as well
         txt = self.run_bzr_decode("unknowns")
         self._check_OSX_can_roundtrip(self.info["filename"])
-        self.assertEqual('"{}"\n'.format(fname), txt)
+        self.assertEqual(fname + "\n", txt)
 
         self.run_bzr_decode("unknowns", encoding="ascii", fail=True)
 
