@@ -161,7 +161,13 @@ def _show_push_branch(
         # Remembers if asked explicitly or no previous location is set
         if remember or (remember is None and br_from.get_push_location() is None):
             # FIXME: Should be done only if we succeed ? -- vila 2012-01-18
-            br_from.set_push_location(br_to.base)
+            # A read-only source branch is a valid thing to push from
+            # (eg. mirroring); ignore the failure to persist the push
+            # location rather than aborting the push itself.
+            try:
+                br_from.set_push_location(br_to.base)
+            except (errors.TransportNotPossible, errors.ReadOnlyError):
+                pass
     else:
         if stacked_on is not None:
             warning(
