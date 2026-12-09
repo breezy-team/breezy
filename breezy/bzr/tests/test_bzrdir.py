@@ -1660,3 +1660,42 @@ class TestBzrFormat(TestCase):
     def test_feature_with_space(self):
         # spaces are not allowed in feature names
         self.assertRaises(ValueError, SampleBzrFormat.register_feature, b"nested trees")
+
+
+class TestBzrProberHttpStatus(TestCase):
+    """BzrProber translates certain HTTP statuses on ``.bzr/branch-format``."""
+
+    def _probe_raising(self, exc):
+        from breezy.bzr import BzrProber
+
+        class _StubTransport:
+            base = "http://example.invalid/"
+
+            def get_bytes(self, path):
+                raise exc
+
+        return BzrProber.probe_transport(_StubTransport())
+
+    def test_http_405_is_not_a_branch(self):
+        self.assertRaises(
+            errors.NotBranchError,
+            self._probe_raising,
+            errors.UnexpectedHttpStatus(
+                "http://example.invalid/.bzr/branch-format", 405
+            ),
+        )
+
+    def test_http_403_is_not_a_branch(self):
+        self.assertRaises(
+            errors.NotBranchError,
+            self._probe_raising,
+            errors.UnexpectedHttpStatus(
+                "http://example.invalid/.bzr/branch-format", 403
+            ),
+        )
+
+    def test_http_503_bubbles_up(self):
+        err = errors.UnexpectedHttpStatus(
+            "http://example.invalid/.bzr/branch-format", 503
+        )
+        self.assertRaises(errors.UnexpectedHttpStatus, self._probe_raising, err)
