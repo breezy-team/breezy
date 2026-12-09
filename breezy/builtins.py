@@ -1159,7 +1159,7 @@ class cmd_mv(Command):
             rel_names = list(tree.get_canonical_paths(rel_names))
             # Record the kind of each source before we rename, so the
             # output can indicate directories with a trailing slash
-            #.
+            # .
             src_kinds = {}
             for src in rel_names[:-1]:
                 try:
@@ -1669,6 +1669,30 @@ class cmd_branch(Command):
     ):
         from breezy import switch as _mod_switch
 
+        # Check the target location early so we don't spend time opening
+        # a remote source branch only to error out at the end.
+        if to_location is None:
+            derived_to_location = urlutils.derive_to_location(from_location)
+        else:
+            derived_to_location = to_location
+        to_transport = transport.get_transport(derived_to_location, purpose="write")
+        if to_transport.has("."):
+            try:
+                existing_dir = controldir.ControlDir.open_from_transport(to_transport)
+            except errors.NotBranchError:
+                if not use_existing_dir:
+                    raise errors.CommandError(
+                        gettext('Target directory "%s" already exists.')
+                        % derived_to_location
+                    )
+            else:
+                try:
+                    existing_dir.open_branch()
+                except errors.NotBranchError:
+                    pass
+                else:
+                    raise errors.AlreadyBranchError(derived_to_location)
+
         accelerator_tree, br_from = controldir.ControlDir.open_tree_or_branch(
             from_location, name=colocated_branch
         )
@@ -1693,8 +1717,7 @@ class cmd_branch(Command):
             # RBC 20060209
             revision_id = br_from.last_revision()
         if to_location is None:
-            to_location = urlutils.derive_to_location(from_location)
-        to_transport = transport.get_transport(to_location, purpose="write")
+            to_location = derived_to_location
         try:
             to_transport.mkdir(".")
         except transport.FileExists:
