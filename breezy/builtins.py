@@ -5295,7 +5295,7 @@ class cmd_merge(Command):
         revision=None,
         force=False,
         merge_type=None,
-        show_base=False,
+        show_base=None,
         reprocess=None,
         remember=None,
         uncommitted=False,
@@ -5316,6 +5316,11 @@ class cmd_merge(Command):
         verified = "inapplicable"
 
         tree = WorkingTree.open_containing(directory)[0]
+        if show_base is None:
+            # Fall back to the ``merge.show_base`` config option so users
+            # who always want base-revision text in conflict markers can
+            # set it once and not type ``--show-base`` every time.
+            show_base = tree.branch.get_config_stack().get("merge.show_base")
         if tree.branch.last_revision() == _mod_revision.NULL_REVISION:
             raise errors.CommandError(
                 gettext(

@@ -83,6 +83,27 @@ class TestMerge(tests.TestCaseWithTransport):
         d.commit("h")
         self.run_bzr("merge . --reprocess --merge-type weave")
 
+    def test_merge_show_base_from_config(self):
+        """``merge.show_base`` config enables base markers by default."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/f", b"line1\n")])
+        a_tree.add("f")
+        a_tree.commit("init")
+        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        self.build_tree_contents([("a/f", b"change-a\n")])
+        a_tree.commit("A")
+        self.build_tree_contents([("b/f", b"change-b\n")])
+        b_tree.commit("B")
+        b_tree.branch.get_config_stack().set("merge.show_base", "True")
+        self.run_bzr("merge ../a", working_dir="b", retcode=1)
+        with open("b/f") as f:
+            self.assertContainsString(f.read(), "||||||| BASE-REVISION")
+        # --no-show-base still wins.
+        b_tree.revert(backups=False)
+        self.run_bzr("merge ../a --no-show-base", working_dir="b", retcode=1)
+        with open("b/f") as f:
+            self.assertNotIn("BASE-REVISION", f.read())
+
     def test_merge(self):
         a_tree = self.example_branch("a")
         ancestor = a_tree.branch.revno()

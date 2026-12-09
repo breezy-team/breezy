@@ -2749,6 +2749,20 @@ may be provided by plugins.
 option_registry.register_lazy("mail_client", "breezy.mail_client", "opt_mail_client")
 option_registry.register(
     Option(
+        "merge.show_base",
+        default=False,
+        from_unicode=bool_from_store,
+        help="""\
+Default for ``brz merge --show-base``.
+
+When true, text conflicts include the base-revision contents in
+addition to THIS and OTHER.  Pass ``--no-show-base`` to override on
+a single command.
+""",
+    )
+)
+option_registry.register(
+    Option(
         "output_encoding",
         help="Unicode encoding for output (terminal encoding if not specified).",
     )

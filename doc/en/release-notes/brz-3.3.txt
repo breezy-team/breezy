@@ -75,6 +75,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz merge`` learns the ``merge.show_base`` configuration
+   option. Set it to ``True`` to always include base-revision text
+   in conflict markers; ``--no-show-base`` still overrides.
+   (#562669, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
