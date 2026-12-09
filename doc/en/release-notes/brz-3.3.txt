@@ -75,6 +75,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz modified``, ``brz added`` and ``brz unknowns`` now print
+   paths verbatim instead of wrapping names with "unusual" characters
+   (spaces, ``+``, ``#``, ...) in double quotes; use ``--null`` for
+   shell-safe output. (#544297, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########

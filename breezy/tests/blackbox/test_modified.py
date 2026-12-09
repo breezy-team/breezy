@@ -26,8 +26,16 @@ class TestModified(TestCaseWithTransport):
         self._test_modified("a", "a")
 
     def test_modified_with_spaces(self):
-        """Test that 'modified' command reports modified files with spaces in their names quoted."""
-        self._test_modified("a filename with spaces", '"a filename with spaces"')
+        """Test that 'modified' command reports filenames with spaces verbatim."""
+        self._test_modified("a filename with spaces", "a filename with spaces")
+
+    def test_modified_shell_chars_not_quoted(self):
+        """Filenames with ``+``, ``#`` etc. are printed verbatim.
+
+        ``brz modified`` is newline-separated by design; use ``--null`` for
+        shell-safe output.
+        """
+        self._test_modified("20_memtest86+", "20_memtest86+")
 
     def _test_modified(self, name, output):
         def check_modified(expected, null=False):
