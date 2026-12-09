@@ -275,6 +275,14 @@ def _open_brz_log():
         # handlers registered for "brz"' when something goes wrong on the
         # server. (bug #503886)
         sys.stderr.write("failed to open trace file: {}\n".format(e))
+        # A permission-denied on the log file usually means the user
+        # doesn't own it (e.g. it was created by root under sudo).
+        # Point them at BRZ_LOG so they can redirect without chowning.
+        if e.errno == errno.EACCES:
+            sys.stderr.write(
+                "Set BRZ_LOG to another path (or /dev/null to disable) "
+                "if the log file is not owned by you.\n"
+            )
     # TODO: What should happen if we fail to open the trace file?  Maybe the
     # objects should be pointed at /dev/null or the equivalent?  Currently
     # returns None which will cause failures later.
