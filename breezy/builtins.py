@@ -527,10 +527,13 @@ class cmd_remove_tree(Command):
             try:
                 working = d.open_workingtree()
             except errors.NoWorkingTree as exc:
-                raise errors.CommandError(gettext("No working tree to remove")) from exc
+                raise errors.CommandError(
+                    gettext("No working tree to remove at %s") % location
+                ) from exc
             except errors.NotLocalUrl as exc:
                 raise errors.CommandError(
-                    gettext("You cannot remove the working tree of a remote path")
+                    gettext("You cannot remove the working tree of a remote path: %s")
+                    % location
                 ) from exc
             if not force:
                 if working.has_changes():
@@ -541,8 +544,10 @@ class cmd_remove_tree(Command):
             if working.user_url != working.branch.user_url:
                 raise errors.CommandError(
                     gettext(
-                        "You cannot remove the working tree from a lightweight checkout"
+                        "You cannot remove the working tree from a "
+                        "lightweight checkout: %s"
                     )
+                    % location
                 )
 
             d.destroy_workingtree()
