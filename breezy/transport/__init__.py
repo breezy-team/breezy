@@ -221,7 +221,7 @@ class LateReadError:
         # If there was an error raised, prefer the original one
         try:
             self.close()
-        except:
+        except BaseException:
             if exc_type is None:
                 raise
         return False
@@ -1407,7 +1407,7 @@ class ConnectedTransport(Transport):
             # exposed.
             netloc = "{}@{}".format(urlutils.quote(user), netloc)
         if port is not None:
-            netloc = "%s:%d" % (netloc, port)
+            netloc = "{}:{:d}".format(netloc, port)
         path = urlutils.escape(path)
         return urlutils.urlparse.urlunparse((scheme, netloc, path, None, None, None))
 

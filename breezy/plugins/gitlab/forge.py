@@ -634,9 +634,8 @@ class GitLab(Forge):
         return self._list_paged(path, parameters, per_page=DEFAULT_PAGE_SIZE)
 
     def _get_merge_request(self, project, merge_id):
-        path = "projects/%s/merge_requests/%d" % (
-            urlutils.quote(str(project), ""),
-            merge_id,
+        path = "projects/{}/merge_requests/{:d}".format(
+            urlutils.quote(str(project), ""), merge_id
         )
         url = self._api_url(path)
         response = self._api_request("GET", url)

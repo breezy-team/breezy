@@ -144,6 +144,7 @@ ignore = [
     "D402",  # Missing blank line after last section
     "E402",  # module level import not at top of file
     "E741",  # ambiguous variable name
+    "F403",  # unable to detect undefined names from star imports
     "F405",  # name may be undefined, or defined from star imports
     "N801",  # Naming convention violation: invalid constant name
     "N802",  # Naming convention violation: invalid variable name
@@ -184,6 +185,16 @@ unfixable = ["ANN204"]
 
 [tool.ruff.lint.extend-per-file-ignores]
 "breezy/plugins/po_merge/tests/test_po_merge.py" = ["RUF001"]
+"breezy/tests/test_annotate.py" = ["N816"]
+"breezy/tests/test_utextwrap.py" = ["N816"]
+"breezy/util/simplemapi.py" = ["N803", "N815", "N816"]
+# Test files commonly use broad assertions, insecure randomness, permissive
+# modes and fake credentials; none of this is a security concern for tests.
+"breezy/tests/**/*.py" = ["B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607"]
+"breezy/bzr/tests/**/*.py" = ["B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607"]
+"breezy/plugins/**/tests/**/*.py" = ["B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607"]
+"breezy/git/tests/**/*.py" = ["B017", "N803", "N805", "N815", "S102", "S103", "S301", "S307", "S311", "S324", "S607"]
+"tools/**/*.py" = ["S102", "S606", "S607"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

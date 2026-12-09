@@ -258,7 +258,7 @@ class TestGitBlackBox(ExternalBase):
 
     def test_commit_without_revno(self):
         GitRepo.init(self.test_dir)
-        output, error = self.run_bzr(
+        _output, error = self.run_bzr(
             ["commit", "-Ocalculate_revnos=yes", "--unchanged", "-m", "one"]
         )
         self.assertContainsRe(error, "Committed revision 1.")

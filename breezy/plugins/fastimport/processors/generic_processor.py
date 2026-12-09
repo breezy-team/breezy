@@ -130,7 +130,7 @@ class GenericProcessor(processor.ImportProcessor):
         self._start_time = time.time()
         self._load_info_and_params()
         if self.total_commits:
-            self.note("Starting import of %d commits ..." % (self.total_commits,))
+            self.note("Starting import of {:d} commits ...".format(self.total_commits))
         else:
             self.note("Starting import ...")
         self.cache_mgr = cache_manager.CacheManager(

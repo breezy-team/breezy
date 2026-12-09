@@ -194,7 +194,7 @@ class InterToDummyVcsBranch(branch.GenericInterBranch):
                 rev = self.source.repository.get_revision(revid)
                 tree = self.source.repository.revision_tree(revid)
 
-                def get_file_with_stat(path):
+                def get_file_with_stat(path, tree=tree):
                     return (tree.get_file(path), None)
 
                 tree.get_file_with_stat = get_file_with_stat

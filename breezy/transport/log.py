@@ -104,7 +104,7 @@ class TransportLogDecorator(decorator.TransportDecorator):
             result = getattr(self._decorated, methodname)(*args, **kwargs)
         except Exception as e:
             mutter("  --> {}".format(e))
-            mutter("      %.03fs" % (time.time() - before))
+            mutter("      {:.03f}s".format(time.time() - before))
             raise
         return self._show_result(before, methodname, result)
 
@@ -125,17 +125,14 @@ class TransportLogDecorator(decorator.TransportDecorator):
         if getvalue is not None:
             val = repr(getvalue())
             result_len = len(val)
-            shown_result = "%s(%s) (%d bytes)" % (
-                result.__class__.__name__,
-                self._shorten(val),
-                result_len,
+            shown_result = "{}({}) ({:d} bytes)".format(
+                result.__class__.__name__, self._shorten(val), result_len
             )
         elif methodname == "readv":
             num_hunks = len(result)
             total_bytes = sum((len(d) for o, d in result))
-            shown_result = "readv response, %d hunks, %d total bytes" % (
-                num_hunks,
-                total_bytes,
+            shown_result = "readv response, {:d} hunks, {:d} total bytes".format(
+                num_hunks, total_bytes
             )
             result_len = total_bytes
         else:
@@ -149,7 +146,11 @@ class TransportLogDecorator(decorator.TransportDecorator):
             if result_len and elapsed > 0:
                 # this is the rate of higher-level data, not the raw network
                 # speed using base-10 units (see HACKING.txt).
-                mutter("      %9.03fs %8dkB/s" % (elapsed, result_len / elapsed / 1000))
+                mutter(
+                    "      {:9.03f}s {:8d}kB/s".format(
+                        elapsed, result_len / elapsed / 1000
+                    )
+                )
             else:
                 mutter("      {:9.3f}s".format(elapsed))
         return return_result

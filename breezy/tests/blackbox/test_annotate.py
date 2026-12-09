@@ -110,20 +110,16 @@ class TestAnnotate(tests.TestCaseWithTransport):
         self.assertEqual("", err)
         self.assertEqualDiff(
             """\
-%*s | my helicopter
-%*s | your helicopter
-%*s | all of
-%*s | our helicopters
-"""
-            % (
-                max_len,
+{:>{w}} | my helicopter
+{:>{w}} | your helicopter
+{:>{w}} | all of
+{:>{w}} | our helicopters
+""".format(
                 self.revision_id_1.decode("utf-8"),
-                max_len,
                 self.revision_id_3.decode("utf-8"),
-                max_len,
                 self.revision_id_4.decode("utf-8"),
-                max_len,
                 "",
+                w=max_len,
             ),
             out,
         )
@@ -247,11 +243,11 @@ class TestSimpleAnnotate(tests.TestCaseWithTransport):
         out, _err = self.run_bzr(["annotate", "file"])
         email = config.extract_email_address(wt.branch.get_config_stack().get("email"))
         self.assertEqual(
-            "3?    %-7s | local\n"
+            "3?    {:<7} | local\n"
             "1     test@ho | foo\n"
             "1.1.1 test@ho | bar\n"
             "2     test@ho | baz\n"
-            "1     test@ho | gam\n" % email[:7],
+            "1     test@ho | gam\n".format(email[:7]),
             out,
         )
 

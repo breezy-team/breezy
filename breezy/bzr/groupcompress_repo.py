@@ -283,9 +283,9 @@ class GCCHKPacker(Packer):
                         # TODO: consider how to treat externally referenced chk
                         #       pages as 'external_references' so that we
                         #       always fill them in for stacked branches
-                        if value not in next_keys and value in remaining_keys:
-                            keys_by_search_prefix.setdefault(prefix, []).append(value)
-                            next_keys.add(value)
+                        if value not in next_keys and value in remaining_keys:  # noqa: B023
+                            keys_by_search_prefix.setdefault(prefix, []).append(value)  # noqa: B023
+                            next_keys.add(value)  # noqa: B023
 
                 def handle_leaf_node(node):
                     # Store is None, because we know we have a LeafNode, and we
@@ -294,7 +294,7 @@ class GCCHKPacker(Packer):
                         self._text_refs.add(chk_map._bytes_to_text_key(bytes))
 
                 def next_stream():
-                    stream = source_vf.get_record_stream(cur_keys, "as-requested", True)
+                    stream = source_vf.get_record_stream(cur_keys, "as-requested", True)  # noqa: B023
                     for record in stream:
                         if record.storage_kind == "absent":
                             # An absent CHK record: we assume that the missing

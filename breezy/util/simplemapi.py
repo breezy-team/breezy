@@ -163,7 +163,7 @@ class MAPIError(WindowsError):  # type: ignore
         self.code = code
 
     def __str__(self):
-        return "MAPI error %d" % (self.code,)
+        return "MAPI error {:d}".format(self.code)
 
 
 def _logon(profileName=None, password=None):

@@ -76,4 +76,4 @@ class DisconnectingServer(test_server.TestingTCPServerInAThread):
 
     def get_url(self):
         """Return the url of the server."""
-        return "bzr://%s:%d/" % self.server.server_address
+        return "bzr://{}:{:d}/".format(*self.server.server_address)

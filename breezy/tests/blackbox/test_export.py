@@ -439,9 +439,7 @@ class TestExport(TestCaseWithTransport):
         tree.commit("1")
         self.run_bzr(["export", "-x", "b/c", "out.tar", "branch"])
         with tarfile.open("out.tar") as tf:
-            self.assertEqual(
-                ["out/a", "out/b", "out/b/d"], sorted(tf.getnames())
-            )
+            self.assertEqual(["out/a", "out/b", "out/b/d"], sorted(tf.getnames()))
 
     def test_zip_export_exclude(self):
         tree = self.make_branch_and_tree("branch")
@@ -450,9 +448,7 @@ class TestExport(TestCaseWithTransport):
         tree.commit("1")
         self.run_bzr(["export", "-x", "b/c", "out.zip", "branch"])
         with zipfile.ZipFile("out.zip") as zf:
-            self.assertEqual(
-                ["out/a", "out/b/", "out/b/d"], sorted(zf.namelist())
-            )
+            self.assertEqual(["out/a", "out/b/", "out/b/d"], sorted(zf.namelist()))
 
     def test_export_exclude_multiple(self):
         tree = self.make_branch_and_tree("branch")

@@ -641,7 +641,7 @@ class TestingSmartServer(TestingThreadingTCPServer, server.SmartTCPServer):
 
     def get_url(self):
         """Return the url of the server."""
-        return "bzr://%s:%d/" % self.server_address
+        return "bzr://{}:{:d}/".format(*self.server_address)
 
 
 class SmartTCPServer_for_testing(TestingTCPServerInAThread):

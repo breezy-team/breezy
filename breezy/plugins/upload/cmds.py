@@ -300,10 +300,10 @@ class BzrUploader:
         import random
         import time
 
-        stamp = ".tmp.%.9f.%d.%d" % (
+        stamp = ".tmp.{:.9f}.{:d}.{:d}".format(
             time.time(),
             os.getpid(),
-            random.randint(0, 0x7FFFFFFF),
+            random.randint(0, 0x7FFFFFFF),  # noqa: S311
         )
         if not self.quiet:
             self.outf.write("Renaming {} to {}\n".format(old_relpath, new_relpath))

@@ -292,8 +292,9 @@ class _SFTPReadvHelper:
                 if len(data) != cur_size:
                     raise AssertionError(
                         "We must have miscalulated."
-                        " We expected %d bytes, but only found %d"
-                        % (cur_size, len(data))
+                        " We expected {:d} bytes, but only found {:d}".format(
+                            cur_size, len(data)
+                        )
                     )
                 yield cur_offset, data
                 try:
@@ -467,11 +468,11 @@ class SFTPTransport(ConnectedTransport):
 
     def _put(self, abspath, f, mode=None):
         """Helper function so both put() and copy_abspaths can reuse the code."""
-        tmp_abspath = "%s.tmp.%.9f.%d.%d" % (
+        tmp_abspath = "{}.tmp.{:.9f}.{:d}.{:d}".format(
             abspath,
             time.time(),
             os.getpid(),
-            random.randint(0, 0x7FFFFFFF),
+            random.randint(0, 0x7FFFFFFF),  # noqa: S311
         )
         fout = self._sftp_open_exclusive(tmp_abspath, mode=mode)
         closed = False
@@ -513,7 +514,7 @@ class SFTPTransport(ConnectedTransport):
                 if not closed:
                     fout.close()
                 self._get_sftp().remove(tmp_abspath)
-            except:
+            except BaseException:
                 # raise the saved except
                 raise e
             # raise the original with its traceback if we can.

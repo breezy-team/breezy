@@ -3109,7 +3109,7 @@ class _KnitGraphIndex:
                 parents = tuple(parents)
                 if key_dependencies is not None:
                     key_dependencies.add_references(key, parents)
-            index, pos, size = access_memo
+            _index, pos, size = access_memo
             if b"no-eol" in options:
                 value = b"N"
             else:

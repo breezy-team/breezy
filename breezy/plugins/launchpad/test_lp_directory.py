@@ -73,7 +73,8 @@ class ResolveMalformedUrlTests(TestCase):
 
     def test_missing_project_mentions_path_and_syntax(self):
         """When the project has no git repo, name the path and show the
-        full lp:~owner/project/branch syntax so users can fix typos."""
+        full lp:~owner/project/branch syntax so users can fix typos.
+        """
         from . import lp_api, lp_directory
 
         class _Repos:

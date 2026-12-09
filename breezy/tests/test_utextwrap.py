@@ -36,7 +36,7 @@ class TestUTextWrap(tests.TestCase):
         self.assertEqual(
             w._width(text),
             expected_width,
-            "Width of %r should be %d" % (text, expected_width),
+            "Width of {!r} should be {:d}".format(text, expected_width),
         )
 
     def test_width(self):

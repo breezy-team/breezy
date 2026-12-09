@@ -40,7 +40,7 @@ from ... import config, debug, errors, osutils, trace, transport, ui, urlutils
 from ...bzr.smart import medium
 from ...trace import mutter, mutter_callsite
 from ...transport import ConnectedTransport, NoSuchFile, UnusableRedirect
-from . import default_user_agent, ssl
+from . import default_user_agent
 
 # TODO: handle_response should be integrated into the http/__init__.py
 from .response import handle_response
@@ -775,10 +775,10 @@ class AbstractHTTPHandler(urllib.request.AbstractHTTPHandler):
                     )
                 )
             if "http" in debug.debug_flags:
-                version = "HTTP/%d.%d"
+                version = "HTTP/{:d}.{:d}"
                 try:
-                    version = version % (resp.version / 10, resp.version % 10)
-                except:
+                    version = version.format(resp.version / 10, resp.version % 10)
+                except (ValueError, TypeError):
                     version = "HTTP/{!r}".format(resp.version)
                 trace.mutter("< {} {} {}".format(version, resp.code, resp.msg))
                 # Use the raw header lines instead of treating resp.info() as a
@@ -1112,7 +1112,7 @@ class ProxyHandler(urllib.request.ProxyHandler):
         if ":" in phost:  # IPv6
             phost = "[{}]".format(phost)
         if parsed_url.port is not None:
-            phost += ":%d" % parsed_url.port
+            phost += ":{:d}".format(parsed_url.port)
         request.set_proxy(phost, type)
         if self._debuglevel >= 3:
             print("set_proxy: proxy set to {}://{}".format(type, phost))
@@ -1529,7 +1529,9 @@ def get_digest_algorithm_impls(algorithm):
 
 
 def get_new_cnonce(nonce, nonce_count):
-    raw = "%s:%d:%s:%s" % (nonce, nonce_count, time.ctime(), osutils.rand_chars(8))
+    raw = "{}:{:d}:{}:{}".format(
+        nonce, nonce_count, time.ctime(), osutils.rand_chars(8)
+    )
     return osutils.sha_string(raw.encode("utf-8"))[:16]
 
 
@@ -1992,11 +1994,7 @@ class HttpTransport(ConnectedTransport):
         """Does the target location exist?"""
         response = self._head(relpath)
 
-        code = response.status
-        if code == 200:  # "ok",
-            return True
-        else:
-            return False
+        return response.status == 200
 
     def get(self, relpath):
         """Get the file at the given relative path.
@@ -2034,14 +2032,16 @@ class HttpTransport(ConnectedTransport):
             # We don't know which, but one of the ranges we specified was
             # wrong.
             raise errors.InvalidHttpRange(
-                abspath, range_header, "Server return code %d" % response.status
+                abspath, range_header, "Server return code {:d}".format(response.status)
             )
         elif response.status == 400:
             if range_header:
                 # We don't know which, but one of the ranges we specified was
                 # wrong.
                 raise errors.InvalidHttpRange(
-                    abspath, range_header, "Server return code %d" % response.status
+                    abspath,
+                    range_header,
+                    "Server return code {:d}".format(response.status),
                 )
             else:
                 raise errors.BadHttpRequest(abspath, response.reason)
@@ -2479,10 +2479,12 @@ class HttpTransport(ConnectedTransport):
         """
         strings = []
         for offset in ranges:
-            strings.append("%d-%d" % (offset.start, offset.start + offset.length - 1))
+            strings.append(
+                "{:d}-{:d}".format(offset.start, offset.start + offset.length - 1)
+            )
 
         if tail_amount:
-            strings.append("-%d" % tail_amount)
+            strings.append("-{:d}".format(tail_amount))
 
         return ",".join(strings)
 

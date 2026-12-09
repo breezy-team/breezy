@@ -814,7 +814,7 @@ class GitHub(Forge):
         query.append("author:{}".format(author))
         for issue in self._search_issues(query=" ".join(query)):
 
-            def retrieve_full():
+            def retrieve_full(issue=issue):
                 response = self._api_request("GET", issue["pull_request"]["url"])
                 if response.status != 200:
                     raise UnexpectedHttpStatus(

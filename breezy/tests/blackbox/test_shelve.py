@@ -114,7 +114,7 @@ contents of file
         self.build_tree_contents([("file", b"line1\nshelved\nline3\n")])
         self.run_bzr(["shelve", "--all", "-m", "test"])
         self.build_tree_contents([("file", b"line1\nconflict\nline3\n")])
-        out, err = self.run_bzr(["unshelve", "--show-base"])
+        _out, _err = self.run_bzr(["unshelve", "--show-base"])
         with open("file", "rb") as f:
             contents = f.read()
         self.assertIn(b"||||||| BASE-REVISION", contents)

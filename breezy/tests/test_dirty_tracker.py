@@ -55,11 +55,11 @@ class DirtyTrackerTests(TestCaseWithTransport):
         try:
             with self.tracker:
                 self.build_tree_contents(
-                    [("tree/f%d" % d, "content") for d in range(100)]
+                    [("tree/f{:d}".format(d), "content") for d in range(100)]
                 )
                 self.assertTrue(self.tracker.is_dirty())
                 self.assertEqual(
-                    self.tracker.relpaths(), {"f%d" % d for d in range(100)}
+                    self.tracker.relpaths(), {"f{:d}".format(d) for d in range(100)}
                 )
         except breezy.dirty_tracker.TooManyOpenFiles:
             self.skipTest("Too many open files")

@@ -480,7 +480,7 @@ class TestUsesAuthConfig(TestCaseWithSFTPServer):
                 {"sftptest": {"scheme": "ssh", "port": port, "user": "bar"}}
             )
             conf._save()
-        t = _mod_transport.get_transport_from_url("sftp://localhost:%d" % port)
+        t = _mod_transport.get_transport_from_url("sftp://localhost:{:d}".format(port))
         # force a connection to be performed.
         t.has("foo")
         return t

@@ -270,7 +270,7 @@ class _CallTreeFilter:
         for entry in self.data:
             totaltime = int(entry.totaltime * 1000)
             max_cost = max(max_cost, totaltime)
-        self.out_file.write("summary: %d\n" % (max_cost,))
+        self.out_file.write("summary: {:d}\n".format(max_cost))
 
     def _entry(self, entry):
         out_file = self.out_file
@@ -284,7 +284,7 @@ class _CallTreeFilter:
         if isinstance(code, str):
             out_file.write("0  {}\n".format(inlinetime))
         else:
-            out_file.write("%d %d\n" % (code.co_firstlineno, inlinetime))
+            out_file.write("{:d} {:d}\n".format(code.co_firstlineno, inlinetime))
         # recursive calls are counted in entry.calls
         if entry.calls:
             calls = entry.calls
@@ -305,12 +305,14 @@ class _CallTreeFilter:
         if isinstance(code, str):
             out_file.write("cfi=~\n")
             out_file.write("cfn={}\n".format(label(code, True)))
-            out_file.write("calls=%d 0\n" % (subentry.callcount,))
+            out_file.write("calls={:d} 0\n".format(subentry.callcount))
         else:
             out_file.write("cfi={}\n".format(code.co_filename))
             out_file.write("cfn={}\n".format(label(code, True)))
-            out_file.write("calls=%d %d\n" % (subentry.callcount, code.co_firstlineno))
-        out_file.write("%d %d\n" % (lineno, totaltime))
+            out_file.write(
+                "calls={:d} {:d}\n".format(subentry.callcount, code.co_firstlineno)
+            )
+        out_file.write("{:d} {:d}\n".format(lineno, totaltime))
 
 
 _fn2mod: dict[str, object] = {}
@@ -335,9 +337,9 @@ def label(code, calltree=False):
         else:
             mname = _fn2mod[code.co_filename] = "<{}>".format(code.co_filename)
     if calltree:
-        return "%s %s:%d" % (code.co_name, mname, code.co_firstlineno)
+        return "{} {}:{:d}".format(code.co_name, mname, code.co_firstlineno)
     else:
-        return "%s:%d(%s)" % (mname, code.co_firstlineno, code.co_name)
+        return "{}:{:d}({})".format(mname, code.co_firstlineno, code.co_name)
 
 
 def main():

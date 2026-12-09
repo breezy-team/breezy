@@ -124,7 +124,7 @@ def _help_on_topics(dummy):
     out = []
     for topic in topics:
         summary = topic_registry.get_summary(topic)
-        out.append("%-*s %s\n" % (lmax, topic, summary))
+        out.append("{:<{}} {}\n".format(topic, lmax, summary))
     return "".join(out)
 
 
@@ -211,7 +211,7 @@ def _help_on_transport(name):
         help_lines = textwrap.wrap(help, maxl - prefix_width, break_long_words=False)
         line_with_indent = "\n" + " " * prefix_width
         help_text = line_with_indent.join(help_lines)
-        return "%-20s%s\n" % (proto, help_text)
+        return "{:<20}{}\n".format(proto, help_text)
 
     def key_func(a):
         return a[: a.rfind("://")]

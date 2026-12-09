@@ -333,7 +333,7 @@ class TestCat(script.TestCaseWithTransportAndScript):
         self.assertEqual(None, err)
 
     def test_cat_input_to_file(self):
-        retcode, out, err = self.run_command(["cat", ">file"], "content\n", None, None)
+        _retcode, out, err = self.run_command(["cat", ">file"], "content\n", None, None)
         self.assertFileEqual("content\n", "file")
         self.assertEqual(None, out)
         self.assertEqual(None, err)
@@ -462,7 +462,7 @@ $ echo foo
         self.assertEqual(None, err)
 
     def test_echo_appended(self):
-        retcode, out, err = self.run_command(
+        _retcode, out, err = self.run_command(
             ["echo", "hello", ">file"], None, None, None
         )
         self.assertEqual(None, out)

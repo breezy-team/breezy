@@ -330,7 +330,7 @@ def external_diff(old_label, oldlines, new_label, newlines, to_file, diff_opts):
             diffcmd.extend(diff_opts)
 
         pipe = _spawn_external_diff(diffcmd, capture_errors=True)
-        out, err = pipe.communicate()
+        out, _err = pipe.communicate()
         rc = pipe.returncode
 
         # internal_diff() adds a trailing newline, add one here for consistency

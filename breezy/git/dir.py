@@ -673,12 +673,8 @@ class LocalGitDir(GitDir):
             except NoSuchFile:
                 base_url = self.user_url.rstrip("/")
             else:
-                base_url = (
-                    urlutils.local_path_to_url(decode_git_path(commondir)).rstrip(
-                        "/.git/"
-                    )
-                    + "/"
-                )
+                commondir_url = urlutils.local_path_to_url(decode_git_path(commondir))
+                base_url = commondir_url.rstrip("/.git/") + "/"  # noqa: B005
             return urlutils.join_segment_parameters(base_url, params)
         return None
 

@@ -54,7 +54,7 @@ class PathFilteringServer(Server):
         return self.scheme
 
     def start_server(self):
-        self.scheme = "filtered-%d:///" % id(self)
+        self.scheme = "filtered-{:d}:///".format(id(self))
         register_transport(self.scheme, self._factory)
 
     def stop_server(self):

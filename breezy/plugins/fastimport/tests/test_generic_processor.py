@@ -793,7 +793,7 @@ class TestImportToPackDeleteMultiLevel(TestCaseForGenericProcessor):
         paths = [b"a/b/c", b"a/b/d/e"]
         paths_to_delete = [b"a/b/c", b"a/b/d/e"]
         handler.process(self.file_command_iter(paths, paths_to_delete))
-        _revtree0, revtree1 = self.assertChanges(
+        _revtree0, _revtree1 = self.assertChanges(
             branch,
             1,
             expected_added=[
@@ -821,7 +821,7 @@ class TestImportToPackDeleteMultiLevel(TestCaseForGenericProcessor):
         paths = [b"a/b/c", b"a/b/d/e"]
         paths_to_delete = [b"a/b/d/e"]
         handler.process(self.file_command_iter(paths, paths_to_delete))
-        _revtree0, revtree1 = self.assertChanges(
+        _revtree0, _revtree1 = self.assertChanges(
             branch,
             1,
             expected_added=[
@@ -846,7 +846,7 @@ class TestImportToPackDeleteMultiLevel(TestCaseForGenericProcessor):
         paths = [b"a/b/c", b"a/b/d/e", b"a/f/g", b"a/h", b"a/b/d/i/j"]
         paths_to_delete = [b"a/b/c", b"a/b/d/e", b"a/f/g", b"a/b/d/i/j"]
         handler.process(self.file_command_iter(paths, paths_to_delete))
-        _revtree0, revtree1 = self.assertChanges(
+        _revtree0, _revtree1 = self.assertChanges(
             branch,
             1,
             expected_added=[
@@ -1007,7 +1007,7 @@ class TestImportToPackDeleteDirectory(TestCaseForGenericProcessor):
         paths = [b"a/b/c", b"a/b/d", b"a/b/e/f", b"a/g"]
         dir = b"a/b"
         handler.process(self.file_command_iter(paths, dir))
-        _revtree0, revtree1 = self.assertChanges(
+        _revtree0, _revtree1 = self.assertChanges(
             branch,
             1,
             expected_added=[
@@ -1071,7 +1071,7 @@ class TestImportToPackDeleteDirectoryThenAddFile(TestCaseForGenericProcessor):
         dir = b"a/b"
         new_path = b"a/b/z"
         handler.process(self.file_command_iter(paths, dir, new_path))
-        _revtree0, revtree1 = self.assertChanges(
+        _revtree0, _revtree1 = self.assertChanges(
             branch,
             1,
             expected_added=[
@@ -1095,7 +1095,7 @@ class TestImportToPackDeleteDirectoryThenAddFile(TestCaseForGenericProcessor):
         dir = b"a/b"
         new_path = b"a/b/z"
         handler.process(self.file_command_iter(paths, dir, new_path, "symlink"))
-        _revtree0, revtree1 = self.assertChanges(
+        _revtree0, _revtree1 = self.assertChanges(
             branch,
             1,
             expected_added=[

@@ -42,7 +42,7 @@ class ChrootServer(pathfilter.PathFilteringServer):
         return ChrootTransport(self, url)
 
     def start_server(self):
-        self.scheme = "chroot-%d:///" % id(self)
+        self.scheme = "chroot-{:d}:///".format(id(self))
         register_transport(self.scheme, self._factory)
 
 

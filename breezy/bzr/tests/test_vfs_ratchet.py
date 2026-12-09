@@ -29,7 +29,7 @@ class TestSmartServerCommit(TestCaseWithTransport):
         t = self.make_branch_and_tree("from")
         for count in range(9):
             t.commit(message=f"commit {count}")
-        out, err = self.run_bzr(
+        _out, _err = self.run_bzr(
             ["checkout", "--lightweight", self.get_url("from"), "target"]
         )
         self.reset_smart_call_log()

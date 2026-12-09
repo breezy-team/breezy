@@ -43,10 +43,8 @@ def _supports_progress(f):
     # typically never set, so the case None is treated as a smart terminal,
     # not dumb.  <https://bugs.launchpad.net/bugs/334808>  win32 files do have
     # isatty methods that return true.
-    if os.environ.get("TERM") == "dumb":
-        # e.g. emacs compile window
-        return False
-    return True
+    # e.g. emacs compile window: $TERM == "dumb"
+    return os.environ.get("TERM") != "dumb"
 
 
 class ProgressTask:
@@ -201,7 +199,7 @@ def str_tdelta(delt):
     if delt is None:
         return "-:--:--"
     delt = round(delt)
-    return "%d:%02d:%02d" % (delt / 3600, (delt / 60) % 60, delt % 60)
+    return "{:d}:{:02d}:{:02d}".format(delt // 3600, (delt // 60) % 60, delt % 60)
 
 
 def get_eta(

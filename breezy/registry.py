@@ -17,10 +17,7 @@
 """Classes to provide name-to-object registry-like support."""
 
 from collections.abc import Callable
-from typing import (
-    TypeVar,
-    Union,
-)
+from typing import TypeVar
 
 from catalogus import Registry
 from catalogus.registry import _LazyObjectGetter, _ObjectGetter
@@ -30,7 +27,7 @@ __all__ = ["FormatRegistry", "Registry", "_LazyObjectGetter", "_ObjectGetter"]
 Format = TypeVar("Format")
 
 
-class FormatRegistry(Registry[str, Union[Format, Callable[[], Format]], None]):
+class FormatRegistry(Registry[str, Format | Callable[[], Format], None]):
     """Registry specialised for handling formats."""
 
     def __init__(self, other_registry=None):

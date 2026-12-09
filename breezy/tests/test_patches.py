@@ -188,7 +188,7 @@ class PatchesTester(TestCase):
         pstr = patch.as_bytes()
         i = difference_index(patchtext, pstr)
         if i is not None:
-            print('%i: "%s" != "%s"' % (i, patchtext[i], pstr[i]))
+            print('{:d}: "{}" != "{}"'.format(i, patchtext[i], pstr[i]))
         self.assertEqual(patchtext, patch.as_bytes())
 
     def testAll(self):

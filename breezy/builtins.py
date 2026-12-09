@@ -1159,7 +1159,7 @@ class cmd_mv(Command):
             rel_names = list(tree.get_canonical_paths(rel_names))
             # Record the kind of each source before we rename, so the
             # output can indicate directories with a trailing slash
-            #.
+            # .
             src_kinds = {}
             for src in rel_names[:-1]:
                 try:

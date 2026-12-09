@@ -556,7 +556,7 @@ class Test_CICPCanonicalRelpath(tests.TestCaseWithTransport):
         # check...
         if osutils.MIN_ABS_PATHLENGTH > 1:
             raise tests.TestSkipped(
-                "relpath requires %d chars" % osutils.MIN_ABS_PATHLENGTH
+                "relpath requires {:d} chars".format(osutils.MIN_ABS_PATHLENGTH)
             )
         self.assertRelpath("foo", "/", "/foo")
 

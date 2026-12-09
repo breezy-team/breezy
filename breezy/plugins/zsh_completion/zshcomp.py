@@ -33,21 +33,21 @@ class ZshCodeGen:
         return """\
 #compdef brz bzr
 
-%(function_name)s ()
-{
+{function_name} ()
+{{
     local ret=1
     local -a args
     args+=(
-%(global-options)s
+{global_options}
     )
 
     _arguments $args[@] && ret=0
 
     return ret
-}
+}}
 
-%(function_name)s
-""" % {"global-options": self.global_options(), "function_name": self.function_name}
+{function_name}
+""".format(global_options=self.global_options(), function_name=self.function_name)
 
     def global_options(self):
         lines = []

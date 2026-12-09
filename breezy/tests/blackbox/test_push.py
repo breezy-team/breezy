@@ -578,7 +578,7 @@ class TestPush(tests.TestCaseWithTransport):
         # stack on trunk.
         self.make_controldir(".").get_config().set_default_stack_on("trunk")
         # Push rev-2 to a new branch "remote".  It will be stacked on "trunk".
-        out, err = self.run_bzr("push -d repo/local remote -r 2")
+        _out, err = self.run_bzr("push -d repo/local remote -r 2")
         self.assertContainsRe(err, "Using default stacking branch trunk at .*")
         # Push rev-3 onto "remote".  If "remote" not stacked and is missing the
         # fulltext record for f-id @ rev-1, then this will fail.
@@ -587,7 +587,7 @@ class TestPush(tests.TestCaseWithTransport):
     def test_push_verbose_shows_log(self):
         tree = self.make_branch_and_tree("source")
         tree.commit("rev1")
-        out, err = self.run_bzr("push -v -d source target")
+        out, _err = self.run_bzr("push -v -d source target")
         # initial push contains log
         self.assertContainsRe(out, "rev1")
         tree.commit("rev2")

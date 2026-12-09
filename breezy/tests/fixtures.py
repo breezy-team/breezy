@@ -44,7 +44,7 @@ def generate_unicode_names():
     False
     """
     # include a mathematical symbol unlikely to be in 8-bit encodings
-    return ("\N{SINE WAVE}%d" % x for x in itertools.count())
+    return ("∿{:d}".format(x) for x in itertools.count())
 
 
 interesting_encodings = [

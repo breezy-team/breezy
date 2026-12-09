@@ -145,7 +145,7 @@ class TestShelver(ShelfTestCase):
         self.assertFileEqual(LINES_AJ, "tree/foo")
 
     def test_shelve_destroy_final_prompt(self):
-        """bug #519919: --destroy changes the final prompt wording."""
+        """Bug #519919: --destroy changes the final prompt wording."""
         tree = self.create_shelvable_tree()
         tree.lock_tree_write()
         self.addCleanup(tree.unlock)

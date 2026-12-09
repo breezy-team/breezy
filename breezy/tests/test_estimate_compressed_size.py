@@ -51,14 +51,14 @@ class TestZLibEstimator(tests.TestCase):
         # platform dependent, so give it +/- 5%.
         self.assertTrue(
             54000 <= start <= 58000,
-            "Unexpected amount of raw data added: %d bytes" % (start,),
+            "Unexpected amount of raw data added: {:d} bytes".format(start),
         )
         # The real compression should be 'close' to 32000, real measurement was
         # 32401
         raw_comp = zlib.compress(raw_data[:start])
         self.assertTrue(
             31000 < len(raw_comp) < 33000,
-            "Unexpected compressed size: %d bytes" % (len(raw_comp),),
+            "Unexpected compressed size: {:d} bytes".format(len(raw_comp)),
         )
 
     def test_adding_more_content(self):
@@ -72,12 +72,12 @@ class TestZLibEstimator(tests.TestCase):
         # Practise showed that 'start' was 112000
         self.assertTrue(
             110000 <= start <= 114000,
-            "Unexpected amount of raw data added: %d bytes" % (start,),
+            "Unexpected amount of raw data added: {:d} bytes".format(start),
         )
         # The real compression should be 'close' to 32000, real measurement was
         # 32401
         raw_comp = zlib.compress(raw_data[:start])
         self.assertTrue(
             63000 < len(raw_comp) < 65000,
-            "Unexpected compressed size: %d bytes" % (len(raw_comp),),
+            "Unexpected compressed size: {:d} bytes".format(len(raw_comp)),
         )

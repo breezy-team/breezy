@@ -101,9 +101,9 @@ class CatchingExceptionThread(threading.Thread):
     def set_ignored_exceptions(
         self,
         ignored: Callable[[Exception], bool]
-        | None
         | list[type[Exception]]
-        | type[Exception],
+        | type[Exception]
+        | None,
     ):
         """Declare which exceptions will be ignored.
 

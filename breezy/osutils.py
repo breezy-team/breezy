@@ -227,7 +227,9 @@ def fancy_rename(old, new, rename_func, unlink_func):
     # callers use different encodings for the paths so the following MUST
     # respect that. We rely on python upcasting to unicode if new is unicode
     # and keeping a str if not.
-    tmp_name = "tmp.%s.%.9f.%d.%s" % (base, time.time(), os.getpid(), rand_chars(10))
+    tmp_name = "tmp.{}.{:.9f}.{:d}.{}".format(
+        base, time.time(), os.getpid(), rand_chars(10)
+    )
     tmp_name = pathjoin(dirname, tmp_name)
 
     # Rename the file out of the way, but keep track if it didn't exist
@@ -685,7 +687,7 @@ def sha_file(f):
 
     The file cursor should be already at the start.
     """
-    s = sha()
+    s = sha()  # noqa: S324
     BUFSIZE = 128 << 10
     while True:
         b = f.read(BUFSIZE)
@@ -702,7 +704,7 @@ def size_sha_file(f):
     the caller is responsible for closing the file afterwards.
     """
     size = 0
-    s = sha()
+    s = sha()  # noqa: S324
     BUFSIZE = 128 << 10
     while True:
         b = f.read(BUFSIZE)
@@ -715,7 +717,7 @@ def size_sha_file(f):
 
 def sha_file_by_name(fname):
     """Calculate the SHA1 of a file by reading the full text."""
-    s = sha()
+    s = sha()  # noqa: S324
     f = os.open(fname, os.O_RDONLY | O_BINARY | O_NOINHERIT)
     try:
         while True:
@@ -742,7 +744,7 @@ def sha_string(f, _factory=sha):
 
 def fingerprint_file(f):
     b = f.read()
-    return {"size": len(b), "sha1": _hexdigest(sha(b))}
+    return {"size": len(b), "sha1": _hexdigest(sha(b))}  # noqa: S324
 
 
 def compare_files(a, b):
@@ -815,7 +817,7 @@ def format_date_with_offset_in_original_timezone(t, offset=0, _cache=_offset_cac
     date_str = time.strftime(date_fmt, tt)
     offset_str = _cache.get(offset, None)
     if offset_str is None:
-        offset_str = " %+03d%02d" % (offset / 3600, (offset / 60) % 60)
+        offset_str = " {:+03d}{:02d}".format(int(offset / 3600), int(offset / 60) % 60)
         _cache[offset] = offset_str
     return date_str + offset_str
 
@@ -858,7 +860,9 @@ def _format_date(t, offset, timezone, date_fmt, show_offset):
     if date_fmt is None:
         date_fmt = "%a %Y-%m-%d %H:%M:%S"
     offset_str = (
-        (" %+03d%02d" % (offset / 3600, (offset / 60) % 60)) if show_offset else ""
+        " {:+03d}{:02d}".format(int(offset / 3600), int(offset / 60) % 60)
+        if show_offset
+        else ""
     )
     return (date_fmt, tt, offset_str)
 
@@ -897,11 +901,8 @@ def format_delta(delta):
         plural_seconds = "s"
     if minutes < 90:  # print minutes, seconds up to 90 minutes
         if minutes == 1:
-            return "%d minute, %d second%s %s" % (
-                minutes,
-                seconds,
-                plural_seconds,
-                direction,
+            return "{:d} minute, {:d} second{} {}".format(
+                minutes, seconds, plural_seconds, direction
             )
         else:
             return f"{minutes} minutes, {seconds} second{plural_seconds} {direction}"
@@ -914,8 +915,12 @@ def format_delta(delta):
         plural_minutes = "s"
 
     if hours == 1:
-        return "%d hour, %d minute%s %s" % (hours, minutes, plural_minutes, direction)
-    return "%d hours, %d minute%s %s" % (hours, minutes, plural_minutes, direction)
+        return "{:d} hour, {:d} minute{} {}".format(
+            hours, minutes, plural_minutes, direction
+        )
+    return "{:d} hours, {:d} minute{} {}".format(
+        hours, minutes, plural_minutes, direction
+    )
 
 
 def filesize(f):
@@ -939,7 +944,7 @@ if rand_bytes.__module__ != "nt":
 
             s = ""
             while n:
-                s += chr(random.randint(0, 255))
+                s += chr(random.randint(0, 255))  # noqa: S311
                 n -= 1
             return s
 

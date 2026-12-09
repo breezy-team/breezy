@@ -835,9 +835,7 @@ class _SmartAddHelper:
         # XML rejects the remaining C0 characters except tab, which
         # normalizes to a space in the inventory's name attribute.
         if any(ord(char) < 0x20 for char in path):
-            trace.warning(
-                f"skipping {abspath!r} (contains an ASCII control character)"
-            )
+            trace.warning(f"skipping {abspath!r} (contains an ASCII control character)")
             return True
         return False
 

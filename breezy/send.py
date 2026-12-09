@@ -66,9 +66,7 @@ def send(
                 )
         if remember and target_branch is None and mail_to is None:
             raise errors.CommandError(
-                gettext(
-                    "--remember requires a branch or --mail-to to be specified."
-                )
+                gettext("--remember requires a branch or --mail-to to be specified.")
             )
         stored_target_branch = branch.get_submit_branch()
         remembered_target_branch = None

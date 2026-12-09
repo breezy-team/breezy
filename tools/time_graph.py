@@ -37,7 +37,7 @@ with b.lock_read():
     )
 end = osutils.perf_counter()
 
-print("Found %d nodes, loaded in %.3fs" % (len(parent_map), end - begin))
+print("Found {:d} nodes, loaded in {:.3f}s".format(len(parent_map), end - begin))
 
 
 def all_heads_comp(g, combinations):
@@ -70,7 +70,7 @@ for _revision_id, parent_ids in parent_map.items():
 if opts.max_combinations > 0 and len(combinations) > opts.max_combinations:
     combinations = random.sample(combinations, opts.max_combinations)
 
-print("      %d combinations" % (len(combinations),))
+print("      {:d} combinations".format(len(combinations)))
 
 
 def combi_graph(graph_klass, comb):

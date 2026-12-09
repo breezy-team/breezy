@@ -2850,7 +2850,7 @@ class RemoteRepository(_mod_repository.Repository, _RpcHelper, lock._RelockDebug
             tarfile.open("repository", fileobj=tar_file, mode="r|bz2") as tar,
             osutils.TemporaryDirectory() as tmpdir,
         ):
-            tar.extractall(tmpdir)
+            tar.extractall(tmpdir)  # noqa: S202
             tmp_bzrdir = _mod_bzrdir.BzrDir.open(tmpdir)
             tmp_repo = tmp_bzrdir.open_repository()
             tmp_repo.copy_content_into(destination, revision_id)

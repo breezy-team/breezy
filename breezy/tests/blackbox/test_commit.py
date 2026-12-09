@@ -148,7 +148,7 @@ brz: ERROR: No changes to commit.\
         with open(file_name, "w") as f:
             f.write("hello world")
         self.run_bzr(["add"])
-        out, err = self.run_bzr(["commit", "-m", file_name])
+        _out, err = self.run_bzr(["commit", "-m", file_name])
         reflags = re.MULTILINE | re.DOTALL | re.UNICODE
         osutils.get_terminal_encoding()
         self.assertContainsRe(err, "The commit message is a file name:", flags=reflags)

@@ -120,7 +120,6 @@ class TestCaseWithBranch(TestCaseWithControlDir):
 
 
 def branch_scenarios():
-    """ """
     # Generate a list of branch formats and their associated bzrdir formats to
     # use.
     combinations = [

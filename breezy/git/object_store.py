@@ -20,7 +20,7 @@
 import posixpath
 import stat
 from collections.abc import Iterable, Iterator
-from typing import AbstractSet
+from collections.abc import Set as AbstractSet
 
 from dulwich.object_store import BaseObjectStore
 from dulwich.objects import ZERO_SHA, Blob, Commit, ObjectID, Tree, sha_to_hex

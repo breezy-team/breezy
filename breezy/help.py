@@ -110,7 +110,7 @@ def _help_commands_to_text(topic):
             firstline = cmd_help.split("\n", 1)[0]
         else:
             firstline = ""
-        helpstring = "%-*s %s%s" % (max_name, cmd_name, firstline, plugin_name)
+        helpstring = "{:<{}} {}{}".format(cmd_name, max_name, firstline, plugin_name)
         lines = utextwrap.wrap(
             helpstring, subsequent_indent=indent, width=width, break_long_words=False
         )

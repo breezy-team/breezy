@@ -49,14 +49,8 @@ class TestingDAVRequestHandler(http_server.TestingHTTPRequestHandler):
         if timestamp is None:
             timestamp = time.time()
         year, month, day, hh, mm, ss, wd, _y, _z = time.gmtime(timestamp)
-        s = "%s, %02d %3s %4d %02d:%02d:%02d GMT" % (
-            self.weekdayname[wd],
-            day,
-            self.monthname[month],
-            year,
-            hh,
-            mm,
-            ss,
+        s = "{}, {:02d} {:3} {:4d} {:02d}:{:02d}:{:02d} GMT".format(
+            self.weekdayname[wd], day, self.monthname[month], year, hh, mm, ss
         )
         return s
 
