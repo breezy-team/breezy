@@ -399,10 +399,18 @@ class LockDir(lock.Lock):
                 self.force_break_corrupt(e.file_data)
             return
         if holder_info is not None:
-            # TODO: ``is_lock_holder_known_alive`` is not yet exposed on the
-            # Rust-provided ``LockHeldInfo`` (added in 3.3 as a safety prompt
-            # when the holder pid is still running); expose it from
-            # src/lockdir.rs and reintroduce the extra confirmation here.
+            if holder_info.is_lock_holder_known_alive():
+                if not ui.ui_factory.confirm_action(
+                    "Process %(pid)s on this machine still appears to be"
+                    " running and holding %(lock_info)s."
+                    " Break the lock anyway?",
+                    "breezy.lockdir.break_live",
+                    {
+                        "pid": holder_info.pid,
+                        "lock_info": str(holder_info),
+                    },
+                ):
+                    return
             if ui.ui_factory.confirm_action(
                 "Break %(lock_info)s",
                 "breezy.lockdir.break",

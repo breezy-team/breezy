@@ -686,6 +686,10 @@ impl LockHeldInfo {
     fn is_lock_holder_known_dead(&self) -> bool {
         self.0.is_lock_holder_known_dead()
     }
+
+    fn is_lock_holder_known_alive(&self) -> bool {
+        self.0.is_lock_holder_known_alive()
+    }
 }
 
 #[pyfunction]

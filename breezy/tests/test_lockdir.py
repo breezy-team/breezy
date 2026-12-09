@@ -722,13 +722,13 @@ class TestLockHeldInfo(TestCaseInTempDir):
         """A dead pid is not reported as alive."""
         self.overrideAttr(lockdir, "get_host_name", lambda: "aproperhostname")
         info = LockHeldInfo.for_this_process(None)
-        info.info_dict["pid"] = "123123123"
+        info.pid = 123123123
         self.assertFalse(info.is_lock_holder_known_alive())
 
     def test_lock_holder_known_alive_other_host(self):
         """A lock held on another host is not treated as alive."""
         info = LockHeldInfo.for_this_process(None)
-        info.info_dict["hostname"] = "egg.example.com"
+        info.hostname = "egg.example.com"
         self.assertFalse(info.is_lock_holder_known_alive())
 
 
