@@ -509,6 +509,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * ``brz reconfigure --stacked-on`` now dereferences directory-service
+   aliases (``lp:foo``, ``:parent``, ...), matching ``branch`` and
+   ``push``. (#498057, Jelmer Vernooĳ)
+
  * ``brz unbind`` on a branch whose format does not support binding
    now says so instead of telling the user to upgrade.  The real
    command for e.g. a lightweight checkout is ``brz reconfigure``.
