@@ -186,6 +186,15 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         stdout = self.run_bzr("send -f branch --output -")[0]
         self.assertContainsRe(stdout, "rev3")
 
+    def test_output_refuses_to_overwrite(self):
+        """``brz send --output`` refuses to overwrite an existing file."""
+        self.build_tree_contents([("existing", b"content")])
+        _out, err = self.run_bzr("send -f branch --output existing", retcode=3)
+        self.assertContainsRe(err, "existing.*already exists")
+        # The old content is still there.
+        with open("existing", "rb") as f:
+            self.assertEqual(b"content", f.read())
+
     def test_note_revisions(self):
         stderr = self.run_send([])[1]
         self.assertEndsWith(stderr, "\nBundling 1 revision.\n")

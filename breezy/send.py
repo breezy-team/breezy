@@ -179,6 +179,19 @@ def send(
                 if output == "-":
                     outfile = to_file
                 else:
+                    # Refuse to silently overwrite an existing file; the
+                    # user probably didn't mean to clobber it.  Use
+                    # '--output -' to write to stdout, or remove the
+                    # file first.
+                    if os.path.exists(output):
+                        raise errors.CommandError(
+                            gettext(
+                                "Output file %s already exists; use "
+                                "'--output -' to write to stdout or "
+                                "remove the file first."
+                            )
+                            % output
+                        )
                     outfile = open(output, "wb")
                 try:
                     outfile.writelines(directive.to_lines())
