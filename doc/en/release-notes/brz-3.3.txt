@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Internal cleanup: drop stale Python 2.4 references from source
+   comments, test docstrings, and the developer UI docs.
+   (#837263, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
