@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz help serve`` now notes that ``bzr://`` and HTTP do not
+   authenticate clients, so write access needs to be gated by SSH
+   or another authenticating transport.  (#836812, Jelmer Vernooĳ)
+
  * ``brz remerge`` without arguments now only re-merges the files
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)

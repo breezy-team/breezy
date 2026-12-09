@@ -6710,7 +6710,14 @@ class cmd_wait_until_signalled(Command):
 
 
 class cmd_serve(Command):
-    __doc__ = """Run the brz server."""
+    __doc__ = """Run the brz server.
+
+    The ``bzr://`` protocol and the HTTP protocol do not authenticate
+    clients; any client that can connect may read, and with
+    ``--allow-writes`` any client may write.  Run ``brz serve`` behind
+    SSH (``bzr+ssh://``) or another authenticating transport if you
+    need to restrict access.
+    """
 
     aliases = ["server"]
 
