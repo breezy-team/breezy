@@ -132,10 +132,11 @@ class TestPush(tests.TestCaseWithTransport):
         path = branch_a.get_push_location()
         self.assertEqual(
             err,
-            "Using saved push location: {}\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 2.\n".format(urlutils.local_path_from_url(path)),
+            "Using saved push location: {}\nAll changes applied successfully.\n".format(
+                urlutils.local_path_from_url(path)
+            ),
         )
+        self.assertEqual("Pushed up to revision 2.\n", out)
         self.assertEqual(path, branch_b.controldir.root_transport.base)
         # test explicit --remember
         self.run_bzr("push ../branch_c --remember", working_dir="branch_a")
@@ -188,11 +189,12 @@ class TestPush(tests.TestCaseWithTransport):
         push_loc = t.branch.controldir.open_branch().get_push_location()
         out, err = self.run_bzr("push", working_dir="tree")
         self.assertEqual(
-            "Using saved push location: {}\nNo new revisions or tags to push.\n".format(
+            "Using saved push location: {}\n".format(
                 urlutils.local_path_from_url(push_loc)
             ),
             err,
         )
+        self.assertEqual("No new revisions or tags to push.\n", out)
         out, err = self.run_bzr("push -q", working_dir="tree")
         self.assertEqual("", out)
         self.assertEqual("", err)
@@ -615,10 +617,10 @@ class TestPush(tests.TestCaseWithTransport):
         revid1 = to_tree.commit("my commit")
         out = self.run_bzr(["push", "-d", "from", "to"])
         self.assertEqual(
-            out, ("Conflicting tags:\n    mytag\n", "No new revisions to push.\n")
+            out, ("No new revisions to push.\nConflicting tags:\n    mytag\n", "")
         )
         out = self.run_bzr(["push", "-d", "from", "--overwrite-tags", "to"])
-        self.assertEqual(out, ("", "1 tag updated.\n"))
+        self.assertEqual(out, ("1 tag updated.\n", ""))
         self.assertEqual(to_tree.branch.tags.lookup_tag("mytag"), b"somerevid")
         self.assertEqual(to_tree.branch.last_revision(), revid1)
 
@@ -915,10 +917,10 @@ class TestPushOutput(script.TestCaseWithTransportAndScript):
             $ brz init ../feature
             Created a standalone tree (format: 2a)
             $ brz push -v ../feature -Olog_format=line
+            Pushed up to revision 1.
             Added Revisions:
             1: jrandom@example.com ...we need some foo
             2>All changes applied successfully.
-            2>Pushed up to revision 1.
             """)
 
     def test_push_with_revspec(self):

@@ -75,6 +75,12 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``BranchPushResult.report`` now writes to the ``to_file`` it is
+   given instead of calling ``note()``, matching
+   ``BranchPullResult.report``. Push result text (``Pushed up to
+   revision N``, ``N tag updated``, ...) consequently goes to the
+   command's stdout rather than stderr. (#838853, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
