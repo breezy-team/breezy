@@ -535,6 +535,15 @@ class cmd_remove_tree(Command):
                     gettext("You cannot remove the working tree of a remote path: %s")
                     % location
                 ) from exc
+            except errors.NotBranchError:
+                # Working-tree metadata is present but the branch isn't.
+                # With ``--force`` we can still drop the checkout
+                # directory and leave the (branchless) control dir intact.
+                if not force:
+                    raise
+                d.destroy_workingtree_metadata()
+                continue
+
             if not force:
                 if working.has_changes():
                     raise errors.UncommittedChanges(working)

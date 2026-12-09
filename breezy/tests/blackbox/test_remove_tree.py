@@ -18,6 +18,7 @@
 """Black-box tests for brz remove-tree."""
 
 import os
+import shutil
 
 from breezy import shelf
 from breezy.tests import TestCaseWithTransport
@@ -197,3 +198,15 @@ class TestRemoveTree(TestCaseWithTransport):
         self.run_bzr("checkout")
         # Ensure shelf is empty
         self.assertIs(None, tree.get_shelf_manager().last_shelf())
+
+    def test_remove_tree_no_branch_force(self):
+        """Drop working-tree metadata with --force even if the branch is gone."""
+        shutil.rmtree("branch1/.bzr/branch")
+        self.run_bzr("remove-tree --force branch1")
+        self.assertPathDoesNotExist("branch1/.bzr/checkout")
+
+    def test_remove_tree_no_branch_without_force(self):
+        """Refuse remove-tree without --force when the branch is missing."""
+        shutil.rmtree("branch1/.bzr/branch")
+        self.run_bzr("remove-tree branch1", retcode=3)
+        self.assertPathExists("branch1/.bzr/checkout")

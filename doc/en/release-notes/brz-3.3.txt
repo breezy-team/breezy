@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz remove-tree --force`` now works on a control directory
+   whose branch has disappeared: it drops the orphaned
+   ``.bzr/checkout`` metadata instead of erroring with
+   ``Not a branch``. (#913978, Jelmer Vernooĳ)
+
  * ``brz help serve`` now notes that ``bzr://`` and HTTP do not
    authenticate clients, so write access needs to be gated by SSH
    or another authenticating transport.  (#836812, Jelmer Vernooĳ)
