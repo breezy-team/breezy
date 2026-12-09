@@ -60,6 +60,14 @@ class BzrProber(controldir.Prober):
                 # hgweb
                 raise errors.NotBranchError(path=transport.base) from e
             raise
+        except errors.UnexpectedHttpStatus as e:
+            # Google Code and other foreign servers answer 405 "Method
+            # Not Allowed" (and sometimes 403) for GETs into ``.bzr``.
+            # Treat that as "no bzr branch here" so foreign-VCS probers
+            # (hg, git, ...) get a chance to try instead of failing.
+            if e.code in (403, 405):
+                raise errors.NotBranchError(path=transport.base) from e
+            raise
 
         try:
             first_line = format_string[: format_string.index(b"\n") + 1]
