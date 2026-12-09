@@ -531,6 +531,11 @@ brz 3.3.27
    "no supported schemes".
    (#854713, Jelmer Vernooĳ)
 
+ * ``brz push`` from a read-only source branch no longer fails just
+   because the push location cannot be persisted; the push itself
+   proceeds and the location is silently skipped.
+   (#884186, Jelmer Vernooĳ)
+
  * New command ``brz parents`` prints the working tree's parent
    revision ids (basis + pending merges).  Previously the only way
    to get this was a Python one-liner.
