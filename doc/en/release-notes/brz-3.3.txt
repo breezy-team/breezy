@@ -155,6 +155,11 @@ brz 3.3.27
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
+ * ``brz help commands`` no longer crashes when a plugin's lazily
+   registered command fails to import; the command is still listed with
+   a note that the plugin failed to load.
+   (#599567, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)

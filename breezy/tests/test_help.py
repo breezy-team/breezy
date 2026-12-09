@@ -775,3 +775,99 @@ class TestHelpIndices(tests.TestCase):
             help_topics.HelpTopicIndex(),
         ]
         self.assertRaises(errors.DuplicateHelpPrefix, indices.search, None)
+
+
+class TestHelpCommandsFailingPlugin(tests.TestCase):
+    """``brz help commands`` should list lazy plugin commands that fail to
+    import, noting the load failure where the help synopsis would be."""
+
+    def test_lazy_plugin_import_error_is_listed(self):
+        self.overrideEnv("BRZ_COLUMNS", "200")
+        commands.install_bzr_command_hooks()
+        commands.plugin_cmds.register_lazy(
+            "cmd_broken_lazy", [], "breezy.plugins.wikkid.missing_cmds"
+        )
+        self.addCleanup(commands.plugin_cmds.remove, "broken-lazy")
+
+        output = help._help_commands_to_text("commands")
+        matching = [
+            line for line in output.splitlines() if line.startswith("broken-lazy ")
+        ]
+        self.assertEqual(1, len(matching))
+        self.assertEqual(
+            (
+                "broken-lazy",
+                "(plugin failed to load: No module named 'breezy.plugins.wikkid')"
+                " [wikkid]",
+            ),
+            tuple(matching[0].split(None, 1)),
+        )
+
+        hidden_output = help._help_commands_to_text("hidden-commands")
+        hidden_matching = [
+            line
+            for line in hidden_output.splitlines()
+            if line.startswith("broken-lazy ")
+        ]
+        self.assertEqual([], hidden_matching)
+
+    def test_import_error_without_plugin_name_is_listed(self):
+        self.overrideEnv("BRZ_COLUMNS", "200")
+        commands.install_bzr_command_hooks()
+        real_get_cmd_object = commands.get_cmd_object
+        real_all_command_names = commands.all_command_names
+
+        def fake_all_names():
+            names = set(real_all_command_names())
+            names.add("broken-lazy-cmd")
+            return names
+
+        def fake_get_cmd_object(name, *args, **kwargs):
+            if name == "broken-lazy-cmd":
+                raise ImportError("no such module 'wikkid.missing'\nmore details")
+            return real_get_cmd_object(name, *args, **kwargs)
+
+        self.overrideAttr(commands, "all_command_names", fake_all_names)
+        self.overrideAttr(commands, "get_cmd_object", fake_get_cmd_object)
+
+        output = help._help_commands_to_text("commands")
+        matching = [
+            line for line in output.splitlines() if line.startswith("broken-lazy-cmd ")
+        ]
+        self.assertEqual(1, len(matching))
+        self.assertEqual(
+            (
+                "broken-lazy-cmd",
+                "(plugin failed to load: no such module 'wikkid.missing')",
+            ),
+            tuple(matching[0].split(None, 1)),
+        )
+
+    def test_import_error_with_empty_message_is_listed(self):
+        self.overrideEnv("BRZ_COLUMNS", "200")
+        commands.install_bzr_command_hooks()
+        real_get_cmd_object = commands.get_cmd_object
+        real_all_command_names = commands.all_command_names
+
+        def fake_all_names():
+            names = set(real_all_command_names())
+            names.add("broken-lazy-cmd")
+            return names
+
+        def fake_get_cmd_object(name, *args, **kwargs):
+            if name == "broken-lazy-cmd":
+                raise ImportError()
+            return real_get_cmd_object(name, *args, **kwargs)
+
+        self.overrideAttr(commands, "all_command_names", fake_all_names)
+        self.overrideAttr(commands, "get_cmd_object", fake_get_cmd_object)
+
+        output = help._help_commands_to_text("commands")
+        matching = [
+            line for line in output.splitlines() if line.startswith("broken-lazy-cmd ")
+        ]
+        self.assertEqual(1, len(matching))
+        self.assertEqual(
+            ("broken-lazy-cmd", "(plugin failed to load)"),
+            tuple(matching[0].split(None, 1)),
+        )
