@@ -864,6 +864,123 @@ class ChrootedTests(TestCaseWithTransport):
         self.assertEqual(os.path.realpath("topdir/foo"), self.local_branch_path(branch))
         self.assertEqual("", relpath)
 
+    def test_open_containing_tree_or_branch_paths(self):
+        wt = self.make_branch_and_tree("topdir")
+        # With a working tree and paths
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["topdir/foo", "topdir/sub/bar"]
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertEqual(os.path.realpath("topdir"), self.local_branch_path(branch))
+        self.assertIs(tree.controldir, branch.controldir)
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        # With file_list=None and default_directory
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="topdir"
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertIsNone(relpaths)
+
+        # With file_list and default_directory
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["foo", "sub/bar"], default_directory="topdir"
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        # With file:// URL pointing to a local working tree
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                [urlutils.local_path_to_url("topdir/foo")]
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertEqual(["foo"], relpaths)
+
+        # Paths outside the tree fail with PathNotChild
+        self.assertRaises(
+            errors.PathNotChild,
+            controldir.ControlDir.open_containing_tree_or_branch_paths,
+            ["topdir/foo", "other/bar"],
+        )
+
+        # Views are respected when file_list is None
+        wt.views.set_view("myview", ["foo"])
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="topdir"
+            )
+        )
+        self.assertEqual(["foo"], relpaths)
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="topdir", apply_view=False
+            )
+        )
+        self.assertIsNone(relpaths)
+
+        # Opening from non-local should not return the tree
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                [
+                    self.get_readonly_url("topdir/foo"),
+                    self.get_readonly_url("topdir/bar"),
+                ]
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(["foo", "bar"], relpaths)
+
+        # Non-local with default_directory
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["foo", "sub/bar"], default_directory=self.get_readonly_url("topdir")
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        # Without a working tree
+        self.make_branch("bare")
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(["bare"])
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(os.path.realpath("bare"), self.local_branch_path(branch))
+        self.assertEqual([""], relpaths)
+
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["bare/foo", "bare/sub/bar"]
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(os.path.realpath("bare"), self.local_branch_path(branch))
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="bare"
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(os.path.realpath("bare"), self.local_branch_path(branch))
+        self.assertIsNone(relpaths)
+
+        # Paths outside the bare branch fail with PathNotChild
+        self.assertRaises(
+            errors.PathNotChild,
+            controldir.ControlDir.open_containing_tree_or_branch_paths,
+            ["bare/foo", "other/bar"],
+        )
+
     def test_open_tree_or_branch(self):
         self.make_branch_and_tree("topdir")
         tree, branch = bzrdir.BzrDir.open_tree_or_branch("topdir")

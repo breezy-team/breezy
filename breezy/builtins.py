@@ -415,27 +415,9 @@ class cmd_status(Command):
                 )
             )
 
-        try:
-            tree, relfile_list = WorkingTree.open_containing_paths(file_list)
-        except errors.NoWorkingTree:
-            # No working tree: only a two-revision comparison is meaningful.
-            if (
-                revision is None
-                or len(revision) != 2
-                or revision[1].spec is None
-            ):
-                raise
-            branch, _subpath = Branch.open_containing(file_list[0] if file_list else ".")
-            relfile_list = file_list or None
-            self._show_branch_status(
-                branch=branch,
-                revision=revision,
-                specific_files=relfile_list,
-                show_ids=show_ids,
-                short=short,
-                versioned=versioned,
-            )
-            return
+        tree, branch, relfile_list = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(file_list)
+        )
         # Avoid asking for specific files when that is not needed.
         if relfile_list == [""]:
             relfile_list = None
@@ -445,6 +427,23 @@ class cmd_status(Command):
         # A specific path within a tree was given.
         elif relfile_list is not None:
             no_pending = True
+        if tree is None:
+            # No working tree: only a two-revision comparison is meaningful.
+            if (
+                revision is None
+                or len(revision) != 2
+                or revision[1].spec is None
+            ):
+                raise errors.NoWorkingTree(branch.user_url)
+            self._show_branch_status(
+                branch=branch,
+                revision=revision,
+                specific_files=relfile_list,
+                show_ids=show_ids,
+                short=short,
+                versioned=versioned,
+            )
+            return
         show_tree_status(
             tree,
             show_ids=show_ids,

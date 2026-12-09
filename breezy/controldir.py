@@ -35,8 +35,10 @@ import textwrap
 
 from breezy import (
     branch as _mod_branch,
+    osutils,
     ui,
     urlutils,
+    views,
     )
 
 from breezy.i18n import gettext
@@ -976,6 +978,96 @@ class ControlDir(ControlComponent):
         )
         tree, branch = controldir._get_tree_branch()
         return tree, branch, relpath
+
+    @classmethod
+    def open_containing_tree_or_branch_paths(
+        klass,
+        file_list,
+        default_directory=None,
+        canonicalize=True,
+        apply_view=True,
+        possible_transports=None,
+    ):
+        """Open the working tree or branch that contains a set of paths.
+
+        Fail if the paths given are not all in a single tree or branch.
+
+        Args:
+          file_list: List of paths or URLs, or None.
+          default_directory: Directory or URL to open when file_list is empty
+            or None, or to prepend to paths in file_list (defaults to ".").
+          canonicalize: Whether to canonicalize paths when a working tree is
+            present.
+          apply_view: Whether to apply or enforce the working tree's view.
+          possible_transports: Optional list of transports to reuse.
+
+        Returns:
+          A tuple ``(tree, branch, relpaths)``. If there is no working tree
+          containing the paths, ``tree`` will be None.
+        """
+        if default_directory is None:
+            default_directory = "."
+        if possible_transports is None:
+            possible_transports = []
+        if file_list is None or len(file_list) == 0:
+            tree, branch, _relpath = klass.open_containing_tree_or_branch(
+                default_directory, possible_transports=possible_transports
+            )
+            if tree is not None and tree.supports_views() and apply_view:
+                view_files = tree.views.lookup_view()
+                if view_files:
+                    file_list = view_files
+                    view_str = views.view_display_str(view_files)
+                    trace.note(
+                        gettext("Ignoring files outside view. View is %s") % view_str
+                    )
+            return tree, branch, file_list
+        if default_directory == ".":
+            seed = file_list[0]
+        else:
+            seed = default_directory
+            if urlutils.is_url(default_directory):
+                file_list = [
+                    urlutils.join(
+                        default_directory,
+                        f if urlutils.is_url(f) else urlutils.escape(f),
+                    )
+                    for f in file_list
+                ]
+            else:
+                file_list = [osutils.pathjoin(default_directory, f) for f in file_list]
+        controldir, seed_relpath = klass.open_containing(
+            seed, possible_transports=possible_transports
+        )
+        tree, branch = controldir._get_tree_branch()
+        if tree is not None:
+            local_files = []
+            for f in file_list:
+                if urlutils.is_url(f):
+                    try:
+                        f = urlutils.local_path_from_url(f)
+                    except urlutils.InvalidURL as e:
+                        raise errors.PathNotChild(f, tree.basedir) from e
+                local_files.append(f)
+            return (
+                tree,
+                branch,
+                tree.safe_relpath_files(
+                    local_files, canonicalize, apply_view=apply_view
+                ),
+            )
+        if default_directory == ".":
+            relpaths = [seed_relpath]
+            remaining = file_list[1:]
+        else:
+            relpaths = []
+            remaining = file_list
+        for f in remaining:
+            t = _mod_transport.get_transport(f, possible_transports)
+            relpaths.append(
+                urlutils.unescape(controldir.user_transport.relpath(t.base))
+            )
+        return None, branch, relpaths
 
     @classmethod
     def open_containing_tree_branch_or_repository(klass, location):
