@@ -56,6 +56,19 @@ class ParseGiteaUrlTests(TestCase):
     def test_missing_host(self):
         self.assertRaises(NotGiteaUrl, parse_gitea_url, "https:///jelmer/x")
 
+    def test_root_path(self):
+        self.assertEqual(
+            ("example.com", "jelmer/example"),
+            parse_gitea_url("https://example.com/gitea/jelmer/example.git", "gitea"),
+        )
+        self.assertEqual(
+            ("example.com", "jelmer/example"),
+            parse_gitea_url("git+ssh://git@example.com/jelmer/example.git", "gitea"),
+        )
+        self.assertRaises(
+            NotGiteaUrl, parse_gitea_url, "https://example.com/jelmer/example", "gitea"
+        )
+
 
 class ParseGiteaMergeRequestUrlTests(TestCase):
     def test_simple(self):
