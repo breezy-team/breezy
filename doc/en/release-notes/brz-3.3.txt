@@ -10,6 +10,12 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * When a branch is stacked on a location that no longer exists, the
+   resulting ``Not a branch`` error now names the dependent branch
+   and notes that the stacked-on branch may have been renamed or
+   deleted, instead of leaving the user wondering where the unknown
+   URL came from. (#681431, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
