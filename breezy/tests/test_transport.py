@@ -126,7 +126,9 @@ class TestTransport(tests.TestCase):
                 ' for url "ssh://fooserver/foo":'
                 " Use bzr+ssh for Bazaar operations over SSH, "
                 'e.g. "bzr+ssh://fooserver/foo". Use git+ssh '
-                'for Git operations over SSH, e.g. "git+ssh://fooserver/foo".',
+                'for Git operations over SSH, e.g. "git+ssh://fooserver/foo". '
+                "For raw file transfer over SSH use sftp:// instead, "
+                'e.g. "sftp://fooserver/foo".',
                 str(e),
             )
         else:
