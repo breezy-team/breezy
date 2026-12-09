@@ -323,6 +323,7 @@ pub fn builtin_known_hooks() -> &'static [KnownHookDef] {
         hook!("breezy.controldir", "ControlDir.hooks", "ControlDirHooks"),
         hook!("breezy.commands", "Command.hooks", "CommandHooks"),
         hook!("breezy.config", "ConfigHooks", "_ConfigHooks"),
+        hook!("breezy.conflicts", "hooks", "ConflictHooks"),
         hook!("breezy.info", "hooks", "InfoHooks"),
         hook!("breezy.lock", "Lock.hooks", "LockHooks"),
         hook!("breezy.merge", "Merger.hooks", "MergeHooks"),
@@ -364,7 +365,7 @@ mod known_hook_tests {
     #[test]
     fn builtin_known_hooks_table() {
         let hooks = builtin_known_hooks();
-        assert_eq!(15, hooks.len());
+        assert_eq!(16, hooks.len());
         assert_eq!("breezy.branch", hooks[0].module);
         assert_eq!("Branch.hooks", hooks[0].member);
         assert_eq!("BranchHooks", hooks[0].factory);
@@ -372,6 +373,12 @@ mod known_hook_tests {
         let cmd = hooks.iter().find(|h| h.factory == "CommandHooks").unwrap();
         assert_eq!("breezy.commands", cmd.module);
         assert_eq!("Command.hooks", cmd.member);
+        let conflicts = hooks
+            .iter()
+            .find(|h| h.factory == "ConflictHooks")
+            .unwrap();
+        assert_eq!("breezy.conflicts", conflicts.module);
+        assert_eq!("hooks", conflicts.member);
     }
 
     fn labels(list: &CallbackList<u32>) -> Vec<Option<String>> {
