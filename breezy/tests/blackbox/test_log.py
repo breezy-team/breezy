@@ -420,9 +420,19 @@ class TestLogErrors(TestLog):
     def test_log_reversed_dotted_revspecs(self):
         self.make_merged_branch()
         self.run_bzr_error(
-            ("brz: ERROR: Start revision not found in history of end revision.\n",),
+            (
+                "brz: ERROR: Start revision not found in history of end "
+                "revision\\. Use ``--include-merged`` to search inside merges\\.\n",
+            ),
             "log -r 1.1.1..1",
         )
+
+    def test_log_merge_revspec_hint_mentions_include_merged(self):
+        """When the start revision is only reachable via a merge, the
+        error should steer the user toward ``--include-merged``."""
+        self.make_merged_branch()
+        _out, err = self.run_bzr(["log", "-r1.1.1..1"], retcode=3)
+        self.assertContainsRe(err, r"include-merged")
 
     def test_log_bad_message_re(self):
         """Bad --message argument gives a sensible message.
