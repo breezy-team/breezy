@@ -1567,9 +1567,9 @@ cdef class ProcessEntryC:
                     if e.errno in (errno.ENOENT, errno.ENOTDIR, errno.EINVAL):
                         self.current_dir_info = None
                     elif sys.platform == 'win32':
-                        # on win32, python2.4 has e.errno == ERROR_DIRECTORY, but
-                        # python 2.5 has e.errno == EINVAL,
-                        #            and e.winerror == ERROR_DIRECTORY
+                        # On Windows ``e.errno`` is EINVAL and
+                        # ``e.winerror`` is ERROR_DIRECTORY when the
+                        # entry exists but isn't a directory.
                         try:
                             e_winerror = e.winerror
                         except AttributeError, _:

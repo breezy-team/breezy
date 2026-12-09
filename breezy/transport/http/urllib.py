@@ -1670,9 +1670,6 @@ class ProxyAuthHandler(AbstractAuthHandler):
     """
 
     auth_required_header = "proxy-authenticate"
-    # FIXME: the correct capitalization is Proxy-Authorization,
-    # but python-2.4 urllib.request.Request insist on using capitalize()
-    # instead of title().
     auth_header = "Proxy-authorization"
 
     def get_auth(self, request):
