@@ -1299,7 +1299,7 @@ class cmd_mv(Command):  # noqa: D101
                     raise errors.BzrMoveFailedError(
                         rel_names[0],
                         rel_names[1],
-                        errors.NotVersionedError(path=rel_names[0]),
+                        NotVersionedError(path=rel_names[0]),
                     )
         # move/rename
         if into_existing:
@@ -1314,7 +1314,7 @@ class cmd_mv(Command):  # noqa: D101
             for src in rel_names[:-1]:
                 try:
                     src_kinds[src] = tree.kind(src)
-                except (errors.BzrError, OSError):
+                except NoSuchFile:
                     src_kinds[src] = None
             for src, dest in tree.move(rel_names[:-1], rel_names[-1], after=after):
                 if not is_quiet():
@@ -1377,7 +1377,7 @@ class cmd_mv(Command):  # noqa: D101
             # append ``/`` for directories.
             try:
                 src_kind = tree.kind(src)
-            except (errors.BzrError, OSError):
+            except NoSuchFile:
                 src_kind = None
             tree.rename_one(src, dest, after=after)
             if not is_quiet():
@@ -8743,6 +8743,8 @@ class cmd_remove_branch(Command):  # noqa: D101
 
 def _list_shelves(command, directory=None):
     """List active shelves in ``directory`` on ``command.outf``."""
+    from .workingtree import WorkingTree
+
     if directory is None:
         directory = "."
     tree = WorkingTree.open_containing(directory)[0]

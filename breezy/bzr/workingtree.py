@@ -511,7 +511,7 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
                         # interface
                         try:
                             kind = self.kind(f)
-                        except _mod_transport.NoSuchFile:
+                        except NoSuchFile:
                             # File has already been deleted from disk;
                             # fall back to the kind recorded in the tree.
                             kind = self.stored_kind(f)
