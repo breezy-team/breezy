@@ -469,6 +469,11 @@ brz 3.3.27
    files instead of silently clobbering them, and gains
    ``--overwrite`` to opt in. (#272662, Jelmer Vernooĳ)
 
+ * ``transport.LateReadError`` now implements ``seek`` and ``tell``,
+   so callers that use ``readv`` on a path that cannot be read
+   (such as a directory) get a clean ``ReadError`` instead of an
+   ``AttributeError``. (#400003, Jelmer Vernooĳ)
+
  * ``brz help unbind`` now describes what a bound branch is and
    gives a typical use case, rather than only "convert checkout
    into a regular branch", which assumed knowledge of the
