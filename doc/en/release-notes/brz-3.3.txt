@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz whoami`` rejects identities containing line breaks instead
+   of silently storing them.  Such values would otherwise break
+   testament generation for any revision they committed.
+   (#791068, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 

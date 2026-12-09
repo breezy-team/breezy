@@ -4714,6 +4714,11 @@ class cmd_whoami(Command):
                 gettext("Empty identity. Pass a name like 'Alice <a@example.com>'.")
             )
 
+        # Line terminators in the identity break testament generation
+        # and commit serialization; reject them up front.
+        if "\n" in name or "\r" in name:
+            raise errors.CommandError(gettext("Identity must not contain line breaks."))
+
         # display a warning if an email address isn't included in the given name.
         try:
             _mod_config.extract_email_address(name)

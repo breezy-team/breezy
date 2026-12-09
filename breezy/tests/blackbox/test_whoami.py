@@ -110,6 +110,20 @@ class TestWhoami(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertContainsRe(err, r"Empty identity")
 
+    def test_whoami_rejects_newline(self):
+        """Line terminators break testaments; reject them at ``whoami``."""
+        self.make_branch_and_tree(".")
+        out, err = self.run_bzr(["whoami", "Alice <a@example.com>\nextra"], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual("brz: ERROR: Identity must not contain line breaks.\n", err)
+
+    def test_whoami_rejects_carriage_return(self):
+        """``\\r`` by itself is also rejected."""
+        self.make_branch_and_tree(".")
+        out, err = self.run_bzr(["whoami", "Alice <a@example.com>\rextra"], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual("brz: ERROR: Identity must not contain line breaks.\n", err)
+
     def test_whoami_not_set(self):
         """Ensure whoami error if username is not set and not inferred."""
         override_whoami(self)
