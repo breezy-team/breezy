@@ -230,6 +230,20 @@ class TestRevert(TestCaseWithTransport):
         out, _err = self.run_bzr(["revert", "--ignore-unversioned", "unversioned"])
         self.assertEqual("", out)
 
+    def test_revert_pending_merge_hint(self):
+        """A plain ``brz revert`` that drops a pending merge should
+        tell the user how to restore it."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["file"])
+        first_rev_id = tree.commit("initial commit")
+        tree.set_parent_ids([first_rev_id, b"merged-in-rev"])
+        _out, err = self.run_bzr("revert")
+        self.assertEqual(
+            "Pending merge of merged-in-rev dropped. To restore, "
+            "run:  brz merge . -r revid:merged-in-rev\n",
+            err,
+        )
+
     def test_revert_forget_merges(self):
         # revert --forget-merges removes any pending merges into the tree, but
         # leaves the files unchanged

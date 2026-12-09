@@ -6088,6 +6088,9 @@ class cmd_revert(Command):
     ):
         tree, file_list = WorkingTree.open_containing_paths(file_list)
         self.enter_context(tree.lock_tree_write())
+        # Capture any pending-merge parents up front so we can tell the
+        # user how to recover them if ``revert`` drops them.
+        dropped_parents = [] if file_list else tree.get_parent_ids()[1:]
         if forget_merges:
             tree.set_parent_ids(tree.get_parent_ids()[:1])
         else:
@@ -6096,6 +6099,17 @@ class cmd_revert(Command):
                 if not file_list:
                     return
             self._revert_tree_to_revision(tree, revision, file_list, no_backup)
+        if dropped_parents and not tree.get_parent_ids()[1:]:
+            for parent_id in dropped_parents:
+                revid = parent_id.decode("utf-8", "replace")
+                note(
+                    gettext(
+                        "Pending merge of %s dropped. "
+                        "To restore, run:  brz merge . -r revid:%s"
+                    ),
+                    revid,
+                    revid,
+                )
 
     @staticmethod
     def _revert_tree_to_revision(tree, revision, file_list, no_backup):
