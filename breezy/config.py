@@ -1612,6 +1612,17 @@ class AuthenticationConfig:
             )
             a_token = auth_def.get("token")
 
+            if (
+                a_host is not None
+                and not a_host.startswith("[")
+                and a_host.count(":") == 1
+            ):
+                trace.warning(
+                    "'host' in %s contains a port; put it in a separate "
+                    "'port' entry.",
+                    auth_def_name,
+                )
+
             try:
                 a_port = auth_def.as_int("port")
             except KeyError:

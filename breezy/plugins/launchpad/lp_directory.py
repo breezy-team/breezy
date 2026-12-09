@@ -56,6 +56,7 @@ def _resolve_via_api(path, url, api_base_url=LPNET_SERVICE_ROOT):
     from .lp_api import connect_launchpad
 
     lp = connect_launchpad(api_base_url, version="devel")
+    original_path = path
     subpaths = []
     git_repo = None
     while path:
@@ -72,15 +73,29 @@ def _resolve_via_api(path, url, api_base_url=LPNET_SERVICE_ROOT):
             ]
         }
     else:
-        raise InvalidURL(f"Unknown Launchpad path: {url}")
+        raise InvalidURL(
+            path=url,
+            extra=(
+                "no Launchpad git repository found at '{}'; "
+                "check the project name or use the full "
+                "lp:~owner/project/branch form".format(original_path)
+            ),
+        )
 
 
 def _resolve(url, _lp_login=None):
     """Resolve the base URL for this transport."""
     scheme, netloc, path, query, fragment = urlsplit(url)
+    if scheme == "lp" and netloc:
+        raise InvalidURL(
+            path=url,
+            extra=('use "lp:project" (one colon, no slashes), not "lp://project"'),
+        )
     if _lp_login is None:
         _lp_login = get_lp_login()
     path = path.strip("/")
+    if not path:
+        raise InvalidURL(path=url, extra="no Launchpad path given")
     path = _expand_user(path, url, _lp_login)
     result = _resolve_via_api(path, url)
 

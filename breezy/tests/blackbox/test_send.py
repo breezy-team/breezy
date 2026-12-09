@@ -87,6 +87,12 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         self.assertEqual(stderr.count("Using saved parent location"), 1)
         self.assertBundleContains([b"rev3"], [], cmd=["bundle"])
 
+    def test_expands_parent_alias(self):
+        """'brz send :parent' expands ':parent' before writing the directive."""
+        md = self.get_MD([":parent"])
+        expected = branch.Branch.open("branch").get_parent()
+        self.assertEqual(expected, md.target_branch)
+
     def test_uses_submit(self):
         """Submit location can be used and set."""
         self.assertBundleContains([b"rev3"], [])
@@ -103,7 +109,9 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         self.assertBundleContains([b"rev3"], [])
 
         err = self.run_send(["--remember"], rc=3)[1]
-        self.assertContainsRe(err, "--remember requires a branch to be specified.")
+        self.assertContainsRe(
+            err, "--remember requires a branch or --mail-to to be specified."
+        )
 
     def test_revision_branch_interaction(self):
         self.assertBundleContains([b"rev3", b"rev2"], ["../grandparent"])

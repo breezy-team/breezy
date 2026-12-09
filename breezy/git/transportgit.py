@@ -41,21 +41,23 @@ from dulwich.pack import (
     write_pack_index,
 )
 from dulwich.protocol import split_peeled_refs
-from dulwich.refs import SymrefLoop
+from dulwich.refs import (
+    SYMREF,
+    DictRefsContainer,
+    RefsContainer,
+    SymrefLoop,
+    check_ref_format,
+    read_packed_refs,
+    read_packed_refs_with_peeled,
+    write_packed_refs,
+)
 from dulwich.repo import (
     BASE_DIRECTORIES,
     COMMONDIR,
     CONTROLDIR,
     INDEX_FILENAME,
     OBJECTDIR,
-    SYMREF,
     BaseRepo,
-    DictRefsContainer,
-    RefsContainer,
-    check_ref_format,
-    read_packed_refs,
-    read_packed_refs_with_peeled,
-    write_packed_refs,
 )
 
 from .. import osutils, urlutils

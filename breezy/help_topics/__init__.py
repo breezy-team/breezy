@@ -253,6 +253,11 @@ shell.example.com, then::
 
 would refer to ``/home/remote/myproject/trunk``.
 
+For bzr+ssh:// URLs the remote end must have ``brz`` (or ``bzr`` 2.1 or
+later) installed and runnable over SSH. Set the ``BZR_REMOTE_PATH``
+environment variable or the ``bzr_remote_path`` configuration option if
+the remote executable is not on ``$PATH``.
+
 Many commands that accept URLs also accept location aliases too.
 See :doc:`location-alias-help` and :doc:`url-special-chars-help`.
 """
@@ -787,6 +792,12 @@ topic_registry.register_lazy(
     "AliasDirectory.help_text",
     "Aliases for remembered locations",
 )
+topic_registry.register_lazy(
+    "directory-services",
+    "breezy.directory_service",
+    "directories.help_text",
+    "URL prefixes handled by directory services (lp:, co:, etc.)",
+)
 
 # Load some of the help topics from files. Note that topics which reproduce API
 # details will tend to skew (quickly usually!) so please seek other solutions
@@ -828,6 +839,12 @@ topic_registry.register(
     "checkouts", _checkouts, "Information on what a checkout is", SECT_CONCEPT
 )
 topic_registry.register(
+    "cherrypick",
+    _load_from_file,
+    "What cherrypicking is and how it differs from a regular merge",
+    SECT_CONCEPT,
+)
+topic_registry.register(
     "content-filters",
     _load_from_file,
     "Conversion of content into/from working trees",
@@ -840,6 +857,12 @@ topic_registry.register(
     "eol", _load_from_file, "Information on end-of-line handling", SECT_CONCEPT
 )
 topic_registry.register(
+    "file-ids",
+    _load_from_file,
+    "Information on file ids in Bazaar branches",
+    SECT_CONCEPT,
+)
+topic_registry.register(
     "formats",
     _storage_formats,
     "Information on choosing a storage format",
@@ -847,6 +870,12 @@ topic_registry.register(
 )
 topic_registry.register(
     "patterns", _load_from_file, "Information on the pattern syntax", SECT_CONCEPT
+)
+topic_registry.register(
+    "plugins",
+    _load_from_file,
+    "How to install and use Breezy plugins",
+    SECT_CONCEPT,
 )
 topic_registry.register(
     "repositories",

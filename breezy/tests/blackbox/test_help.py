@@ -38,6 +38,19 @@ class TestHelp(tests.TestCaseWithTransport):
         self.assertContainsRe(out, "commands")
         self.assertContainsRe(out, "revisionspec")
 
+    def test_help_cherrypick(self):
+        """'brz help cherrypick' explains cherrypicking."""
+        out, _err = self.run_bzr("help cherrypick")
+        self.assertContainsRe(out, "cherrypick")
+        self.assertContainsRe(out, r"-c|-r X\.\.Y")
+
+    def test_help_directory_services(self):
+        """'brz help directory-services' lists registered prefixes."""
+        out, _err = self.run_bzr("help directory-services")
+        self.assertContainsRe(out, r"lp:\s")
+        self.assertContainsRe(out, r"co:\s")
+        self.assertContainsRe(out, "Directory Services")
+
     def test_help_revisionspec(self):
         """Smoke test for 'brz help revisionspec'."""
         out, _err = self.run_bzr("help revisionspec")
@@ -65,6 +78,11 @@ class TestHelp(tests.TestCaseWithTransport):
         self.assertContainsRe(out, "https://")
         self.assertContainsRe(out, "sftp://")
 
+    def test_help_urlspec_mentions_bzr_ssh_remote_version(self):
+        """Help for urlspec notes the minimum remote end for bzr+ssh://."""
+        out, _err = self.run_bzr("help urlspec")
+        self.assertContainsRe(out, "bzr\\+ssh://.*remote end")
+
     def test_help_repositories(self):
         """Smoke test for 'brz help repositories'."""
         out, _err = self.run_bzr("help repositories")
@@ -88,6 +106,28 @@ class TestHelp(tests.TestCaseWithTransport):
 
         expected = help_as_plain_text(_status_flags)
         self.assertEqual(expected, out)
+
+    def test_help_configuration_paths(self):
+        """'brz help configuration' describes current, not legacy, config paths."""
+        out, _err = self.run_bzr("help configuration")
+        self.assertNotContainsRe(out, r"Documents and Settings")
+        self.assertNotContainsRe(out, r"\.bazaar")
+
+    def test_help_diff_mentions_status_for_summary(self):
+        """``brz help diff`` points users to ``brz status -r`` for summaries."""
+        out, _err = self.run_bzr("help diff")
+        self.assertContainsRe(out, r"status -r1\.\.3")
+
+    def test_help_add_points_to_file_ids(self):
+        out, _err = self.run_bzr("help add")
+        self.assertIn("brz help file-ids", out)
+
+    def test_help_file_ids_explains_file_ids(self):
+        out, _err = self.run_bzr("help file-ids")
+        self.assertContainsRe(
+            out, r"(?s)Bazaar branches.*file id.*internal\s+identifier"
+        )
+        self.assertContainsRe(out, r"(?s)Git.*do not have file ids")
 
     def test_help_commands(self):
         dash_help = self.run_bzr("--help commands")[0]
@@ -173,8 +213,12 @@ cat=cat
         expected = original + "'brz cat' is an alias for 'brz cat'.\n"
         self.assertEqual(expected, self.run_bzr("help cat")[0])
 
+        # For a user alias that is not itself a command name we show the
+        # target command's help as well as the "alias for" line, to match
+        # the behaviour of builtin aliases (``brz help st`` -> ``status``).
         self.assertEqual(
-            "'brz c' is an alias for 'brz cat'.\n", self.run_bzr("help c")[0]
+            original + "'brz c' is an alias for 'brz cat'.\n",
+            self.run_bzr("help c")[0],
         )
 
 

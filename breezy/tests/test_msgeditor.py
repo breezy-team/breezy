@@ -163,6 +163,29 @@ added:
             True, msgeditor._run_editor(""), "Unable to run dummy fake editor"
         )
 
+    def make_failing_editor(self, basename="fed", exit_status=1):
+        if sys.platform == "win32":
+            name = basename + ".bat"
+            with open(name, "w") as f:
+                f.write("@exit /b {}\n".format(exit_status))
+            return name
+        else:
+            name = basename + ".sh"
+            with open(name, "wb") as f:
+                f.write("#!/bin/sh\nexit {}\n".format(exit_status).encode())
+            os.chmod(name, 0o755)
+            return "./" + name
+
+    def test_run_editor_exits_non_zero(self):
+        """If the editor runs but exits non-zero, raise a dedicated error.
+
+        See <https://bugs.launchpad.net/brz/+bug/176350>.
+        """
+        self.overrideEnv("BRZ_EDITOR", self.make_failing_editor(exit_status=1))
+        err = self.assertRaises(msgeditor.BzrError, msgeditor._run_editor, "")
+        self.assertContainsRe(str(err), "exited with status 1")
+        self.assertNotContainsRe(str(err), "Could not start any editor")
+
     def test_parse_editor_name(self):
         """Correctly interpret names with spaces.
 

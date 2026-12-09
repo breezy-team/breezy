@@ -31,6 +31,18 @@ from ..test_bedding import override_whoami
 
 
 class TestCommit(TestCaseWithTransport):
+    def test_commit_add_adds_unknowns(self):
+        """``brz commit --add`` adds unknowns before committing."""
+        self.make_branch_and_tree(".")
+        self.build_tree(["hello.txt", "other.txt"])
+        out, err = self.run_bzr("commit --add -m initial")
+        self.assertContainsRe(err, "added hello.txt")
+        self.assertContainsRe(err, "added other.txt")
+        self.assertContainsRe(err, "Committed revision 1")
+        # Nothing unknown should remain.
+        out, err = self.run_bzr("status")
+        self.assertNotContainsRe(out, "unknown:")
+
     def test_05_empty_commit(self):
         """Commit of tree with no versioned files should fail."""
         # If forced, it should succeed, but this is not tested here.
@@ -191,6 +203,18 @@ brz: ERROR: No changes to commit.\
         _out, err = self.run_bzr("commit -m one two")
         self.assertContainsRe(err, "The commit message is a file name")
 
+    def test_commit_message_matching_directory_no_warning(self):
+        """A commit -m value that happens to be a directory is not flagged.
+
+        --file cannot take its input from a directory, so the "is a file
+        name" warning is misleading when the match is a directory.
+        """
+        wt = self.make_branch_and_tree(".")
+        self.build_tree(["dir/"])
+        wt.add(["dir"])
+        _out, err = self.run_bzr("commit -m dir")
+        self.assertNotContainsString(err, "The commit message is a file name")
+
     def test_verbose_commit_renamed(self):
         # Verbose commit of renamed file should say so
         wt = self.prepare_simple_history()
@@ -280,6 +304,28 @@ brz: ERROR: No changes to commit.\
         rev_id = a_tree.branch.last_revision()
         rev = a_tree.branch.repository.get_revision(rev_id)
         self.assertEqualDiff("a string\n\nwith mixed\n\nendings\n", rev.message)
+
+    def test_commit_file_with_message_encoding(self):
+        # --message-encoding lets --file read messages in an encoding
+        # other than the user encoding (see bug #520604).
+        tree = self.make_branch_and_tree("a")
+        self.build_tree(["a/b"])
+        tree.add("b")
+        with open("a/msg.u16", "wb") as f:
+            f.write("hello world\n".encode("utf-16"))
+        # Without --message-encoding the default (utf-8) decode fails.
+        _out, err = self.run_bzr(
+            ["commit", "--file", "msg.u16"], working_dir="a", retcode=3
+        )
+        self.assertContainsRe(err, "not valid")
+        self.assertContainsRe(err, "message-encoding")
+        self.run_bzr(
+            ["commit", "--file", "msg.u16", "--message-encoding", "utf-16"],
+            working_dir="a",
+        )
+        rev_id = tree.branch.last_revision()
+        rev = tree.branch.repository.get_revision(rev_id)
+        self.assertEqual("hello world\n", rev.message)
 
     def test_commit_merge_reports_all_modified_files(self):
         # the commit command should show all the files that are shown by
@@ -893,6 +939,22 @@ altered in u2
         )
         self.assertEqual(expected, tree.last_revision())
 
+    def test_commit_edit_with_message(self):
+        # 'brz commit -m MSG --edit' opens the editor pre-filled with MSG.
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/hello.txt"])
+        tree.add("hello.txt")
+        # Editor that prepends "edited: " to the first line.
+        if sys.platform == "win32":
+            self.skipTest("editor shell script not portable to Windows")
+        with open("edit.sh", "wb") as f:
+            f.write(b'#!/bin/sh\nsed -i "1s/^/edited: /" "$1"\n')
+        os.chmod("edit.sh", 0o755)
+        self.overrideEnv("BRZ_EDITOR", os.path.abspath("edit.sh"))
+        self.run_bzr(["commit", "tree/hello.txt", "-m", "initial", "--edit"])
+        rev = tree.branch.repository.get_revision(tree.last_revision())
+        self.assertEqual("edited: initial\n", rev.message)
+
     def test_set_commit_message(self):
         msgeditor.hooks.install_named_hook(
             "set_commit_message", lambda commit_obj, msg: "save me some typing\n", None
@@ -919,10 +981,10 @@ altered in u2
 
     def test_commit_recursive_checkout(self):
         """Ensure that a commit to a recursive checkout fails cleanly."""
-        self.run_bzr(["init", "test_branch"])
-        self.run_bzr(["checkout", "test_branch", "test_checkout"])
-        # bind to self
-        self.run_bzr(["bind", "."], working_dir="test_checkout")
+        tree = self.make_branch_and_tree("test_checkout")
+        # Construct a self-bound branch directly: ``brz bind .`` now refuses
+        # this, but the state can still arise from a hand-edited bound file.
+        tree.branch.set_bound_location(tree.branch.base)
         with open("test_checkout/foo.txt", "w") as f:
             f.write("hello")
         self.run_bzr(["add"], working_dir="test_checkout")

@@ -48,7 +48,8 @@ class ShelfReporter:
         "binary": gettext("Shelve binary changes?"),
         "change kind": gettext('Shelve changing "%s" from %(other)s to %(this)s?'),
         "delete file": gettext('Shelve removing file "%(path)s"?'),
-        "final": gettext("Shelve %d change(s)?"),
+        "final": gettext("Shelve the %d selected change(s)?"),
+        "final_destroy": gettext("Destroy the %d selected change(s)?"),
         "hunk": gettext("Shelve?"),
         "modify target": gettext(
             'Shelve changing target of "%(path)s" from "%(other)s" to "%(this)s"?'
@@ -99,7 +100,8 @@ class ApplyReporter(ShelfReporter):
         "binary": gettext("Apply binary changes?"),
         "change kind": gettext('Change "%(path)s" from %(this)s to %(other)s?'),
         "delete file": gettext('Add file "%(path)s"?'),
-        "final": gettext("Apply %d change(s)?"),
+        "final": gettext("Apply the %d selected change(s)?"),
+        "final_destroy": gettext("Apply the %d selected change(s)?"),
         "hunk": gettext("Apply change?"),
         "modify target": gettext(
             'Change target of "%(path)s" from "%(this)s" to "%(other)s"?'
@@ -223,9 +225,13 @@ class Shelver:
                         changes_shelved += 1
             if changes_shelved > 0:
                 self.reporter.selected_changes(creator.work_transform)
-                if self.auto_apply or self.prompt_bool(
-                    self.reporter.vocab["final"] % changes_shelved
-                ):
+                if self.destroy:
+                    final_prompt = self.reporter.vocab.get(
+                        "final_destroy", self.reporter.vocab["final"]
+                    )
+                else:
+                    final_prompt = self.reporter.vocab["final"]
+                if self.auto_apply or self.prompt_bool(final_prompt % changes_shelved):
                     if self.destroy:
                         creator.transform()
                         self.reporter.changes_destroyed()
@@ -395,7 +401,12 @@ class Unshelver:
 
     @classmethod
     def from_args(
-        klass, shelf_id=None, action="apply", directory=".", write_diff_to=None
+        klass,
+        shelf_id=None,
+        action="apply",
+        directory=".",
+        write_diff_to=None,
+        show_base=False,
     ):
         """Create an unshelver from commandline arguments.
 
@@ -407,6 +418,8 @@ class Unshelver:
             'delete', 'preview'.
         :param directory: The directory to unshelve changes into.
         :param write_diff_to: See Unshelver.__init__().
+        :param show_base: If True, show the base revision text in text
+            conflicts when applying the shelved changes.
         """
         tree, _path = workingtree.WorkingTree.open_containing(directory)
         tree.lock_tree_write()
@@ -450,6 +463,7 @@ class Unshelver:
             read_shelf,
             show_diff,
             write_diff_to,
+            show_base=show_base,
         )
 
     def __init__(
@@ -462,6 +476,7 @@ class Unshelver:
         read_shelf=True,
         show_diff=False,
         write_diff_to=None,
+        show_base=False,
     ):
         """Constructor.
 
@@ -477,6 +492,8 @@ class Unshelver:
         :param write_diff_to: A file-like object where the diff will be
             written to. If None, ui.ui_factory.make_output_stream() will
             be used.
+        :param show_base: If True, include the base revision text in any
+            text conflicts produced when applying the shelved changes.
         """
         self.tree = tree
         manager = tree.get_shelf_manager()
@@ -487,6 +504,7 @@ class Unshelver:
         self.read_shelf = read_shelf
         self.show_diff = show_diff
         self.write_diff_to = write_diff_to
+        self.show_base = show_base
 
     def run(self):
         """Perform the unshelving operation."""
@@ -501,6 +519,8 @@ class Unshelver:
                 change_reporter = delta._ChangeReporter()
                 merger = unshelver.make_merger()
                 merger.change_reporter = change_reporter
+                if self.show_base:
+                    merger.show_base = True
                 if self.apply_changes:
                     merger.do_merge()
                 elif self.show_diff:

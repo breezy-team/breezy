@@ -1088,11 +1088,11 @@ class RemoteGitRepository(GitRepository):
 
 
 class RemoteGitTagDict(GitTags):
-    def set_tag(self, name, revid):
+    def set_tag(self, name, revid, *, local=False):
         sha = self.branch.lookup_bzr_revision_id(revid)[0]
         self._set_ref(name, sha)
 
-    def delete_tag(self, name):
+    def delete_tag(self, name, *, local=False):
         self._set_ref(name, dulwich.client.ZERO_SHA)
 
     def _set_ref(self, name, sha):

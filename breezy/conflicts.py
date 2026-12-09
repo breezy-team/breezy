@@ -32,7 +32,23 @@ from breezy import (
 from breezy.i18n import gettext, ngettext
 """,
 )
-from . import commands, errors, option, osutils, registry, trace
+from . import commands, errors, hooks as _mod_hooks, option, osutils, registry, trace
+
+
+class ConflictHooks(_mod_hooks.Hooks):
+    """Hooks for conflict resolution."""
+
+    def __init__(self):
+        _mod_hooks.Hooks.__init__(self, "breezy.conflicts", "hooks")
+        self.add_hook(
+            "post_resolved",
+            "Called after 'brz resolve' leaves the working tree with no "
+            "remaining conflicts. Hook is called with the WorkingTree.",
+            (3, 4),
+        )
+
+
+hooks = ConflictHooks()
 
 
 class cmd_conflicts(commands.Command):
@@ -107,6 +123,12 @@ class cmd_resolve(commands.Command):
     Once you have fixed a problem, use "brz resolve" to automatically mark
     text conflicts as fixed, "brz resolve FILE" to mark a specific conflict as
     resolved, or "brz resolve --all" to mark all conflicts as resolved.
+
+    The ``--action`` option selects how the conflict is resolved. The
+    standalone switches ``--done``, ``--take-this`` and ``--take-other`` are
+    shorthands for ``--action=done``, ``--action=take-this`` and
+    ``--action=take-other`` respectively. ``--done`` is the default. See
+    ``brz help conflict-types`` for what each action does.
     """
     aliases = ["resolved"]
     takes_args = ["file*"]
@@ -137,7 +159,7 @@ class cmd_resolve(commands.Command):
                     action = "auto"
                 else:
                     action = "done"
-        before, after = resolve(tree, file_list, action=action)
+        before, after, resolved = resolve(tree, file_list, action=action)
         # GZ 2012-07-27: Should unify UI below now that auto is less magical.
         if action == "auto" and file_list is None:
             if after > 0:
@@ -157,6 +179,9 @@ class cmd_resolve(commands.Command):
                 trace.note(gettext("All conflicts resolved."))
                 return 0
         else:
+            if trace.is_verbose():
+                for conflict in resolved:
+                    trace.note(gettext("Resolved %s"), str(conflict))
             trace.note(
                 ngettext(
                     "{0} conflict resolved, {1} remaining",
@@ -179,8 +204,12 @@ def resolve(tree, paths=None, ignore_misses=False, recursive=False, action="done
     :param ignore_misses: If False, warnings will be printed if the supplied
         paths do not have conflicts.
     :param action: How the conflict should be resolved,
+    :return: tuple ``(nb_conflicts_before, nb_conflicts_after, resolved)``
+        where ``resolved`` is the list of conflicts that were actually
+        resolved by this call.
     """
     nb_conflicts_after = None
+    resolved = []
     with tree.lock_tree_write():
         tree_conflicts = tree.conflicts()
         nb_conflicts_before = len(tree_conflicts)
@@ -195,6 +224,7 @@ def resolve(tree, paths=None, ignore_misses=False, recursive=False, action="done
             try:
                 conflict.do(action, tree)
                 conflict.cleanup(tree)
+                resolved.append(conflict)
             except NotImplementedError:
                 new_conflicts.append(conflict)
         try:
@@ -204,7 +234,10 @@ def resolve(tree, paths=None, ignore_misses=False, recursive=False, action="done
             pass
     if nb_conflicts_after is None:
         nb_conflicts_after = nb_conflicts_before
-    return nb_conflicts_before, nb_conflicts_after
+    if nb_conflicts_before > 0 and nb_conflicts_after == 0:
+        for hook in hooks["post_resolved"]:
+            hook(tree)
+    return nb_conflicts_before, nb_conflicts_after, resolved
 
 
 def restore(filename):

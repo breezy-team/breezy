@@ -18,7 +18,7 @@ import os
 import time
 from collections.abc import Callable
 
-from . import controldir, errors, osutils, registry, trace
+from . import controldir, directory_service, errors, osutils, registry, trace
 from .branch import Branch
 from .i18n import gettext
 from .revision import NULL_REVISION
@@ -51,17 +51,24 @@ def send(
     with branch.lock_write():
         if output is None:
             config_stack = branch.get_config_stack()
+            stored_mail_to = config_stack.get("submit_to")
             if mail_to is None:
-                mail_to = config_stack.get("submit_to")
+                mail_to = stored_mail_to
+            elif remember or (remember is None and stored_mail_to is None):
+                # Remember the explicit --mail-to address if asked, or
+                # if nothing has been stored yet.
+                config_stack.set("submit_to", mail_to)
             mail_client = config_stack.get("mail_client")(config_stack)
             if not getattr(mail_client, "supports_body", False) and body is not None:
                 raise errors.CommandError(
                     gettext('Mail client "%s" does not support specifying body')
                     % mail_client.__class__.__name__
                 )
-        if remember and target_branch is None:
+        if remember and target_branch is None and mail_to is None:
             raise errors.CommandError(
-                gettext("--remember requires a branch to be specified.")
+                gettext(
+                    "--remember requires a branch or --mail-to to be specified."
+                )
             )
         stored_target_branch = branch.get_submit_branch()
         remembered_target_branch = None
@@ -77,6 +84,16 @@ def send(
             remembered_target_branch = "parent"
         if target_branch is None:
             raise errors.CommandError(gettext("No submit branch known or specified"))
+        # Expand directory service aliases such as ':parent' or ':push' so
+        # that the merge directive carries a real URL rather than an alias
+        # that is meaningless to the recipient.
+        target_branch = directory_service.directories.dereference(
+            target_branch, purpose="read"
+        )
+        if public_branch is not None:
+            public_branch = directory_service.directories.dereference(
+                public_branch, purpose="read"
+            )
         if remembered_target_branch is not None:
             trace.note(
                 gettext(

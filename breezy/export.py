@@ -33,6 +33,7 @@ def export(
     per_file_timestamps=False,
     fileobj=None,
     recurse_nested=False,
+    exclude=None,
 ):
     """Export the given Tree to the specific destination.
 
@@ -85,7 +86,13 @@ def export(
         # then we should stream a tar file and unpack that on the fly.
         with tree.lock_read():
             for _unused in dir_exporter_generator(
-                tree, dest, root, subdir, force_mtime, recurse_nested=recurse_nested
+                tree,
+                dest,
+                root,
+                subdir,
+                force_mtime,
+                recurse_nested=recurse_nested,
+                exclude=exclude,
             ):
                 pass
         return
@@ -98,6 +105,7 @@ def export(
             subdir=subdir,
             force_mtime=force_mtime,
             recurse_nested=recurse_nested,
+            exclude=exclude,
         )
         if dest == "-":
             for chunk in chunks:
@@ -137,12 +145,16 @@ def get_root_name(dest):
     return dest
 
 
-def _export_iter_entries(tree, subdir, skip_special=True, recurse_nested=False):
+def _export_iter_entries(
+    tree, subdir, skip_special=True, recurse_nested=False, exclude=None
+):
     """Iter the entries for tree suitable for exporting.
 
     :param tree: A tree object.
     :param subdir: None or the path of an entry to start exporting from.
     :param skip_special: Whether to skip .bzr files.
+    :param exclude: Iterable of tree-relative paths to exclude. Any entry
+        whose path is one of these, or is inside one of these, is dropped.
     :return: iterator over tuples with final path, tree path and inventory
         entry for each entry to export
     """
@@ -150,12 +162,15 @@ def _export_iter_entries(tree, subdir, skip_special=True, recurse_nested=False):
         subdir = None
     if subdir is not None:
         subdir = subdir.rstrip("/")
+    excluded = list(exclude or ())
     entries = tree.iter_entries_by_dir(recurse_nested=recurse_nested)
     for path, entry in entries:
         if path == "":
             continue
 
         if skip_special and tree.is_special_path(path):
+            continue
+        if excluded and osutils.is_inside_any(excluded, path):
             continue
         if path == subdir:
             if entry.kind == "directory":
@@ -175,7 +190,14 @@ def _export_iter_entries(tree, subdir, skip_special=True, recurse_nested=False):
 
 
 def dir_exporter_generator(
-    tree, dest, root, subdir=None, force_mtime=None, fileobj=None, recurse_nested=False
+    tree,
+    dest,
+    root,
+    subdir=None,
+    force_mtime=None,
+    fileobj=None,
+    recurse_nested=False,
+    exclude=None,
 ):
     """Return a generator that exports this tree to a new directory.
 
@@ -201,7 +223,9 @@ def dir_exporter_generator(
     # Note in the case of revision trees, this does trigger a double inventory
     # lookup, hopefully it isn't too expensive.
     to_fetch = []
-    for dp, tp, ie in _export_iter_entries(tree, subdir, recurse_nested=recurse_nested):
+    for dp, tp, ie in _export_iter_entries(
+        tree, subdir, recurse_nested=recurse_nested, exclude=exclude
+    ):
         fullpath = osutils.pathjoin(dest, dp)
         if ie.kind == "file":
             to_fetch.append((tp, (dp, tp, None)))

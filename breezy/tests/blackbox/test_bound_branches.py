@@ -285,6 +285,17 @@ class TestBoundBranches(tests.TestCaseWithTransport):
         )
         self.assertIs(None, tree.branch.get_bound_location())
 
+    def test_bind_fail_if_self(self):
+        """We should not be able to bind a branch to itself."""
+        tree = self.make_branch_and_tree("tree_1")
+        tree.commit("dummy commit")
+        self.run_bzr_error(
+            ["Cannot bind a branch to itself."],
+            ["bind", "."],
+            working_dir="tree_1",
+        )
+        self.assertIs(None, tree.branch.get_bound_location())
+
     def test_commit_after_merge(self):
         base_tree, child_tree = self.create_branches()
 

@@ -105,6 +105,67 @@ contents of file
 """,
         )
 
+    def test_unshelve_show_base(self):
+        # https://bugs.launchpad.net/bzr/+bug/1011641
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([("file", b"line1\nline2\nline3\n")])
+        tree.add(["file"])
+        tree.commit("init")
+        self.build_tree_contents([("file", b"line1\nshelved\nline3\n")])
+        self.run_bzr(["shelve", "--all", "-m", "test"])
+        self.build_tree_contents([("file", b"line1\nconflict\nline3\n")])
+        out, err = self.run_bzr(["unshelve", "--show-base"])
+        with open("file", "rb") as f:
+            contents = f.read()
+        self.assertIn(b"||||||| BASE-REVISION", contents)
+        self.assertIn(b"line2", contents)
+
+
+class TestUnshelveList(TestCaseWithTransport):
+    def make_creator(self, tree):
+        creator = shelf.ShelfCreator(tree, tree.basis_tree(), [])
+        self.addCleanup(creator.finalize)
+        return creator
+
+    def test_no_shelved_changes(self):
+        self.make_branch_and_tree(".")
+        err = self.run_bzr("unshelve --list")[1]
+        self.assertEqual("No shelved changes.\n", err)
+
+    def test_shelve_one(self):
+        tree = self.make_branch_and_tree(".")
+        creator = self.make_creator(tree)
+        tree.get_shelf_manager().shelve_changes(creator, "Foo")
+        out, err = self.run_bzr("unshelve --list", retcode=1)
+        self.assertEqual("", err)
+        self.assertEqual("  1: Foo\n", out)
+
+    def test_shelve_list_via_directory(self):
+        tree = self.make_branch_and_tree("tree")
+        creator = self.make_creator(tree)
+        tree.get_shelf_manager().shelve_changes(creator, "Foo")
+        out, err = self.run_bzr("unshelve -d tree --list", retcode=1)
+        self.assertEqual("", err)
+        self.assertEqual("  1: Foo\n", out)
+
+    def test_shelve_no_message(self):
+        tree = self.make_branch_and_tree(".")
+        creator = self.make_creator(tree)
+        tree.get_shelf_manager().shelve_changes(creator)
+        out, err = self.run_bzr("unshelve --list", retcode=1)
+        self.assertEqual("", err)
+        self.assertEqual("  1: <no message>\n", out)
+
+    def test_shelf_order(self):
+        tree = self.make_branch_and_tree(".")
+        creator = self.make_creator(tree)
+        tree.get_shelf_manager().shelve_changes(creator, "Foo")
+        creator = self.make_creator(tree)
+        tree.get_shelf_manager().shelve_changes(creator, "Bar")
+        out, err = self.run_bzr("unshelve --list", retcode=1)
+        self.assertEqual("", err)
+        self.assertEqual("  2: Bar\n  1: Foo\n", out)
+
 
 class TestUnshelvePreview(TestCaseWithTransport):
     def test_non_ascii(self):

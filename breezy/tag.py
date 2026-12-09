@@ -127,11 +127,14 @@ class Tags:
             overwrite=overwrite, ignore_master=ignore_master, selector=selector
         )
 
-    def set_tag(self, tag_name: str, revision: RevisionID) -> None:
+    def set_tag(
+        self, tag_name: str, revision: RevisionID, *, local: bool = False
+    ) -> None:
         """Set a tag.
 
         :param tag_name: Tag name
         :param revision: Revision id
+        :param local: Skip updating the master of a bound branch.
         :raise GhostTagsNotSupported: if revision is not present in
             the branch repository
         """
@@ -146,10 +149,11 @@ class Tags:
         """
         raise NotImplementedError(self.lookup_tag)
 
-    def delete_tag(self, tag_name: str) -> None:
+    def delete_tag(self, tag_name: str, *, local: bool = False) -> None:
         """Delete a tag.
 
         :param tag_name: Tag to delete
+        :param local: Skip updating the master of a bound branch.
         :raise NoSuchTag: Raised when tag does not exist
         """
         raise NotImplementedError(self.delete_tag)
@@ -306,10 +310,10 @@ class MemoryTags(Tags):
         except KeyError:
             raise errors.NoSuchTag(tag_name)
 
-    def set_tag(self, name, revid):
+    def set_tag(self, name, revid, *, local=False):
         self._tag_dict[name] = revid
 
-    def delete_tag(self, name):
+    def delete_tag(self, name, *, local=False):
         try:
             del self._tag_dict[name]
         except KeyError:

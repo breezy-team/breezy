@@ -23,6 +23,7 @@ from breezy import (
     controldir,
     errors,
     gpg,
+    lockdir,
     osutils,
     transport,
     ui,
@@ -1637,6 +1638,10 @@ class TestControlDir(TestCaseWithControlDir):
 
 
 class TestBreakLock(TestCaseWithControlDir):
+    def setUp(self):
+        super().setUp()
+        self.overrideAttr(lockdir, "get_host_name", lambda: "test-host")
+
     def test_break_lock_empty(self):
         # break lock on an empty bzrdir should work silently.
         dir = self.make_controldir(".")
@@ -1656,9 +1661,8 @@ class TestBreakLock(TestCaseWithControlDir):
             # level.
             repo.unlock()
             raise TestNotApplicable("format does not physically lock")
-        # only one yes needed here: it should only be unlocking
-        # the repo
-        breezy.ui.ui_factory = CannedInputUIFactory([True])
+        # Two confirmations for the repository lock.
+        breezy.ui.ui_factory = CannedInputUIFactory([True, True])
         try:
             repo.controldir.break_lock()
         except NotImplementedError:
@@ -1684,10 +1688,9 @@ class TestBreakLock(TestCaseWithControlDir):
         unused_repo = thisdir.create_repository()
         master.lock_write()
         with unused_repo.lock_write():
-            # two yes's : branch and repository. If the repo in this
-            # dir is inappropriately accessed, 3 will be needed, and
-            # we'll see that because the stream will be fully consumed
-            breezy.ui.ui_factory = CannedInputUIFactory([True, True, True])
+            # Allow two confirmations per lock, including the unrelated
+            # repository lock so we can detect if it was prompted for.
+            breezy.ui.ui_factory = CannedInputUIFactory([True] * 6)
             # determine if the repository will have been locked;
             this_repo_locked = thisdir.find_repository().get_physical_lock_status()
             try:
@@ -1696,11 +1699,9 @@ class TestBreakLock(TestCaseWithControlDir):
                 # bzrdir does not support break_lock
                 raise TestNotApplicable("format does not support breaking locks")
             if this_repo_locked:
-                # only two ys should have been read
-                self.assertEqual([True], breezy.ui.ui_factory.responses)
+                self.assertEqual([True] * 2, breezy.ui.ui_factory.responses)
             else:
-                # only one y should have been read
-                self.assertEqual([True, True], breezy.ui.ui_factory.responses)
+                self.assertEqual([True] * 4, breezy.ui.ui_factory.responses)
             # we should be able to lock a newly opened branch now
             branch = master.controldir.open_branch()
             branch.lock_write()
@@ -1721,8 +1722,8 @@ class TestBreakLock(TestCaseWithControlDir):
         # being asked.
         tree = self.make_branch_and_tree(".")
         tree.lock_write()
-        # three yes's : tree, branch and repository.
-        breezy.ui.ui_factory = CannedInputUIFactory([True, True, True])
+        # Allow two confirmations per lock for tree, branch and repository.
+        breezy.ui.ui_factory = CannedInputUIFactory([True] * 6)
         try:
             tree.controldir.break_lock()
         except (NotImplementedError, errors.LockActive):
@@ -1732,7 +1733,7 @@ class TestBreakLock(TestCaseWithControlDir):
             # object.
             tree.unlock()
             raise TestNotApplicable("format does not support breaking locks")
-        self.assertEqual([True], breezy.ui.ui_factory.responses)
+        self.assertEqual([True] * 2, breezy.ui.ui_factory.responses)
         lock_tree = tree.controldir.open_workingtree()
         lock_tree.lock_write()
         lock_tree.unlock()

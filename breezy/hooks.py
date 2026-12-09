@@ -82,6 +82,7 @@ class KnownHooksRegistry(registry.Registry[str, "Hooks", None]):
 
 _builtin_known_hooks = (
     ("breezy.branch", "Branch.hooks", "BranchHooks"),
+    ("breezy.conflicts", "hooks", "ConflictHooks"),
     ("breezy.controldir", "ControlDir.hooks", "ControlDirHooks"),
     ("breezy.commands", "Command.hooks", "CommandHooks"),
     ("breezy.config", "ConfigHooks", "_ConfigHooks"),
@@ -94,6 +95,7 @@ _builtin_known_hooks = (
     ("breezy.bzr.smart.server", "SmartTCPServer.hooks", "SmartServerHooks"),
     ("breezy.status", "hooks", "StatusHooks"),
     ("breezy.transport", "Transport.hooks", "TransportHooks"),
+    ("breezy.transport.ssh", "hooks", "SSHHooks"),
     (
         "breezy.version_info_formats.format_rio",
         "RioVersionInfoBuilder.hooks",

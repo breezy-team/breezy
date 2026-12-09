@@ -17,6 +17,7 @@
 
 """Tests of the 'brz add' command."""
 
+import errno
 import os
 
 from breezy import osutils, tests
@@ -194,6 +195,59 @@ class TestAdd(tests.TestCaseWithTransport):
         self.build_tree([".bzr/crescent"])
         err = self.run_bzr("add .bzr/crescent", retcode=3)[1]
         self.assertContainsRe(err, r"ERROR:.*\.bzr.*control file")
+
+    def test_add_skips_filename_with_control_character(self):
+        tree = self.make_branch_and_tree(".")
+        bad_dir = "bad\x03dir"
+        child = f"{bad_dir}/child"
+        control_character = "contains an ASCII control character"
+        bad_names = {
+            "weird\nname": r"contains \n or \r",
+            "weird\rname": r"contains \n or \r",
+            "weird\x03name": control_character,
+            "weird\tname": control_character,
+            bad_dir: control_character,
+        }
+        try:
+            os.mkdir(bad_dir)
+            for name in [*bad_names, child]:
+                if name != bad_dir:
+                    with open(name, "xb"):
+                        pass
+        except OSError as exc:
+            if exc.errno not in (errno.EINVAL, errno.ENOENT):
+                raise
+            raise tests.TestNotApplicable(
+                "filesystem does not support control characters in filenames"
+            ) from exc
+
+        _out, err = self.run_bzr("add .")
+        self.assertEqual(
+            "".join(
+                f"skipping {tree.abspath(name)!r} ({bad_names[name]})\n"
+                for name in sorted(bad_names)
+            ),
+            err,
+        )
+        self.assertNotInWorkingTree([*bad_names, child])
+
+        for name in ["weird\x03name", child]:
+            out, err = self.run_bzr(["add", "--no-recurse", name])
+            self.assertEqual("", out)
+            self.assertEqual(
+                f"skipping {tree.abspath(name)!r} ({control_character})\n", err
+            )
+        self.assertNotInWorkingTree(["weird\x03name", bad_dir, child])
+
+    def test_add_accepts_filename_with_del(self):
+        tree = self.make_branch_and_tree(".")
+        name = "weird\x7fname"
+        self.build_tree([name])
+        _out, err = self.run_bzr("add .")
+        self.assertEqual("", err)
+        self.assertInWorkingTree(name)
+        tree.commit("Add filename containing DEL")
+        self.assertTrue(tree.basis_tree().is_versioned(name))
 
     def test_add_via_symlink(self):
         self.requireFeature(features.SymlinkFeature(self.test_dir))
