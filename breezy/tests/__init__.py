@@ -391,7 +391,7 @@ class ExtendedTestResult(testtools.TextTestResult):
         """Format seconds as milliseconds with leading spaces."""
         # some benchmarks can take thousands of seconds to run, so we need 8
         # places
-        return "{:8d}ms".format(1000 * seconds)
+        return "{:8d}ms".format(int(1000 * seconds))
 
     def _shortened_test_description(self, test):
         what = test.id()
@@ -642,9 +642,9 @@ class TextTestResult(ExtendedTestResult):
         a += " in "
         runtime = time.time() - self._overall_start_time
         if runtime >= 60:
-            a += "{:d}m{:d}s".format(runtime / 60, runtime % 60)
+            a += "{:d}m{:d}s".format(int(runtime / 60), int(runtime % 60))
         else:
-            a += "{:d}s".format(runtime)
+            a += "{:d}s".format(int(runtime))
         total_fail_count = self.error_count + self.failure_count
         if total_fail_count:
             a += ", {:d} failed".format(total_fail_count)

@@ -603,7 +603,7 @@ class TextProgressView:
             rate = self._bytes_since_update / (now - self._transport_update_time)
             # using base-10 units (see HACKING.txt).
             msg = "{:6d}kB {:5d}kB/s ".format(
-                self._total_byte_count / 1000, int(rate) / 1000
+                int(self._total_byte_count / 1000), int(rate / 1000)
             )
             self._transport_update_time = now
             self._last_repaint = now

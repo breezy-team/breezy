@@ -777,7 +777,7 @@ class AbstractHTTPHandler(urllib.request.AbstractHTTPHandler):
             if "http" in debug.debug_flags:
                 version = "HTTP/{:d}.{:d}"
                 try:
-                    version = version.format(resp.version / 10, resp.version % 10)
+                    version = version.format(resp.version // 10, resp.version % 10)
                 except (ValueError, TypeError):
                     version = "HTTP/{!r}".format(resp.version)
                 trace.mutter("< {} {} {}".format(version, resp.code, resp.msg))

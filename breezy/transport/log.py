@@ -148,7 +148,7 @@ class TransportLogDecorator(decorator.TransportDecorator):
                 # speed using base-10 units (see HACKING.txt).
                 mutter(
                     "      {:9.03f}s {:8d}kB/s".format(
-                        elapsed, result_len / elapsed / 1000
+                        elapsed, int(result_len / elapsed / 1000)
                     )
                 )
             else:

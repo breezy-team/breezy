@@ -364,7 +364,7 @@ def _show_repository_stats(repository, stats, outfile):
         revisions = stats["revisions"]
         f.write("  {:8d} revision{}\n".format(revisions, plural(revisions)))
     if "size" in stats:
-        f.write("  {:8d} KiB\n".format(stats["size"] / 1024))
+        f.write("  {:8d} KiB\n".format(int(stats["size"] / 1024)))
     for hook in hooks["repository"]:
         hook(repository, stats, f)
     if f.getvalue() != "":
