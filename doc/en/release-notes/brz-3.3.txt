@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz reconfigure --stacked-on`` now dereferences directory-service
+   aliases (``lp:foo``, ``:parent``, ...), matching ``branch`` and
+   ``push``. (#498057, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
