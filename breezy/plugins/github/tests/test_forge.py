@@ -20,6 +20,7 @@ import json
 from datetime import datetime
 
 from dromedary.errors import NoSuchFile, UnexpectedHttpStatus
+from dromedary.tests import http_server
 
 from .... import urlutils
 from ....forge import (
@@ -37,7 +38,7 @@ from ....forge import (
     ThreadReply,
 )
 from ....git.mapping import default_mapping
-from ....tests import TestCase, http_server
+from ....tests import TestCase
 from ....transport import get_transport
 from .. import _ssh_authentication_hint
 from ..forge import (

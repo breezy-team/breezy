@@ -18,6 +18,7 @@ import json
 from datetime import datetime
 
 from dromedary.errors import NoSuchFile, RedirectRequested, UnexpectedHttpStatus
+from dromedary.tests import http_server
 
 from breezy.forge import (
     DiffRefs,
@@ -34,7 +35,7 @@ from breezy.forge import (
     ThreadReply,
 )
 from breezy.git.mapping import default_mapping
-from breezy.tests import TestCase, TestCaseInTempDir, http_server
+from breezy.tests import TestCase, TestCaseInTempDir
 from breezy.transport import get_transport
 
 from ..forge import (
