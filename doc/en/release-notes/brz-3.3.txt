@@ -183,6 +183,11 @@ brz 3.3.27
    command is ``brz resolve`` with no arguments.
    (#688506, Jelmer Vernooĳ)
 
+ * ``brz branch`` now checks whether the target directory already
+   exists before opening the (possibly remote) source branch, so
+   the error arrives immediately rather than after a long fetch.
+   (#564953, Jelmer Vernooĳ)
+
  * Document that automatic conflict detection with ``brz resolve``
    leaves a text conflict unresolved if a line starts with seven or
    more consecutive ``<``, ``=`` or ``>`` characters. If the line is

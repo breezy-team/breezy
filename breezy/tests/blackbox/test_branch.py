@@ -382,6 +382,24 @@ class TestBranch(tests.TestCaseWithTransport):
             err,
         )
 
+    def test_target_exists_checked_before_opening_source(self):
+        """If the target directory already exists and --use-existing-dir
+        is not set, fail before touching the source location.
+        """
+        self.build_tree(["dst/"])
+        # Point the source at a nonexistent file:// URL; the target
+        # check must fire before the source is probed.  If the source
+        # were opened first the error would mention it.
+        bad = local_path_to_url("no-such-source")
+        out, err = self.run_bzr(["branch", bad, "dst"], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            'brz: ERROR: Target directory "dst" already exists, but does '
+            "not have a .bzr directory.  Supply "
+            "--use-existing-dir to branch into it anyway.\n",
+            err,
+        )
+
     def test_branch_bind(self):
         self.example_branch("a")
         _out, err = self.run_bzr("branch a b --bind")
