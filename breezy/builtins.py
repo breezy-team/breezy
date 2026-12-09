@@ -2106,10 +2106,12 @@ class cmd_branch(Command):
 
 
 class cmd_branches(Command):
-    __doc__ = """List the branches available at the current location.
+    __doc__ = """List the branches available at a location.
 
-    This command will print the names of all the branches at the current
-    location.
+    Prints the names of all branches found at LOCATION (defaults to the
+    current directory).  For a directory holding colocated branches
+    this lists them directly; for a shared repository use
+    ``--recursive`` (``-R``) to scan into branches stored beneath it.
     """
 
     takes_args = ["location?"]
