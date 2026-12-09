@@ -156,7 +156,14 @@ def mutter(fmt, *args):
         out = fmt
     now = time.time()
     out = "{:0.3f}  {}\n".format(now - _brz_log_start_time, out)
-    _trace_file.write(out.encode("utf-8"))
+    try:
+        _trace_file.write(out.encode("utf-8"))
+    except (OSError, ValueError):
+        # The trace file has been closed (ValueError) or writing
+        # failed in some other way (OSError, e.g. stderr already
+        # closed by the GUI host); silently drop the log line rather
+        # than taking the caller down with us.
+        pass
     # there's no explicit flushing; the file is typically line buffered.
 
 

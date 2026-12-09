@@ -235,6 +235,27 @@ class TestTrace(TestCase):
         else:
             self.fail("expected error not raised")
 
+    def test_mutter_swallows_closed_trace_file(self):
+        """``mutter`` must not re-raise when the trace file is closed."""
+
+        class ClosedFile:
+            closed = False
+
+            def write(self, data):
+                raise OSError(22, "Invalid argument")
+
+        self.overrideAttr(trace, "_trace_file", ClosedFile())
+        mutter("some message")  # must not raise
+
+    def test_mutter_swallows_valueerror_on_closed_io(self):
+        """``mutter`` tolerates the ValueError raised by closed BytesIO."""
+        import io
+
+        f = io.BytesIO()
+        f.close()
+        self.overrideAttr(trace, "_trace_file", f)
+        mutter("another message")  # must not raise
+
     def assertLogContainsLine(self, log, string):
         """Assert log contains a line including log timestamp."""
         # Does not check absolute position in log as there may be kipple.
