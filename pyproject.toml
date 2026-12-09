@@ -193,7 +193,6 @@ unfixable = ["ANN204"]
 "breezy/**/*_test.py" = [
 	"D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
 ]
-"tools/**/*.py" = ["S102", "S606", "S607"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
