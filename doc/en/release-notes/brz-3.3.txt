@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``InterDifferingSerializer`` now has a class docstring explaining
+   its role as the cross-format fallback fetcher.
+   (#399061, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
