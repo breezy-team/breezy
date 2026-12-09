@@ -10,6 +10,12 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Generated man pages: double backticks in help text no longer
+   produce visible ``\*(Aq`` escape sequences.  ``man_escape`` was
+   turning ``\`\``` into ``\'`` and then re-escaping the embedded
+   apostrophe, leaving a literal backslash in the rendered output.
+   (#1540293, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
