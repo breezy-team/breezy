@@ -432,7 +432,11 @@ class TestLogErrors(TestLog):
         error should steer the user toward ``--include-merged``."""
         self.make_merged_branch()
         _out, err = self.run_bzr(["log", "-r1.1.1..1"], retcode=3)
-        self.assertContainsRe(err, r"include-merged")
+        self.assertEqual(
+            "brz: ERROR: Start revision not found in history of end "
+            "revision. Use ``--include-merged`` to search inside merges.\n",
+            err,
+        )
 
     def test_log_bad_message_re(self):
         """Bad --message argument gives a sensible message.
