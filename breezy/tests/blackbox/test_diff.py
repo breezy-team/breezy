@@ -49,6 +49,18 @@ class DiffBase(tests.TestCaseWithTransport):
 
 
 class TestDiff(DiffBase):
+    def test_diff_warns_when_tree_out_of_date(self):
+        """`brz diff` warns if the working tree lags its branch."""
+        tree = self.make_example_branch()
+        branch = tree.branch
+        # Advance the branch by committing without updating the tree.
+        extra_rev = tree.commit("extra", allow_pointless=True)
+        # Now rewind the tree's basis to the previous revision.
+        branch.set_last_revision_info(3, extra_rev)
+        tree.set_last_revision(tree.branch.get_rev_id(2))
+        _out, err = self.run_bzr("diff")
+        self.assertEqual("working tree is out of date, run 'brz update'\n", err)
+
     def test_diff(self):
         tree = self.make_example_branch()
         self.build_tree_contents([("hello", b"hello world!")])
