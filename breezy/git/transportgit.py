@@ -64,6 +64,7 @@ from .. import osutils, urlutils
 from .. import transport as _mod_transport
 from ..errors import (
     AlreadyControlDirError,
+    LockBroken,
     LockContention,
     NotLocalUrl,
     ReadError,
@@ -435,16 +436,24 @@ class TransportRefsContainer(RefsContainer):
             else:
 
                 def unlock():
-                    # Close the underlying handle first — on Windows an
-                    # open handle prevents the lock file being removed.
-                    # dulwich's _GitFile.abort() already removes the lock
-                    # file, so NoSuchFile from the subsequent delete is
-                    # expected and not an error.
+                    # Detect a broken lock (someone else deleted the lock
+                    # file) before cleanup — once gf.abort() runs we can't
+                    # tell the difference between "we just removed it" and
+                    # "it was already gone".
+                    broken = not transport.has(lockname)
+                    # Close the underlying handle; on Windows an open
+                    # handle prevents deleting the lock file via the
+                    # transport. _GitFile.abort() removes the lock as
+                    # part of closing and tolerates it being gone.
                     gf.abort()
+                    # Best-effort delete in case abort() did not remove it
+                    # (non-local path returned _TransportGitFile).
                     try:
                         transport.delete(lockname)
                     except NoSuchFile:
                         pass
+                    if broken:
+                        raise LockBroken(lockname)
 
                 return LogicalLockResult(unlock)
 
