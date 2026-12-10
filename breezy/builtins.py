@@ -7217,7 +7217,18 @@ class cmd_untag(Command):
 class cmd_tags(Command):
     __doc__ = """List tags.
 
-    This command shows a table of tag names and the revisions they reference.
+    This command shows a table of tag names and the revisions they
+    reference. By default the listing is sorted alphabetically; use
+    ``--sort=`` to pick another ordering (see ``--sort=help``).
+
+    ``--revision`` restricts the listing to tags on revisions in the
+    given range. For example::
+
+        brz tags -r 100..200
+
+    lists tags on revisions 100 through 200 inclusive. A single
+    revision argument is treated as a range from the branch's first
+    revision up to that revision.
     """
 
     _see_also = ["tag"]

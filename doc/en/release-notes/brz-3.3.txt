@@ -75,6 +75,10 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz help tags`` now documents the ``--sort`` and
+   ``--revision`` options and shows an example of filtering tags to
+   a revision range. (#890092, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
