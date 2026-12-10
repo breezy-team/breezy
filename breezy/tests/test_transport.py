@@ -149,6 +149,24 @@ class TestTransport(tests.TestCase):
         self.assertEqual("memory:///t is not a local path.", str(e))
 
 
+class TestGetBytes(tests.TestCaseInTempDir):
+    def test_local_path(self):
+        with open("patch%20file", "wb") as f:
+            f.write(b"hello")
+        self.assertEqual(b"hello", transport.get_bytes("patch%20file"))
+
+    def test_url(self):
+        server = memory.MemoryServer()
+        server.start_server()
+        self.addCleanup(server.stop_server)
+        t = transport.get_transport_from_url(server.get_url())
+        t.put_bytes("afile", b"hello")
+        self.assertEqual(b"hello", transport.get_bytes(server.get_url() + "afile"))
+
+    def test_missing(self):
+        self.assertRaises(NoSuchFile, transport.get_bytes, "nonexistent")
+
+
 class TestCoalesceOffsets(tests.TestCase):
     def check(self, expected, offsets, limit=0, max_size=0, fudge=0):
         coalesce = transport.Transport._coalesce_offsets
