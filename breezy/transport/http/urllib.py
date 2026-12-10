@@ -336,7 +336,7 @@ class HTTPSConnection(AbstractHTTPConnection, http.client.HTTPSConnection):  # t
         config_stack = config.GlobalStack()
         cert_reqs = config_stack.get("ssl.cert_reqs")
         if self.proxied_host is not None:
-            host = self.proxied_host.split(":", 1)[0]
+            host = splitport(self.proxied_host)[0].strip("[]")
         else:
             host = self.host
         if cert_reqs == ssl.CERT_NONE:
@@ -611,7 +611,7 @@ class AbstractHTTPHandler(urllib.request.AbstractHTTPHandler):
             # implementation.
             raise exc_val.with_traceback(exc_tb)
         else:
-            # A body from an iterator or a file was used up by the first try
+            # Files are iterators too, so this covers used-up iterator and file bodies
             if first_try and not isinstance(request.data, collections.abc.Iterator):
                 if self._debuglevel >= 2:
                     print("Received exception: [{!r}]".format(exc_val))
@@ -828,7 +828,7 @@ class HTTPSHandler(AbstractHTTPHandler):
             if response.code != 200:
                 raise errors.ConnectionError(
                     "Can't connect to {} via proxy {}".format(
-                        connect.proxied_host, self.host
+                        connect.proxied_host, connect.host
                     )
                 )
             # Housekeeping

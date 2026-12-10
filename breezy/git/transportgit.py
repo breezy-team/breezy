@@ -19,6 +19,7 @@
 import contextlib
 import os
 import posixpath
+import stat
 import sys
 
 from dulwich.errors import NoIndexPresent
@@ -67,6 +68,7 @@ from ..errors import (
     LockBroken,
     LockContention,
     NotLocalUrl,
+    PermissionDenied,
     ReadError,
     TransportNotPossible,
 )
@@ -436,13 +438,11 @@ class TransportRefsContainer(RefsContainer):
             else:
 
                 def unlock():
-                    try:
-                        transport.delete(lockname)
-                    except NoSuchFile:
-                        raise LockBroken(lockname)
-                    # GitFile.abort doesn't care if the lock has already
-                    # disappeared
+                    broken = not transport.has(lockname)
+                    # Close the lock file before removing it, as Windows needs.
                     gf.abort()
+                    if broken:
+                        raise LockBroken(lockname)
 
                 return LogicalLockResult(unlock)
 
@@ -470,7 +470,12 @@ class TransportRepo(BaseRepo):
         try:
             with transport.get(CONTROLDIR) as f:
                 path = read_gitfile(f)
-        except (ReadError, NoSuchFile):
+        except (ReadError, NoSuchFile, PermissionDenied) as e:
+            # Windows gives EACCES, not EISDIR, when opening a directory.
+            if isinstance(e, PermissionDenied) and not stat.S_ISDIR(
+                transport.stat(CONTROLDIR).st_mode
+            ):
+                raise
             if self.bare:
                 self._controltransport = self.transport
             else:
