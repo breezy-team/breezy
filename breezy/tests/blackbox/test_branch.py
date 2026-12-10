@@ -319,7 +319,12 @@ class TestBranch(tests.TestCaseWithTransport):
         # fails without --use-existing-dir
         out, err = self.run_bzr("branch a b", retcode=3)
         self.assertEqual("", out)
-        self.assertEqual('brz: ERROR: Target directory "b" already exists.\n', err)
+        self.assertEqual(
+            'brz: ERROR: Target directory "b" already exists, but does '
+            "not have a .bzr directory.  Supply "
+            "--use-existing-dir to branch into it anyway.\n",
+            err,
+        )
         # force operation
         self.run_bzr("branch a b --use-existing-dir")
         # check conflicts

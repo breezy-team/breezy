@@ -1710,8 +1710,16 @@ class cmd_branch(Command):
                 to_dir = controldir.ControlDir.open_from_transport(to_transport)
             except errors.NotBranchError as exc:
                 if not use_existing_dir:
+                    # Point the user at --use-existing-dir instead of just
+                    # saying "already exists"; the directory may well be an
+                    # empty workspace they meant to branch into.
                     raise errors.CommandError(
-                        gettext('Target directory "%s" already exists.') % to_location
+                        gettext(
+                            'Target directory "%s" already exists, but does '
+                            "not have a .bzr directory.  Supply "
+                            "--use-existing-dir to branch into it anyway."
+                        )
+                        % to_location
                     ) from exc
                 else:
                     to_dir = None
