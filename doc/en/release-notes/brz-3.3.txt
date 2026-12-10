@@ -14,6 +14,11 @@ brz 3.3.27
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)
 
+ * ``Branch.pull`` and ``InterBranch.pull`` now document all of
+   their parameters (``overwrite``, ``stop_revision``,
+   ``possible_transports``, ``local``, ``tag_selector``) instead
+   of trailing off at the first one.  (#433796, Jelmer Vernooĳ)
+
  * New ``brz apropos KEYWORD`` command searches command and help-topic
    names and their summaries for a keyword (or ``RE:regexp``) and
    lists matches with their first help line.
