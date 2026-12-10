@@ -791,16 +791,23 @@ def derive_to_location(from_location):
     This latter case also applies when a Windows drive
     is used without a path, e.g. c:foo-bar => foo-bar.
     If no /, path separator or : is found, the from_location is returned.
+
+    A trailing ``.git`` is stripped when the source is a git URL so
+    ``brz branch git://host/foo.git`` lands at ``foo`` by default
+   .
     """
     from_location = strip_segment_parameters(from_location)
     if from_location.find("/") >= 0 or from_location.find(os.sep) >= 0:
-        return os.path.basename(from_location.rstrip("/\\"))
+        base = os.path.basename(from_location.rstrip("/\\"))
     else:
         sep = from_location.find(":")
         if sep > 0:
-            return from_location[sep + 1 :]
+            base = from_location[sep + 1 :]
         else:
-            return from_location
+            base = from_location
+    if base.endswith(".git") and len(base) > len(".git"):
+        base = base[: -len(".git")]
+    return base
 
 
 def _is_absolute(url):

@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz branch git://host/foo.git`` without an explicit target name
+   now creates ``foo`` instead of ``foo.git``.
+   (#492239, Jelmer Vernooĳ)
+
  * ``brz send --help`` now describes what ``-r`` / ``--revision``
    actually means for ``send`` (which revisions to include in the
    merge directive), rather than just pointing to ``help revisionspec``.
