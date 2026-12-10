@@ -6378,6 +6378,10 @@ class cmd_unbind(Command):
 
     After unbinding, the local branch is considered independent and subsequent
     commits will be local only.
+
+    If no push or parent location is already remembered, the previous
+    master branch is kept as those defaults so that a later ``brz push``
+    or ``brz pull`` goes there without re-typing the URL.
     """
 
     _see_also = ["checkouts", "bind"]
@@ -6385,8 +6389,15 @@ class cmd_unbind(Command):
 
     def run(self, directory="."):
         b, _relpath = Branch.open_containing(directory)
+        # Capture the bound location before unbinding so we can remember it.
+        bound_loc = b.get_bound_location()
         if not b.unbind():
             raise errors.CommandError(gettext("Local branch is not bound"))
+        if bound_loc:
+            if b.get_push_location() is None:
+                b.set_push_location(bound_loc)
+            if b.get_parent() is None:
+                b.set_parent(bound_loc)
 
 
 class cmd_uncommit(Command):

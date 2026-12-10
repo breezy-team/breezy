@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz unbind`` now remembers the previous master URL as the push
+   and parent location if neither is already set, so a later
+   ``brz push`` / ``brz pull`` goes to the same place.
+   (#482347, Jelmer Vernooĳ)
+
  * ``brz branch git://host/foo.git`` without an explicit target name
    now creates ``foo`` instead of ``foo.git``.
    (#492239, Jelmer Vernooĳ)
