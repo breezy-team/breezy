@@ -1660,3 +1660,18 @@ class TestBzrFormat(TestCase):
     def test_feature_with_space(self):
         # spaces are not allowed in feature names
         self.assertRaises(ValueError, SampleBzrFormat.register_feature, b"nested trees")
+
+
+class BzrProberBadHttpRequestTests(TestCase):
+    def test_hgweb(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                self.send_error(400, "method not found")
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        self.assertRaises(
+            NotBranchError,
+            bzr.BzrProber().probe_transport,
+            HttpTransport(server.get_url()),
+        )
