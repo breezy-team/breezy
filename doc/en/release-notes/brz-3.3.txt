@@ -288,6 +288,11 @@ brz 3.3.27
    fix.
    (#272425, Jelmer Vernooĳ)
 
+ * ``RevnoOutOfBounds`` is no longer an ``InternalBzrError``, so
+   ``brz lookup-revision 999`` on a 10-revision branch reports a
+   plain user error instead of a traceback.
+   (#703270, Jelmer Vernooĳ)
+
  * Document proxy authentication in ``brz help configuration``:
    embedded ``USER:PASSWORD@`` credentials and the
    ``authentication.conf`` ``[proxy]`` section.
