@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Document in ``brz help tag`` that tag deletion does not propagate
+   across push/pull, so users aren't surprised by re-appearing tags
+   on shared branches.
+   (#973020, Jelmer Vernooĳ)
+
  * ``brz help hooks`` now opens with a short user-oriented description
    of what a hook is before dropping into the plugin-author reference.
    (#707272, Jelmer Vernooĳ)

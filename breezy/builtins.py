@@ -7115,6 +7115,12 @@ class cmd_tag(Command):
     To rename a tag (change the name but keep it on the same revsion), run ``brz
     tag new-name -r tag:old-name`` and then ``brz tag --delete oldname``.
 
+    Deleting a tag only removes it from the local branch.  Tag deletion is
+    not propagated by ``brz push`` or ``brz pull``; the next pull from a
+    copy that still has the tag will bring it back.  In practice this
+    means that if multiple people share a branch, a tag can only be
+    deleted for good when every copy of the branch deletes it.
+
     If no tag name is specified it will be determined through the
     'automatic_tag_name' hook. This can e.g. be used to automatically tag
     upstream releases by reading configure.ac. See ``brz help hooks`` for
