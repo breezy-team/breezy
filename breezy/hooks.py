@@ -398,31 +398,39 @@ _help_prefix = """
 Hooks
 =====
 
-Introduction
-------------
+A *hook* is a point in Breezy where a plugin can register a callback to
+run extra logic -- for example to notify an external system when a
+commit completes, or to veto a push that fails some policy check.
 
-A hook of type *xxx* of class *yyy* needs to be registered using::
+As a user you do not normally interact with hooks directly; you
+install a plugin that registers them.  See
+:doc:`Using hooks<../user-guide/hooks>` in the User Guide for examples
+of how to write or call them, or `brz plugins` to see what is installed.
+
+For plugin authors
+------------------
+
+A hook of type *xxx* of class *yyy* is registered using::
 
   yyy.hooks.install_named_hook("xxx", ...)
 
-See :doc:`Using hooks<../user-guide/hooks>` in the User Guide for examples.
+Each hook description below indicates whether the hook runs on the
+client (the machine where ``brz`` was invoked) or the server (the
+machine addressed by the branch URL).  These may be, but are not
+necessarily, the same machine.
 
-The class that contains each hook is given before the hooks it supplies. For
-instance, BranchHooks as the class is the hooks class for
-`breezy.branch.Branch.hooks`.
+Plugins (including hooks) are run on the server when all of these hold:
 
-Each description also indicates whether the hook runs on the client (the
-machine where bzr was invoked) or the server (the machine addressed by
-the branch URL).  These may be, but are not necessarily, the same machine.
+  * The connection is via a smart server (accessed with a URL starting
+    with ``bzr://``, ``bzr+ssh://`` or ``bzr+http://``, or accessed via
+    an ``http://`` URL when a smart server is available via HTTP).
 
-Plugins (including hooks) are run on the server if all of these is true:
+  * The hook is either server-specific or part of general infrastructure
+    rather than client-specific code (such as ``commit``).
 
-  * The connection is via a smart server (accessed with a URL starting with
-    "bzr://", "bzr+ssh://" or "bzr+http://", or accessed via a "http://"
-    URL when a smart server is available via HTTP).
-
-  * The hook is either server specific or part of general infrastructure rather
-    than client specific code (such as commit).
+The following sections list the hook points Breezy exposes, grouped by
+the class that owns them (for example ``BranchHooks`` lives on
+``breezy.branch.Branch.hooks``).
 
 """
 

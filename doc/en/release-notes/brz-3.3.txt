@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz help hooks`` now opens with a short user-oriented description
+   of what a hook is before dropping into the plugin-author reference.
+   (#707272, Jelmer Vernooĳ)
+
  * The generated man page now documents the global options
    (``--no-plugins``, ``--builtin``, ``--no-aliases``,
    ``--concurrency``, ``--profile``, ``--lsprof``, ``--coverage``,
