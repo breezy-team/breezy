@@ -5003,12 +5003,12 @@ class cmd_commit(Command):
                 )
             ) from exc
         except errors.BoundBranchAhead as exc:
-            exc.extra_help = gettext(
-                "  Push the local branch to the master "
+            advice = gettext(
+                "Push the local branch to the master "
                 "(``brz push``), or pass ``--local`` to commit "
                 "to this branch only."
             )
-            raise
+            raise errors.CommandError(f"{exc}  {advice}") from exc
         except errors.BoundBranchOutOfDate as exc:
             exc.extra_help = gettext(
                 "\n"
