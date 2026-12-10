@@ -222,6 +222,31 @@ def _show_format_info(
         outfile.write(
             "    repository: {}\n".format(repository._format.get_format_description())
         )
+    server_proto = _detect_smart_server_protocol(control)
+    if server_proto is not None:
+        outfile.write(f" server protocol: smart v{server_proto}\n")
+
+
+def _detect_smart_server_protocol(control):
+    """Return the smart server protocol version negotiated for ``control``.
+
+    Returns ``None`` when the control dir is local or does not use the
+    smart server; otherwise returns a string like ``"2"``.
+    """
+    transport = getattr(control, "root_transport", None)
+    if transport is None:
+        return None
+    get_medium = getattr(transport, "get_smart_medium", None)
+    if get_medium is None:
+        return None
+    try:
+        medium = get_medium()
+    except errors.NoSmartMedium:
+        return None
+    try:
+        return medium.protocol_version()
+    except errors.SmartProtocolError:
+        return None
 
 
 def _show_locking_info(repository=None, branch=None, working=None, outfile=None):
