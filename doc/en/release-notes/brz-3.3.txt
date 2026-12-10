@@ -75,6 +75,10 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz help status`` now lists the ``missing`` state (reported when
+   an added file is removed from disk before commit) alongside the
+   other possible states. (#1074166, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
