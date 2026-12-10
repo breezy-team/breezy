@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz send --help`` now describes what ``-r`` / ``--revision``
+   actually means for ``send`` (which revisions to include in the
+   merge directive), rather than just pointing to ``help revisionspec``.
+   (#150427, Jelmer Vernooĳ)
+
  * ``brz patch`` accepts a URL as the patch source, fetched via
    breezy's transport layer, so HTTP(S) and other remote patches
    work instead of failing with "No such file".
