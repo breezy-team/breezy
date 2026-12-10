@@ -745,15 +745,21 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
             raise TypeError(from_dir)
         ignore_manager = self._get_ignore_manager() if skip_ignored else None
         encoded_from_dir = os.fsencode(self.abspath(from_dir))
+        encoded_basedir = os.fsencode(self.basedir)
         for dirpath, dirnames, filenames in os.walk(encoded_from_dir):
-            dir_relpath = dirpath[len(self.basedir) :].strip(b"/")
+            dir_relpath = dirpath[len(encoded_basedir) :].strip(b"/").strip(b"\\")
+            if sys.platform == "win32":
+                dir_relpath = dir_relpath.replace(b"\\", b"/")
             if self.controldir.is_control_filename(os.fsdecode(dir_relpath)):
                 continue
             for name in list(dirnames):
                 if self.controldir.is_control_filename(os.fsdecode(name)):
                     dirnames.remove(name)
                     continue
-                relpath = os.path.join(dir_relpath, name)
+                if dir_relpath:
+                    relpath = dir_relpath + b"/" + name
+                else:
+                    relpath = name
                 relpath_str = os.fsdecode(relpath)
                 if not recurse_nested and self._directory_is_tree_reference(
                     relpath_str
@@ -781,7 +787,10 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                     continue
                 if self.controldir.is_control_filename(os.fsdecode(name)):
                     continue
-                yp = os.path.join(dir_relpath, name)
+                if dir_relpath:
+                    yp = dir_relpath + b"/" + name
+                else:
+                    yp = name
                 yp_str = os.fsdecode(yp)
                 if ignore_manager is not None and ignore_manager.is_ignored(yp_str):
                     continue
@@ -1011,7 +1020,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                 encoded_from_dir = os.fsencode(self.abspath(from_dir))
                 path_iterator = sorted(
                     [
-                        os.path.join(from_dir, os.fsdecode(name))
+                        posixpath.join(from_dir, os.fsdecode(name))
                         for name in os.listdir(encoded_from_dir)
                         if not self.controldir.is_control_filename(os.fsdecode(name))
                         and not self.mapping.is_special_file(os.fsdecode(name))
