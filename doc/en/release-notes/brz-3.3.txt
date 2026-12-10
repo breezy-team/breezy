@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Rewrite the ``SSHVendorNotFound`` error to tell users how to fix
+   it: install paramiko, or put an OpenSSH/PuTTY client on PATH.
+   The old message only mentioned ``BRZ_SSH``.
+   (#413429, Jelmer Vernooĳ)
+
  * ``brz branch SRC TARGET`` now suggests ``--use-existing-dir`` when
    ``TARGET`` already exists but is not a Bazaar directory, so users
    who meant to branch into an existing empty-ish directory (e.g.

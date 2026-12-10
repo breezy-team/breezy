@@ -1669,8 +1669,11 @@ class UnknownSSH(BzrError):
 
 class SSHVendorNotFound(BzrError):
     _fmt = (
-        "Don't know how to handle SSH connections."
-        " Please set BRZ_SSH environment variable."
+        "No SSH implementation available.  "
+        "Install the paramiko Python library (preferred) or ensure an "
+        "OpenSSH/PuTTY plink client is on PATH.  You can also set the "
+        "BRZ_SSH environment variable to pick a specific vendor; "
+        "see `brz help env-variables`."
     )
 
 
