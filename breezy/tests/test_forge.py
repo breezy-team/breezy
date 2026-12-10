@@ -16,15 +16,18 @@
 
 import os
 
+from .. import errors, registry, tests, urlutils
 from .. import forge as _mod_forge
-from .. import registry, tests, urlutils
 from ..forge import (
     Forge,
     MergeProposal,
     UnsupportedForge,
+    UnsupportedForgeHostname,
     determine_title,
     get_forge,
+    get_forge_by_hostname,
     get_proposal_by_url,
+    iter_forge_instances,
 )
 
 
@@ -98,6 +101,23 @@ class TestGetProposal(SampleForgeTestCase):
         self.assertIsInstance(get_proposal_by_url(url), MergeProposal)
 
 
+class GetForgeByHostnameTests(tests.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.overrideAttr(_mod_forge, "forges", registry.Registry())
+
+    def test_unknown_hostname(self):
+        e = self.assertRaises(
+            UnsupportedForgeHostname, get_forge_by_hostname, "example.invalid"
+        )
+        self.assertEqual("example.invalid", e.hostname)
+        self.assertEqual("example.invalid", e.branch)
+        self.assertEqual("No supported forge for hostname example.invalid.", str(e))
+
+    def test_unknown_hostname_is_unsupported_forge(self):
+        self.assertRaises(UnsupportedForge, get_forge_by_hostname, "example.invalid")
+
+
 class DetermineTitleTests(tests.TestCase):
     def test_determine_title(self):
         self.assertEqual(
@@ -133,3 +153,42 @@ Release version 5.1
 And here are some more details.
 """),
         )
+
+
+class MissingDependencyForge(Forge):
+    """Forge that reports its dependency is not installed."""
+
+    @classmethod
+    def iter_instances(cls):
+        raise errors.DependencyNotPresent("somelib", "not installed")
+
+
+class OtherErrorForge(Forge):
+    """Forge that raises an error of another kind while listing its instances."""
+
+    @classmethod
+    def iter_instances(cls):
+        raise errors.BzrError("not a missing dependency")
+
+
+class IterForgeInstancesTests(tests.TestCase):
+    """A forge with a missing dependency must not hide the ones after it."""
+
+    def make_registry(self, first):
+        forge_registry = registry.Registry()
+        forge_registry.register("a", first)
+        forge_registry.register("b", SampleForge)
+        return forge_registry
+
+    def test_skips_forge_with_missing_dependency(self):
+        instances = iter_forge_instances(
+            forge_registry=self.make_registry(MissingDependencyForge)
+        )
+        self.assertEqual([SampleForge], [type(i) for i in instances])
+        self.assertContainsRe(self.get_log(), "skipping forge .*not installed")
+
+    def test_does_not_hide_other_errors(self):
+        instances = iter_forge_instances(
+            forge_registry=self.make_registry(OtherErrorForge)
+        )
+        self.assertRaises(errors.BzrError, list, instances)
