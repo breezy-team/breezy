@@ -90,7 +90,12 @@ class ReconfigureStackedOn:
     """Reconfigures a branch to be stacked on another branch."""
 
     def apply(self, controldir, stacked_on_url):
+        from . import location as _mod_location
+
         branch = controldir.open_branch()
+        # Expand ``lp:`` and other directory-service aliases first;
+        # otherwise ``normalize_url`` treats them as local paths.
+        stacked_on_url = _mod_location.location_to_url(stacked_on_url)
         # it may be a path relative to the cwd or a url; the branch wants
         # a path relative to itself...
         on_url = urlutils.relative_url(

@@ -288,6 +288,11 @@ brz 3.3.27
  * ``brz help hooks`` now opens with a short user-oriented description
    of what a hook is before dropping into the plugin-author reference.
    (#707272, Jelmer Vernooĳ)
+ * ``brz reconfigure --stacked-on lp:foo`` dereferences
+   directory-service aliases before normalising, so the target
+   doesn't get interpreted as a local path.
+   (#498057, Jelmer Vernooĳ)
+
  * The generated man page now documents the global options
    (``--no-plugins``, ``--builtin``, ``--no-aliases``,
    ``--concurrency``, ``--profile``, ``--lsprof``, ``--coverage``,
