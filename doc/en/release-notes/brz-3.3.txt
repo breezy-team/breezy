@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz diff`` now uses the local timezone for the timestamps in
+   patch headers, matching what ``brz log`` reports, instead of
+   always rendering them in UTC.
+   (#475389, Jelmer Vernooĳ)
+
  * ``get_user_ignores`` no longer dies with ``OSError`` if the config
    directory is unreadable, unwritable or the user has no home
    directory; it falls back to the built-in defaults.

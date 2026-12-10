@@ -551,6 +551,30 @@ class TestDiffDates(tests.TestCaseWithTransport):
 """,
         )
 
+    def test_patch_header_uses_local_tz(self):
+        """Diff headers use the local timezone, not UTC."""
+        import time as _time
+
+        old_tz = os.environ.get("TZ")
+        os.environ["TZ"] = "Europe/Amsterdam"
+        _time.tzset()
+
+        def _restore():
+            if old_tz is None:
+                del os.environ["TZ"]
+            else:
+                os.environ["TZ"] = old_tz
+            _time.tzset()
+
+        self.addCleanup(_restore)
+        tree1 = self.b.repository.revision_tree(b"rev-2")
+        tree2 = self.b.repository.revision_tree(b"rev-3")
+        output = get_diff_as_string(tree1, tree2)
+        # The important thing: the offset is +0100 (local tz), not +0000.
+        self.assertContainsRe(output, b"old/file2\t.*? \\+0100")
+        self.assertContainsRe(output, b"new/file2\t.*? \\+0100")
+        self.assertNotContainsRe(output, b"\\+0000")
+
     def test_show_diff_specified(self):
         """A working tree filename can be used to identify a file."""
         self.wt.rename_one("file1", "file1b")
