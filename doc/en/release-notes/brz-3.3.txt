@@ -75,6 +75,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``RevnoOutOfBounds`` is no longer an ``InternalBzrError``, so
+   ``brz lookup-revision 999`` on a 10-revision branch reports a
+   plain user error instead of a traceback.
+   (#703270, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
