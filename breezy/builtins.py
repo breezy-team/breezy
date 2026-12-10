@@ -2793,6 +2793,7 @@ class cmd_diff(Command):
         color="never",
     ):
         from .diff import get_trees_and_branches_to_diff_locked, show_diff_trees
+        from .workingtree import WorkingTree
 
         if prefix == "0":
             # diff -p0 format
@@ -2829,6 +2830,18 @@ class cmd_diff(Command):
                 file_list, revision, old, new, self._exit_stack, apply_view=True
             )
         )
+        # If we're diffing the working tree against its basis (the
+        # default), warn when the branch has advanced past the working
+        # tree - matching the warning that 'brz status' prints in the
+        # same situation.
+        if (
+            revision is None
+            and old is None
+            and new is None
+            and isinstance(new_tree, WorkingTree)
+            and new_tree.last_revision() != new_tree.branch.last_revision()
+        ):
+            warning("working tree is out of date, run 'brz update'")
         # GNU diff on Windows uses ANSI encoding for filenames
         path_encoding = osutils.get_diff_header_encoding()
         outf = self.outf

@@ -75,6 +75,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz diff`` prints the same "working tree is out of date" warning
+   that ``brz status`` prints when the working tree's basis trails
+   its branch, so an empty diff is no longer silent in that case.
+   (#318604, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
