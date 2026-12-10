@@ -1268,7 +1268,11 @@ class cmd_pull(Command):
     _see_also = ["push", "update", "status-flags", "send"]
     takes_options = [
         "remember",
-        "overwrite",
+        custom_help(
+            "overwrite",
+            help="Ignore differences in revision history between branches "
+            "and overwrite the target's history with the source's.",
+        ),
         "revision",
         custom_help("verbose", help="Show logs of pulled revisions."),
         custom_help(
@@ -1435,7 +1439,11 @@ class cmd_push(Command):
     _see_also = ["pull", "update", "working-trees"]
     takes_options = [
         "remember",
-        "overwrite",
+        custom_help(
+            "overwrite",
+            help="Ignore differences in revision history between branches "
+            "and overwrite the target's history with the source's.",
+        ),
         "verbose",
         "revision",
         Option(

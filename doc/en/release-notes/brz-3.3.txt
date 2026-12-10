@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Clarify ``--overwrite`` help on ``pull`` and ``push``: the flag
+   replaces revision history, not working-tree files, so say so.
+   (#45405, Jelmer Vernooĳ)
+
  * Redirect notices now read as ``Following redirect: OLD -> NEW``
    instead of the previous passive "OLD is redirected to NEW" wording.
    (#271573, Jelmer Vernooĳ)
