@@ -4192,6 +4192,7 @@ def _test_suite_testmod_names():
         "breezy.tests.test_diff",
         "breezy.tests.test_directory_service",
         "breezy.tests.test_dirty_tracker",
+        "breezy.tests.test_repository_is_empty",
         "breezy.tests.test_email_message",
         "breezy.tests.test_eol_filters",
         "breezy.tests.test_errors",
