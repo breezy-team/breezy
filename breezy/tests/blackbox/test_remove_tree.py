@@ -79,11 +79,15 @@ class TestRemoveTree(TestCaseWithTransport):
     def test_remove_tree_lightweight_checkout(self):
         self.tree.branch.create_checkout("branch2", lightweight=True)
         self.assertPathExists("branch2/foo")
-        self.run_bzr_error(
-            ["You cannot remove the working tree from a lightweight checkout"],
+        _out, err = self.run_bzr(
             "remove-tree",
             retcode=3,
             working_dir="branch2",
+        )
+        self.assertEqual(
+            "brz: ERROR: You cannot remove the working tree from a "
+            "lightweight checkout: .\n",
+            err,
         )
         self.assertPathExists("branch2/foo")
         self.assertPathExists("branch1/foo")
@@ -91,10 +95,14 @@ class TestRemoveTree(TestCaseWithTransport):
     def test_remove_tree_lightweight_checkout_explicit(self):
         self.tree.branch.create_checkout("branch2", lightweight=True)
         self.assertPathExists("branch2/foo")
-        self.run_bzr_error(
-            ["You cannot remove the working tree from a lightweight checkout"],
+        _out, err = self.run_bzr(
             "remove-tree branch2",
             retcode=3,
+        )
+        self.assertEqual(
+            "brz: ERROR: You cannot remove the working tree from a "
+            "lightweight checkout: branch2\n",
+            err,
         )
         self.assertPathExists("branch2/foo")
         self.assertPathExists("branch1/foo")
@@ -108,9 +116,17 @@ class TestRemoveTree(TestCaseWithTransport):
     def test_remove_tree_repeatedly(self):
         self.run_bzr("remove-tree branch1")
         self.assertPathDoesNotExist("branch1/foo")
-        self.run_bzr_error(
-            ["No working tree to remove"], "remove-tree branch1", retcode=3
-        )
+        _out, err = self.run_bzr("remove-tree branch1", retcode=3)
+        self.assertEqual("brz: ERROR: No working tree to remove at branch1\n", err)
+
+    def test_remove_tree_names_each_bad_location(self):
+        # When multiple locations are given, the error names which one
+        # failed, instead of a bare "No working tree to remove".
+        self.run_bzr("remove-tree branch1")
+        self.assertPathDoesNotExist("branch1/foo")
+        self.tree.controldir.sprout("branch2")
+        _out, err = self.run_bzr("remove-tree branch1 branch2", retcode=3)
+        self.assertEqual("brz: ERROR: No working tree to remove at branch1\n", err)
 
     def test_remove_tree_remote_path(self):
         # TODO: I can't think of a way to implement this...
