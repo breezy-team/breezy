@@ -294,6 +294,10 @@ brz 3.3.27
    ``--debug``).
    (#335577, Jelmer Vernooĳ)
 
+ * ``make clean-sphinx`` no longer fails on a fresh checkout where
+   ``doc/developers/Makefile`` has not yet been generated.
+   (#1540333, Jelmer Vernooĳ)
+
  * Rewrite the ``SSHVendorNotFound`` error to tell users how to fix
    it: install paramiko, or put an OpenSSH/PuTTY client on PATH.
    The old message only mentioned ``BRZ_SSH``.
