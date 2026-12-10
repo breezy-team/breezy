@@ -85,9 +85,9 @@ class TestBranch(tests.TestCaseWithTransport):
 
         self.overrideAttr(_ControlDir, "open_tree_or_branch", _fake_open)
         # --hardlink forces the accelerator-tree path.
-        _out, err = self.run_bzr("branch --hardlink a b")
-        self.assertNotIn("LockContention", err)
-        self.assertNotIn("ERROR", err)
+        out, err = self.run_bzr("branch --hardlink a b")
+        self.assertEqual("", out)
+        self.assertEqual("Branched 2 revisions.\n", err)
         b = branch.Branch.open("b")
         self.assertEqual(src.last_revision(), b.last_revision())
 
