@@ -212,6 +212,10 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz send --output FILE`` refuses to overwrite an existing file
+   instead of silently clobbering it. Use ``--output -`` to write to
+   stdout or remove the file first. (#272662, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
