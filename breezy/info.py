@@ -559,7 +559,8 @@ def describe_format(control, repository, branch, tree):
     Several candidates may be found.  If so, the names are returned as a
     single string, separated by ' or '.
 
-    If no matching candidate is found, return the control format's class name.
+    If no matching candidate is found, return the control format's class name
+    followed by the formats of the individual components.
     """
     candidates = []
     if branch is not None and tree is not None and branch.user_url != tree.user_url:
@@ -580,10 +581,21 @@ def describe_format(control, repository, branch, tree):
             continue
         candidates.append(key)
     if len(candidates) == 0:
-        # No registered alias matches this combination; fall back to the
-        # control format's short name (e.g. ``BzrDirMetaFormat1``) so
-        # the user has something to search for instead of ``unnamed``.
-        return control._format.__class__.__name__
+        # No single named format matches every component.  Start with the
+        # control format's short name (e.g. ``BzrDirMetaFormat1``) so the
+        # user has something to search for, and spell out what each piece
+        # looks like so they can tell which part is non-standard.
+        parts = [
+            f"{name}={component._format.get_format_description().strip()}"
+            for name, component in [
+                ("repo", repository),
+                ("branch", branch),
+                ("tree", tree),
+            ]
+            if component is not None
+        ]
+        name = control._format.__class__.__name__
+        return f"{name} ({', '.join(parts)})" if parts else name
     candidates.sort()
     new_candidates = [
         c for c in candidates if not controldir.format_registry.get_info(c).hidden

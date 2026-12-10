@@ -809,7 +809,7 @@ Repository:
         # Out of date checkout
         out, err = self.run_bzr("info -v tree/checkout")
         self.assertEqualDiff(
-            """Checkout (format: BzrDirMetaFormat1)
+            """Checkout (format: BzrDirMetaFormat1 (repo={}, branch={}, tree=Working tree format 6))
 Location:
        checkout root: tree/checkout
   checkout of branch: repo/branch
@@ -842,6 +842,8 @@ Branch history:
 Repository:
          0 revisions
 """.format(
+                format.repository_format.get_format_description(),
+                format.get_branch_format().get_format_description(),
                 format.get_branch_format().get_format_description(),
                 format.repository_format.get_format_description(),
             ),
@@ -855,7 +857,7 @@ Repository:
         tree3.add("b")
         out, err = self.run_bzr("info tree/checkout --verbose")
         self.assertEqualDiff(
-            """Checkout (format: BzrDirMetaFormat1)
+            """Checkout (format: BzrDirMetaFormat1 (repo={}, branch={}, tree=Working tree format 6))
 Location:
        checkout root: tree/checkout
   checkout of branch: repo/branch
@@ -889,6 +891,8 @@ Branch history:
 Repository:
          1 revision
 """.format(
+                format.repository_format.get_format_description(),
+                format.get_branch_format().get_format_description(),
                 format.get_branch_format().get_format_description(),
                 format.repository_format.get_format_description(),
                 datestring_first,
@@ -1447,7 +1451,17 @@ Location:
             (False, True): "Lightweight checkout",
             (False, False): "Checkout",
         }[(shared_repo is not None, light_checkout)]
-        format = {True: self._repo_strings, False: "BzrDirMetaFormat1"}[light_checkout]
+        if light_checkout:
+            format = self._repo_strings
+        else:
+            # The working-tree format of a non-lightweight checkout doesn't
+            # match any single named format combination, so the components
+            # are listed.
+            format = "BzrDirMetaFormat1 (repo={}, branch={}, tree={})".format(
+                lco_tree.branch.repository._format.get_format_description().strip(),
+                lco_tree.branch._format.get_format_description().strip(),
+                lco_tree._format.get_format_description().strip(),
+            )
         if repo_locked:
             repo_locked = lco_tree.branch.repository.get_physical_lock_status()
         if repo_locked or branch_locked or tree_locked:

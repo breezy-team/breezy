@@ -261,13 +261,14 @@ class TestInfo(tests.TestCaseWithTransport):
         format = controldir.format_registry.make_controldir("knit")
         format.set_branch_format(_mod_bzrbranch.BzrBranchFormat6())
         tree = self.make_branch_and_tree("unknown", format=format)
-        # No registered alias matches this combination; the fallback is
-        # the control format's class name, which is at least searchable.
-        result = info.describe_format(
+        # No single named format matches every component, so the
+        # description spells out what each component is.
+        description = info.describe_format(
             tree.controldir, tree.branch.repository, tree.branch, tree
         )
-        self.assertNotEqual("unnamed", result)
-        self.assertEqual(tree.controldir._format.__class__.__name__, result)
+        self.assertStartsWith(description, "BzrDirMetaFormat1 (")
+        self.assertContainsRe(description, r"repo=Knit")
+        self.assertContainsRe(description, r"branch=Branch format 6")
 
     def test_gather_location_controldir_only(self):
         bzrdir = self.make_controldir(".")
