@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz remerge`` without arguments now only re-merges the files
+   that are still conflicted, leaving manually resolved files
+   alone.  (#409555, Jelmer Vernooĳ)
+
  * New ``brz apropos KEYWORD`` command searches command and help-topic
    names and their summaries for a keyword (or ``RE:regexp``) and
    lists matches with their first help line.
