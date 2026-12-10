@@ -368,6 +368,10 @@ brz 3.3.27
    Windows / FAT / across mount points), instead of crashing.
    (#209912, Jelmer Vernooĳ)
 
+ * ``brz help tags`` now documents the ``--sort`` and
+   ``--revision`` options and shows an example of filtering tags to
+   a revision range. (#890092, Jelmer Vernooĳ)
+
  * ``UpToDateFormat`` now says "The control directory" instead of
    "The branch format", since the format in the message is the
    .bzr metadir, not any individual branch.
