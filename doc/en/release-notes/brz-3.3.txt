@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Redirect notices now read as ``Following redirect: OLD -> NEW``
+   instead of the previous passive "OLD is redirected to NEW" wording.
+   (#271573, Jelmer Vernooĳ)
+
  * ``Repository.is_empty()`` has a default implementation at the base
    class, so plugins (e.g. foreign-vcs backends) can cheaply check
    whether a repository has any revisions. (#299117, Jelmer Vernooĳ)
