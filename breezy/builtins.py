@@ -1690,6 +1690,10 @@ class cmd_branch(Command):
             try:
                 accelerator_tree.lock_read()
             except errors.LockContention:
+                mutter(
+                    "Skipping accelerator tree for %s because it is locked",
+                    accelerator_tree.basedir,
+                )
                 accelerator_tree = None
             else:
                 accelerator_tree.unlock()
