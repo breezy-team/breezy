@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz whoami --tree`` is now accepted as an alias for
+   ``--branch`` so people reaching for the tree-oriented spelling
+   don't get told the flag doesn't exist. (#185298, Jelmer Vernooĳ)
+
  * DNS failures (``socket.gaierror``) are now reported as a one-line
    user error pointing at the network, instead of being blurred into
    the generic environment-error message.  (#270329, Jelmer Vernooĳ)

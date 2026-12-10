@@ -4698,12 +4698,20 @@ class cmd_whoami(Command):
         Option(
             "branch", help="Set identity for the current branch instead of globally."
         ),
+        Option(
+            "tree",
+            help="Alias for --branch: set identity for the current working "
+            "tree's branch.",
+        ),
     ]
     takes_args = ["name?"]
     encoding_type = "replace"
 
     @display_command
-    def run(self, email=False, branch=False, name=None, directory=None):
+    def run(self, email=False, branch=False, name=None, directory=None, tree=False):
+        # ``--tree`` is a user-facing alias for ``--branch``; collapse now.
+        if tree:
+            branch = True
         if name is None:
             if directory is None:
                 # use branch if we're inside one; otherwise global config
