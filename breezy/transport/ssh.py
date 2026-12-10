@@ -21,6 +21,7 @@ import errno
 import getpass
 import logging
 import os
+import shlex
 import socket
 import subprocess
 import sys
@@ -337,8 +338,14 @@ class ParamikoVendor(SSHVendor):
             channel.exec_command(cmdline)
             return _ParamikoSSHConnection(channel)
         except paramiko.SSHException as e:
+            # Naming the remote command helps when ``BZR_REMOTE_PATH`` or
+            # ``bzr_remote_path`` points at a path that doesn't exist on
+            # the server.
             self._raise_connection_error(
-                host, port=port, orig_error=e, msg="Unable to invoke remote bzr"
+                host,
+                port=port,
+                orig_error=e,
+                msg="Unable to invoke remote bzr (ran %r)" % shlex.join(command),
             )
 
 
@@ -412,7 +419,15 @@ class SubprocessVendor(SSHVendor):
             argv = self._get_vendor_specific_argv(username, host, port, command=command)
             return self._connect(argv)
         except _ssh_connection_errors as e:
-            self._raise_connection_error(host, port=port, orig_error=e)
+            # Naming the remote command helps when ``BZR_REMOTE_PATH`` or
+            # ``bzr_remote_path`` points at a path that doesn't exist on
+            # the server.
+            self._raise_connection_error(
+                host,
+                port=port,
+                orig_error=e,
+                msg="Unable to invoke remote bzr (ran %r)" % shlex.join(command),
+            )
 
     def _get_vendor_specific_argv(
         self, username, host, port, subsystem=None, command=None
