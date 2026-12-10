@@ -615,7 +615,13 @@ class TestPush(tests.TestCaseWithTransport):
         revid1 = to_tree.commit("my commit")
         out = self.run_bzr(["push", "-d", "from", "to"])
         self.assertEqual(
-            out, ("Conflicting tags:\n    mytag\n", "No new revisions to push.\n")
+            out,
+            (
+                "Conflicting tags:\n    mytag\n"
+                "To replace local tags with the ones from the source, "
+                "re-run with --overwrite-tags.\n",
+                "No new revisions to push.\n",
+            ),
         )
         out = self.run_bzr(["push", "-d", "from", "--overwrite-tags", "to"])
         self.assertEqual(out, ("", "1 tag updated.\n"))

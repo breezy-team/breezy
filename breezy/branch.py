@@ -2011,6 +2011,12 @@ class _Result:
         to_file.write("Conflicting tags:\n")
         for name, _value1, _value2 in self.tag_conflicts:
             to_file.write("    {}\n".format(name))
+        # Explain the common fix, since users have to read the docs to
+        # figure out --overwrite-tags otherwise.
+        to_file.write(
+            "To replace local tags with the ones from the source, "
+            "re-run with --overwrite-tags.\n"
+        )
 
 
 class PullResult(_Result):

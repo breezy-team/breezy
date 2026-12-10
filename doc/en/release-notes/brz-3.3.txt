@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Pull/push with conflicting tags now tells the user about
+   ``--overwrite-tags`` rather than just dumping the list.
+   (#856597, Jelmer Vernooĳ)
+
  * ``brz unbind`` now remembers the previous master URL as the push
    and parent location if neither is already set, so a later
    ``brz push`` / ``brz pull`` goes to the same place.
