@@ -150,8 +150,9 @@ class UIFactory:
         "cross_format_fetch": (
             "Doing on-the-fly conversion from "
             "%(from_format)s to %(to_format)s.\n"
-            "This may take some time. Upgrade the repositories to the "
-            "same format for better performance."
+            "This may take some time.  To avoid it, upgrade the older "
+            "repository to match the newer one with `brz upgrade` "
+            "(usually the local one, in the direction of this fetch)."
         ),
         "experimental_format_fetch": (
             "Fetching into experimental format "

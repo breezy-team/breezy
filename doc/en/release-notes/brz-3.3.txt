@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Reword the "Doing on-the-fly conversion" warning to point at
+   ``brz upgrade`` explicitly, instead of just saying "upgrade the
+   repositories to the same format".
+   (#567064, Jelmer Vernooĳ)
+
  * ``NoWhoami`` now also mentions the ``BRZ_EMAIL`` environment
    variable as a one-off escape hatch for users who don't want to
    persist an identity.

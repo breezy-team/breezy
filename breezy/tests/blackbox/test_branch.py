@@ -543,7 +543,7 @@ class TestBranchStacked(tests.TestCaseWithTransport):
             " creating target with format:\n"
             "  Branch format 7\n"
             "Doing on-the-fly conversion from RepositoryFormatKnitPack1() to RepositoryFormatKnitPack5().\n"
-            "This may take some time. Upgrade the repositories to the same format for better performance.\n"
+            "This may take some time.  To avoid it, upgrade the older repository to match the newer one with `brz upgrade` (usually the local one, in the direction of this fetch).\n"
             "Created new stacked branch referring to {}.\n".format(trunk.base),
             err,
         )
@@ -560,7 +560,7 @@ class TestBranchStacked(tests.TestCaseWithTransport):
             " creating target with format:\n"
             "  Branch format 7\n"
             "Doing on-the-fly conversion from RepositoryFormatKnitPack4() to RepositoryFormatKnitPack5RichRoot().\n"
-            "This may take some time. Upgrade the repositories to the same format for better performance.\n"
+            "This may take some time.  To avoid it, upgrade the older repository to match the newer one with `brz upgrade` (usually the local one, in the direction of this fetch).\n"
             "Created new stacked branch referring to {}.\n".format(trunk.base),
             err,
         )
