@@ -122,7 +122,11 @@ def _help_commands_to_text(topic):
             firstline = ""
         helpstring = "{:<{}} {}{}".format(cmd_name, max_name, firstline, plugin_name)
         lines = utextwrap.wrap(
-            helpstring, subsequent_indent=indent, width=width, break_long_words=False
+            helpstring,
+            subsequent_indent=indent,
+            width=width,
+            break_long_words=False,
+            break_on_hyphens=False,
         )
         for line in lines:
             out.append(line + "\n")

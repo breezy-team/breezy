@@ -182,6 +182,10 @@ brz 3.3.27
    reverting the working tree, useful for git-staging-style
    checkpointing. (#712449, Jelmer Vernooĳ)
 
+ * Help text wrapping no longer breaks lines at hyphens, which kept
+   splitting URLs across lines in ``brz help formats`` and
+   ``brz help urlspec``. (#179927, Jelmer Vernooĳ)
+
  * ``brz help glossary`` now defines ``push`` and ``pull``, so
    users new to decentralised VCS terminology can look up the
    difference between the two.  (#174105, Jelmer Vernooĳ)
