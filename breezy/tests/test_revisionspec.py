@@ -18,7 +18,7 @@ import calendar
 import datetime
 import time
 
-from breezy import errors
+from breezy import errors, trace
 from breezy import revision as _mod_revision
 from breezy.revisionspec import (
     InvalidRevisionSpec,
@@ -436,6 +436,48 @@ class TestRevisionSpec_last(TestRevisionSpec):
     def test_as_revision_id(self):
         self.assertAsRevisionId(b"r2", "last:1")
         self.assertAsRevisionId(b"r1", "last:2")
+
+
+class TestRevisionSpec_head(TestRevisionSpec):
+    """``head`` is an alias for ``last:1``."""
+
+    def setUp(self):
+        super().setUp()
+        self.warnings = []
+
+        def warning(*args):
+            self.warnings.append(args[0] % args[1:])
+
+        self.overrideAttr(trace, "warning", warning)
+
+    def test_head(self):
+        self.assertInHistoryIs(2, b"r2", "head")
+        self.assertEqual(
+            ["Revision spec 'head' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
+
+    def test_head_case_insensitive(self):
+        self.assertInHistoryIs(2, b"r2", "HEAD")
+        self.assertEqual(
+            ["Revision spec 'HEAD' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
+
+    def test_head_as_revision_id(self):
+        self.assertAsRevisionId(b"r2", "head")
+        self.assertEqual(
+            ["Revision spec 'head' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
+
+    def test_head_no_history(self):
+        tree = self.make_branch_and_tree("empty")
+        self.assertRaises(errors.NoCommits, spec_in_history, "head", tree.branch)
+        self.assertEqual(
+            ["Revision spec 'head' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
 
 
 class TestRevisionSpec_before(TestRevisionSpec):
