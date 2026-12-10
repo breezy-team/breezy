@@ -137,6 +137,11 @@ class TestHelp(tests.TestCaseWithTransport):
         self.assertIn("submit location first", collapsed)
         self.assertIn("then the parent location", collapsed)
 
+    def test_help_glossary_defines_push_and_pull(self):
+        out, _err = self.run_bzr("help glossary")
+        self.assertIn("\n  push\n", out)
+        self.assertIn("\n  pull\n", out)
+
     def test_help_commands(self):
         dash_help = self.run_bzr("--help commands")[0]
         commands = self.run_bzr("help commands")[0]
