@@ -75,6 +75,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz reconfigure --stacked-on lp:foo`` dereferences
+   directory-service aliases before normalising, so the target
+   doesn't get interpreted as a local path.
+   (#498057, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
