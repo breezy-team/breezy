@@ -38,6 +38,7 @@ class ExpectShelver(shelf_ui.Shelver):
         message=None,
         destroy=False,
         reporter=None,
+        keep=False,
     ):
         shelf_ui.Shelver.__init__(
             self,
@@ -50,6 +51,7 @@ class ExpectShelver(shelf_ui.Shelver):
             message,
             destroy,
             reporter=reporter,
+            keep=keep,
         )
         self.expected = []
         self.diff_writer = BytesIO()

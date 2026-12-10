@@ -74,6 +74,24 @@ class TestShelveList(TestCaseWithTransport):
         self.assertPathDoesNotExist("file")
         self.assertIs(None, tree.get_shelf_manager().last_shelf())
 
+    def test_shelve_keep(self):
+        """``brz shelve --keep`` stores the shelf and leaves the tree alone."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([("file", b"new content\n")])
+        tree.add("file")
+        self.run_bzr("shelve --all --keep -m foo")
+        self.assertPathExists("file")
+        self.assertEqual("new content\n", open("file").read())
+        self.assertEqual(1, tree.get_shelf_manager().last_shelf())
+
+    def test_shelve_keep_and_destroy_conflict(self):
+        self.make_branch_and_tree(".")
+        self.build_tree(["file"])
+        _out, err = self.run_bzr("shelve --all --keep --destroy", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: --destroy and --keep cannot be used together.\n", err
+        )
+
     def test_unshelve_keep(self):
         # https://bugs.launchpad.net/bzr/+bug/492091
         tree = self.make_branch_and_tree(".")

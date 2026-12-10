@@ -130,6 +130,7 @@ class Shelver:
         destroy=False,
         manager=None,
         reporter=None,
+        keep=False,
     ):
         """Constructor.
 
@@ -144,6 +145,8 @@ class Shelver:
             changes.
         :param manager: The shelf manager to use.
         :param reporter: Object for reporting changes to user.
+        :param keep: If True, store the shelved changes but leave the
+            working tree unchanged.
         """
         self.work_tree = work_tree
         self.target_tree = target_tree
@@ -158,6 +161,7 @@ class Shelver:
         self.file_list = file_list
         self.message = message
         self.destroy = destroy
+        self.keep = keep
         if reporter is None:
             reporter = ShelfReporter()
         self.reporter = reporter
@@ -175,6 +179,7 @@ class Shelver:
         message=None,
         directory=None,
         destroy=False,
+        keep=False,
     ):
         """Create a shelver from commandline arguments.
 
@@ -188,6 +193,8 @@ class Shelver:
         :param directory: The directory containing the working tree.
         :param destroy: Change the working tree without storing the shelved
             changes.
+        :param keep: If True, store the shelved changes but leave the
+            working tree unchanged.
         """
         if directory is None:
             directory = "."
@@ -202,7 +209,15 @@ class Shelver:
             )
             files = tree.safe_relpath_files(file_list)
             return klass(
-                tree, target_tree, diff_writer, all, all, files, message, destroy
+                tree,
+                target_tree,
+                diff_writer,
+                all,
+                all,
+                files,
+                message,
+                destroy,
+                keep=keep,
             )
 
     def run(self):
@@ -236,7 +251,9 @@ class Shelver:
                         creator.transform()
                         self.reporter.changes_destroyed()
                     else:
-                        shelf_id = self.manager.shelve_changes(creator, self.message)
+                        shelf_id = self.manager.shelve_changes(
+                            creator, self.message, apply=not self.keep
+                        )
                         self.reporter.shelved_id(shelf_id)
             else:
                 self.reporter.no_changes()

@@ -465,14 +465,21 @@ class ShelfManager:
         shelf_file = open(self.transport.local_abspath(filename), "wb")
         return next_shelf, shelf_file
 
-    def shelve_changes(self, creator, message=None):
-        """Store the changes in a ShelfCreator on a shelf."""
+    def shelve_changes(self, creator, message=None, apply=True):
+        """Store the changes in a ShelfCreator on a shelf.
+
+        :param apply: If True (the default), also apply the shelf's
+            transform to the working tree, removing the shelved
+            changes.  Pass False to leave the working tree unchanged
+            (``brz shelve --keep``).
+        """
         next_shelf, shelf_file = self.new_shelf()
         try:
             creator.write_shelf(shelf_file, message)
         finally:
             shelf_file.close()
-        creator.transform()
+        if apply:
+            creator.transform()
         return next_shelf
 
     def read_shelf(self, shelf_id):
