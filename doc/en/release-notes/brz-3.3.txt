@@ -212,6 +212,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz branch`` and ``brz info -v`` now say "mainline revision"
+   when they report the branch tip's revno, to avoid confusion
+   with repository total counts (which include merged revisions).
+   (#561247, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
