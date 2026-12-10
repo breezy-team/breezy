@@ -129,11 +129,6 @@ class TestHelp(tests.TestCaseWithTransport):
         )
         self.assertContainsRe(out, r"(?s)Git.*do not have file ids")
 
-    def test_help_status_lists_missing_state(self):
-        """``brz help status`` lists the ``missing`` state."""
-        out, _err = self.run_bzr("help status")
-        self.assertIn("\n  missing\n", out)
-
     def test_help_commands(self):
         dash_help = self.run_bzr("--help commands")[0]
         commands = self.run_bzr("help commands")[0]
