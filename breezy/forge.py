@@ -16,7 +16,7 @@
 
 """Helper functions for proposing merges."""
 
-from . import errors, hooks, registry, urlutils
+from . import errors, hooks, registry, trace, urlutils
 
 
 class NoSuchProject(errors.BzrError):
@@ -42,6 +42,14 @@ class UnsupportedForge(errors.BzrError):
     def __init__(self, branch):
         errors.BzrError.__init__(self)
         self.branch = branch
+
+
+class UnsupportedForgeHostname(UnsupportedForge):
+    _fmt = "No supported forge for hostname %(hostname)s."
+
+    def __init__(self, hostname):
+        UnsupportedForge.__init__(self, hostname)
+        self.hostname = hostname
 
 
 class ReopenFailed(errors.BzrError):
@@ -382,7 +390,10 @@ class Forge:
 
     @classmethod
     def probe_from_hostname(cls, hostname, possible_transports=None):
-        """Create a Forge object if this forge knows about a hostname."""
+        """Create a Forge object if this forge knows about a hostname.
+
+        :raise UnsupportedForgeHostname: if this forge does not know `hostname`
+        """
         raise NotImplementedError(cls.probe_from_hostname)
 
     @classmethod
@@ -487,26 +498,40 @@ def get_forge(branch, possible_forges=None):
 
 
 def get_forge_by_hostname(hostname: str):
-    """Get a forge from a hostname."""
+    """Get a forge from a hostname.
+
+    :raise UnsupportedForgeHostname: if there is no forge that supports
+        `hostname`
+    :return: A `Forge` object
+    """
     for instance in iter_forge_instances():
         try:
             return instance.probe_from_hostname(hostname)
         except UnsupportedForge:
             pass
-    raise UnsupportedForge(hostname)
+    raise UnsupportedForgeHostname(hostname)
 
 
-def iter_forge_instances(forge: type[Forge] | None = None):
+def iter_forge_instances(
+    forge: type[Forge] | None = None,
+    forge_registry: registry.Registry[str, type[Forge], None] | None = None,
+):
     """Iterate over all known forge instances.
 
+    :param forge_registry: Registry to use instead of the global one
     :return: Iterator over Forge instances
     """
     if forge is None:
-        forge_clses = [forge_cls for name, forge_cls in forges.items()]
+        if forge_registry is None:
+            forge_registry = forges
+        forge_clses = [forge_cls for name, forge_cls in forge_registry.items()]
     else:
         forge_clses = [forge]
     for forge_cls in forge_clses:
-        yield from forge_cls.iter_instances()
+        try:
+            yield from forge_cls.iter_instances()
+        except errors.DependencyNotPresent as e:
+            trace.mutter("skipping forge %r: %s", forge_cls, e)
 
 
 def get_proposal_by_url(url):

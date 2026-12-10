@@ -1252,6 +1252,25 @@ class TestHttpProxyWhiteBox(tests.TestCase):
         )
         self.assertEqual(("::1", 80), (connection.host, connection.port))
 
+    def _proxy_address(self, proxy, scheme, connection_class):
+        self.overrideEnv(scheme + "_proxy", proxy)
+        request = Request("GET", scheme + "://baz/buzzle")
+        ProxyHandler().set_proxy(request, scheme)
+        connection = urllib.ConnectionHandler().create_connection(
+            request, connection_class
+        )
+        return (connection.host, connection.port)
+
+    def test_http_proxy_url_without_port(self):
+        self.assertEqual(
+            ("proxy_host", 80),
+            self._proxy_address("http://proxy_host", "http", HTTPConnection),
+        )
+        self.assertEqual(
+            ("proxy_host", 80),
+            self._proxy_address("http://proxy_host", "https", HTTPSConnection),
+        )
+
     def test_invalid_proxy(self):
         """A proxy env variable without scheme."""
         self.overrideEnv("http_proxy", "host:1234")
@@ -1358,6 +1377,21 @@ class TestProxyHttpServer(http_utils.TestCaseWithTwoWebservers):
     def test_http_proxy_without_scheme(self):
         self.overrideEnv("http_proxy", self.server_host_port)
         self.assertRaises(urlutils.InvalidURL, self.assertProxied)
+
+    def test_https_proxy_refuses_connect(self):
+        # The test proxy answers CONNECT with 501 Not Implemented
+        self.overrideEnv("https_proxy", self.proxy_url)
+        t = transport.get_transport_from_url(
+            "https://{}/".format(self.server_host_port)
+        )
+        e = self.assertRaises(errors.ConnectionError, t.get, "foo")
+        proxy = self.get_secondary_server()
+        self.assertEqual(
+            "Can't connect to {} via proxy {}:{}".format(
+                self.server_host_port, proxy.host, proxy.port
+            ),
+            e.msg,
+        )
 
 
 class TestRanges(http_utils.TestCaseWithWebserver):
@@ -2469,3 +2503,35 @@ class TestAuthOnRedirected(http_utils.TestCaseWithRedirectedWebserver):
         self.assertEqual("", ui.ui_factory.stdin.readline())
         # stdout should be empty, stderr will contains the prompts
         self.assertEqual("", ui.ui_factory.stdout.getvalue())
+
+
+class RecordingRedirectRequestHandler(http_utils.RedirectRequestHandler):
+    def parse_request(self):
+        valid = super().parse_request()
+        self.server.test_case_server.seen.append(self.headers)
+        return valid
+
+
+class TestCredentialsOnRedirected(http_utils.TestCaseWithRedirectedWebserver):
+    scenarios = vary_by_http_protocol_version()
+
+    def create_transport_readonly_server(self):
+        server = http_utils.HTTPServerRedirecting(
+            RecordingRedirectRequestHandler, self._protocol_version
+        )
+        server._url_protocol = self._url_protocol
+        server.seen = []
+        return server
+
+    def test_other_port(self):
+        self.build_tree_contents([("a", b"a")])
+        cleanup_http_redirection_connections(self)
+        t = self.get_old_transport()
+        self.addCleanup(t.disconnect)
+        headers = {"Authorization": "Bearer abc", "Cookie": "s", "X-Other": "plain"}
+        t.request("GET", t.abspath("a"), headers=headers, retries=3)
+        (seen,) = self.new_server.seen
+        self.assertEqual(
+            [("X-Other", "plain")],
+            [(k, v) for k, v in seen.items() if k in headers],
+        )
