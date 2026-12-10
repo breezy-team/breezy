@@ -1063,6 +1063,14 @@ class BoundBranchOutOfDate(BzrError):
         self.extra_help = ""
 
 
+class BoundBranchAhead(BzrError):
+    _fmt = "Local branch is ahead of master.%(extra_help)s"
+
+    def __init__(self):
+        super().__init__()
+        self.extra_help = ""
+
+
 class CommitToDoubleBoundBranch(BzrError):
     _fmt = (
         "Cannot commit to branch %(branch)s."

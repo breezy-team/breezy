@@ -25,7 +25,7 @@ import tempfile
 
 from testtools.matchers import DocTestMatches
 
-from ... import ignores, msgeditor, osutils
+from ... import errors, ignores, msgeditor, osutils
 from ...controldir import ControlDir
 from .. import TestCaseWithTransport, features, test_foreign
 from ..test_bedding import override_whoami
@@ -504,6 +504,7 @@ brz: ERROR: No changes to commit.\
         self.build_tree_contents([("co/a", b"modified1\n")])
         self.run_bzr("commit --local -m local-only", working_dir="co")
         self.build_tree_contents([("co/a", b"modified2\n")])
+        self.assertRaises(errors.BoundBranchAhead, checkout.commit, "second")
         _out, err = self.run_bzr("commit -m second", working_dir="co", retcode=3)
         self.assertEqual(
             "brz: ERROR: Local branch is ahead of master.  "

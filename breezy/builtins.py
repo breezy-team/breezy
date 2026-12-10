@@ -5002,6 +5002,13 @@ class cmd_commit(Command):
                     " unknown files in the working tree."
                 )
             ) from exc
+        except errors.BoundBranchAhead as exc:
+            exc.extra_help = gettext(
+                "  Push the local branch to the master "
+                "(``brz push``), or pass ``--local`` to commit "
+                "to this branch only."
+            )
+            raise
         except errors.BoundBranchOutOfDate as exc:
             exc.extra_help = gettext(
                 "\n"
