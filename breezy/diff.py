@@ -840,15 +840,44 @@ class DiffText(DiffPath):
                 context_lines=self.context_lines,
             )
         except errors.BinaryFile:
-            self.to_file.write(
-                (
-                    "Binary files {}{} and {}{} differ\n".format(
-                        self.old_label,
-                        from_path or to_path,
-                        self.new_label,
-                        to_path or from_path,
+            # Report byte sizes and sha1 fingerprints so users can at
+            # least tell something changed and make a cross-reference,
+            # rather than just "Binary files differ" (bug 692843).
+            summary = "Binary files {}{} and {}{} differ".format(
+                self.old_label,
+                from_path or to_path,
+                self.new_label,
+                to_path or from_path,
+            )
+            def _get_sha1(tree, path):
+                try:
+                    return tree.get_file_sha1(path)
+                except _mod_transport.NoSuchFile:
+                    return None
+
+            def _get_size(tree, path):
+                try:
+                    return tree.get_file_size(path)
+                except _mod_transport.NoSuchFile:
+                    return None
+
+            extras = []
+            if from_path is not None and to_path is not None:
+                old_sha = _get_sha1(self.old_tree, from_path)
+                new_sha = _get_sha1(self.new_tree, to_path)
+                old_size = _get_size(self.old_tree, from_path)
+                new_size = _get_size(self.new_tree, to_path)
+                if old_sha and new_sha:
+                    extras.append(
+                        f"sha1 {old_sha.decode('ascii', 'replace')[:12]} "
+                        f"-> {new_sha.decode('ascii', 'replace')[:12]}"
                     )
-                ).encode(self.path_encoding, "replace")
+                if old_size is not None and new_size is not None:
+                    extras.append(f"{old_size} -> {new_size} bytes")
+            if extras:
+                summary = summary + " (" + ", ".join(extras) + ")"
+            self.to_file.write(
+                (summary + "\n").encode(self.path_encoding, "replace")
             )
         return self.CHANGED
 

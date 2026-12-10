@@ -877,6 +877,67 @@ class TestDiffTree(tests.TestCaseWithTransport):
             differ.to_file.getvalue(),
         )
 
+    def test_diff_binary_sha1_and_size(self):
+        old_data = b"\x00old"
+        new_data = b"\x00new-content"
+        self.build_tree_contents(
+            [("old-tree/bin", old_data), ("new-tree/bin", new_data)]
+        )
+        self.old_tree.add("bin", ids=b"file-id")
+        self.new_tree.add("bin", ids=b"file-id")
+        differ = diff.DiffText(self.old_tree, self.new_tree, BytesIO())
+        differ.diff_text("bin", "bin", "old label", "new label")
+        old_sha = osutils.sha_string(old_data).decode("ascii")[:12]
+        new_sha = osutils.sha_string(new_data).decode("ascii")[:12]
+        self.assertEqual(
+            f"Binary files bin and bin differ "
+            f"(sha1 {old_sha} -> {new_sha}, "
+            f"{len(old_data)} -> {len(new_data)} bytes)\n".encode(),
+            differ.to_file.getvalue(),
+        )
+
+    def test_diff_binary_missing_file(self):
+        self.build_tree_contents([("old-tree/bin", b"\x00old")])
+        self.old_tree.add("bin", ids=b"file-id")
+        differ = diff.DiffText(self.old_tree, self.new_tree, BytesIO())
+        differ.diff_text("bin", "missing", "old label", "new label")
+        self.assertEqual(
+            b"Binary files bin and missing differ\n",
+            differ.to_file.getvalue(),
+        )
+
+    def test_diff_binary_does_not_swallow_bzr_error(self):
+        self.build_tree_contents(
+            [("old-tree/bin", b"\x00old"), ("new-tree/bin", b"\x00new")]
+        )
+        self.old_tree.add("bin", ids=b"file-id")
+        self.new_tree.add("bin", ids=b"file-id")
+
+        def fail(*args, **kwargs):
+            raise errors.BzrError("unexpected failure")
+
+        differ = diff.DiffText(self.old_tree, self.new_tree, BytesIO())
+        orig_sha1 = self.new_tree.get_file_sha1
+        self.overrideAttr(self.new_tree, "get_file_sha1", fail)
+        self.assertRaises(
+            errors.BzrError,
+            differ.diff_text,
+            "bin",
+            "bin",
+            "old label",
+            "new label",
+        )
+        self.overrideAttr(self.new_tree, "get_file_sha1", orig_sha1)
+        self.overrideAttr(self.new_tree, "get_file_size", fail)
+        self.assertRaises(
+            errors.BzrError,
+            differ.diff_text,
+            "bin",
+            "bin",
+            "old label",
+            "new label",
+        )
+
     def test_diff_deletion(self):
         self.build_tree_contents(
             [("old-tree/file", b"contents"), ("new-tree/file", b"contents")]

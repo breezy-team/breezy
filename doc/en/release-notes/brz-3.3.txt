@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz diff`` on a binary file now reports the sha1 hashes and
+   sizes of the two versions in addition to the "Binary files
+   differ" line, giving users something to compare across runs.
+   (#692843, Jelmer Vernooĳ)
+
  * ``brz missing`` now supports the ``--limit`` and ``--authors``
    options that ``brz log`` has.  (#324958, Jelmer Vernooĳ)
 
