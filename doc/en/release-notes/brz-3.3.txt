@@ -212,6 +212,11 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * ``brz help unbind`` now describes what a bound branch is and
+   gives a typical use case, rather than only "convert checkout
+   into a regular branch", which assumed knowledge of the
+   internals.  (#681015, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########

@@ -6479,8 +6479,17 @@ class cmd_bind(Command):
 class cmd_unbind(Command):
     __doc__ = """Convert the current checkout into a regular branch.
 
-    After unbinding, the local branch is considered independent and subsequent
-    commits will be local only.
+    A bound branch (heavyweight checkout) automatically mirrors every
+    commit to a remote "master" branch.  Unbinding breaks that tie so
+    commits stay purely local until the user pushes them.
+
+    Typical use case: you cloned a heavyweight checkout for offline
+    work and want to commit locally while the network/master branch
+    is unavailable.  ``brz unbind`` drops the automatic mirroring;
+    ``brz bind URL`` reinstates it later.
+
+    After unbinding, the local branch is considered independent and
+    subsequent commits will be local only.
 
     If no push or parent location is already remembered, the previous
     master branch is kept as those defaults so that a later ``brz push``
