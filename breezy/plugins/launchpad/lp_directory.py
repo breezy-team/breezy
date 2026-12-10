@@ -103,9 +103,11 @@ def _resolve(url, _lp_login=None):
         trace.mutter("resolve_lp_path(%r) == %r", url, result)
 
     _warned_login = False
+    saw_login_required = False
     for url in result["urls"]:
         scheme, netloc, path, query, fragment = urlsplit(url)
         if _requires_launchpad_login(scheme, netloc, path, query, fragment):
+            saw_login_required = True
             # Only accept launchpad.net bzr+ssh URLs if we know
             # the user's Launchpad login:
             if _lp_login is not None:
@@ -120,6 +122,17 @@ def _resolve(url, _lp_login=None):
         else:
             break
     else:
+        # If all returned URLs needed a login, be explicit so the user knows
+        # the fix is ``brz launchpad-login`` rather than some transport
+        # misconfiguration.
+        if saw_login_required and _lp_login is None:
+            raise InvalidURL(
+                path=url,
+                extra=(
+                    "all URLs for this Launchpad resource require a login; "
+                    'run "brz launchpad-login" to set your Launchpad ID'
+                ),
+            )
         raise InvalidURL(path=url, extra="no supported schemes")
     return url
 
