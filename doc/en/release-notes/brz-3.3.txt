@@ -33,6 +33,10 @@ brz 3.3.27
    command is ``brz resolve`` with no arguments.
    (#688506, Jelmer Vernooĳ)
 
+ * ``brz help update`` and ``brz help revert`` now cross-reference
+   each other, making it easier to tell the two commands apart.
+   (#809484, Jelmer Vernooĳ)
+
  * ``brz help glossary`` now defines ``submit branch``, the term
    ``brz info`` prints under "Related branches".
    (#532521, Jelmer Vernooĳ)
