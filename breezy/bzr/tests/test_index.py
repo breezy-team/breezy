@@ -1375,6 +1375,15 @@ class TestCombinedGraphIndex(tests.TestCaseWithMemoryTransport):
         idx.insert_index(0, idx1)
         self.assertEqual([(idx1, (b"key",), b"")], list(idx.iter_all_entries()))
 
+    def test_init_copies_caller_indices_list(self):
+        """CombinedGraphIndex must not mutate the list it was given."""
+        idx1 = self.make_index("one", 0, nodes=[((b"key1",), b"", ())])
+        idx2 = self.make_index("two", 0, nodes=[((b"key2",), b"", ())])
+        caller_list = [idx1]
+        combined = _mod_index.CombinedGraphIndex(caller_list)
+        combined.insert_index(0, idx2, "two")
+        self.assertEqual([idx1], caller_list)
+
     def test_clear_cache(self):
         log = []
 

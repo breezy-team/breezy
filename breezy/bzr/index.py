@@ -1325,7 +1325,10 @@ class CombinedGraphIndex:
             index. Should have the form reload_func() => True/False to indicate
             if reloading actually changed anything.
         """
-        self._indices = indices
+        # Copy the caller's list so that auto-reordering and later
+        # insert_index() calls don't mutate it, and so that callers
+        # mutating their list don't silently reorder ours. (#580550)
+        self._indices = list(indices)
         self._reload_func = reload_func
         # Sibling indices are other CombinedGraphIndex that we should call
         # _move_to_front_by_name on when we auto-reorder ourself.
