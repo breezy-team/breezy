@@ -1036,6 +1036,11 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
                 for parent_id in other_tree.get_parent_ids():
                     self.branch.fetch(other_tree.branch, parent_id)
                     self.add_parent_tree_id(parent_id)
+                # Carry the subsumed branch's tags over too. (#693533)
+                try:
+                    other_tree.branch.tags.merge_to(self.branch.tags)
+                except errors.TagsNotSupported:
+                    pass
             other_tree.controldir.retire_bzrdir()
 
     def extract(self, sub_path, format=None):
