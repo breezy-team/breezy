@@ -300,27 +300,39 @@ class Shelver:
         This may be overridden by self.auto.  It may also *set* self.auto.  It
         may also raise UserAbort.
         :param question: The question to ask the user.
+        :param allow_editor: If True, allow 'e' to raise UseEditor.
+            If False, 'e' is still offered (so the shortcut is
+            discoverable), but a note is printed pointing at the
+            change_editor configuration option. (#781871)
         :return: True or False
         """
         if self.auto:
             return True
-        alternatives_chars = "yn"
-        alternatives = "&yes\n&No"
-        if allow_editor:
-            alternatives_chars += "e"
-            alternatives += "\n&edit manually"
+        alternatives_chars = "yne"
+        alternatives = "&yes\n&No\n&edit manually"
         alternatives_chars += "fq"
         alternatives += "\n&finish\n&quit"
-        choice = self.prompt(question, alternatives, 1)
-        if choice is None:
-            # EOF.
-            char = "n"
-        else:
-            char = alternatives_chars[choice]
+        while True:
+            choice = self.prompt(question, alternatives, 1)
+            if choice is None:
+                # EOF.
+                char = "n"
+            else:
+                char = alternatives_chars[choice]
+            if char == "e":
+                if allow_editor:
+                    raise UseEditor
+                trace.note(
+                    gettext(
+                        "No change_editor is configured; set the "
+                        "``change_editor`` configuration option.  See "
+                        "``brz help shelve`` for the format."
+                    )
+                )
+                continue
+            break
         if char == "y":
             return True
-        elif char == "e" and allow_editor:
-            raise UseEditor
         elif char == "f":
             self.auto = True
             return True

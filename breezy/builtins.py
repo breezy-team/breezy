@@ -8304,15 +8304,18 @@ class cmd_shelve(Command):
     a state you may later want to return to while continuing to work.
 
     For complicated changes, it is possible to edit the changes in a separate
-    editor program to decide what the file remaining in the working copy
-    should look like.  To do this, add the configuration option
+    editor program.  At the ``Shelve?`` prompt, pick ``e`` to edit the file
+    directly.  This requires the ``change_editor`` configuration option to
+    be set:
 
         change_editor = PROGRAM {new_path} {old_path}
 
     where {new_path} is replaced with the path of the new version of the
     file and {old_path} is replaced with the path of the old version of
     the file.  The PROGRAM should save the new file with the desired
-    contents of the file in the working tree.
+    contents of the file in the working tree.  If ``e`` is selected
+    without ``change_editor`` set, shelve prints a note pointing at this
+    option.
 
     """
 

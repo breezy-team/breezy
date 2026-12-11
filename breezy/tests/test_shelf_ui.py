@@ -66,7 +66,7 @@ class ExpectShelver(shelf_ui.Shelver):
             raise AssertionError("Unexpected prompt: {}".format(message))
         if message != expected_message:
             raise AssertionError("Wrong prompt: {}".format(message))
-        if choices != "&yes\n&No\n&finish\n&quit":
+        if choices != "&yes\n&No\n&edit manually\n&finish\n&quit":
             raise AssertionError("Wrong choices: {}".format(choices))
         return response
 
@@ -257,7 +257,8 @@ class TestShelver(ShelfTestCase):
         self.addCleanup(tree.unlock)
         shelver = ExpectShelver(tree, tree.basis_tree())
         self.addCleanup(shelver.finalize)
-        shelver.expect("Shelve?", 2)
+        # choices are yes/no/edit/finish/quit; finish is index 3
+        shelver.expect("Shelve?", 3)
         shelver.expect("Shelve the 2 selected change(s)?", 0)
         shelver.run()
         self.assertFileEqual(LINES_AJ, "tree/foo")
@@ -268,7 +269,8 @@ class TestShelver(ShelfTestCase):
         self.addCleanup(tree.unlock)
         shelver = ExpectShelver(tree, tree.basis_tree())
         self.addCleanup(shelver.finalize)
-        shelver.expect("Shelve?", 3)
+        # choices are yes/no/edit/finish/quit; quit is index 4
+        shelver.expect("Shelve?", 4)
         self.assertRaises(errors.UserAbort, shelver.run)
         self.assertFileEqual(LINES_ZY, "tree/foo")
 
