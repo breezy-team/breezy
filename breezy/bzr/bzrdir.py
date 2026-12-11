@@ -880,6 +880,17 @@ class BzrDirMeta1(BzrDir):
         """
         if name == "":
             return "branch"
+        # Reject names that would resolve outside the branches/ directory
+        # (e.g. '../x' or an absolute path).  urlutils.escape() does not
+        # escape '/' or '.', so without this check a malformed name could
+        # cause the branch to be placed anywhere on the transport. (#918416)
+        parts = name.split("/")
+        if (
+            name.startswith(("/", "\\"))
+            or "\\" in name
+            or any(p in (".", "..", "") for p in parts)
+        ):
+            raise errors.InvalidBranchName(name)
         return urlutils.join("branches", urlutils.escape(name))
 
     def _read_branch_list(self):

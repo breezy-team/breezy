@@ -74,6 +74,11 @@ brz 3.3.27
    ``.txt`` source on GitHub for people who want to send a patch.
    (#526152, Jelmer Vernooĳ)
 
+ * Creating a colocated branch whose name contains ``..``, a
+   leading ``/``, a backslash or an empty path component is now
+   refused with ``InvalidBranchName`` instead of placing the branch
+   outside the control directory. (#918416, Jelmer Vernooĳ)
+
  * New ``brz help merge-types`` topic explains the algorithms
    accepted by ``--merge-type`` (``merge3``, ``weave``, ``lca``,
    ``diff3``) and when to reach for each.  (#636715, Jelmer Vernooĳ)
