@@ -1709,8 +1709,8 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                 )
 
             for from_rel in from_paths:
-                from_tail = os.path.split(from_rel)[-1]
-                to_rel = os.path.join(to_dir, from_tail)
+                from_tail = posixpath.basename(from_rel)
+                to_rel = posixpath.join(to_dir, from_tail)
                 self.rename_one(from_rel, to_rel, after=after)
                 rename_tuples.append((from_rel, to_rel))
             self.flush()
