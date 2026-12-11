@@ -14,6 +14,10 @@ brz 3.3.27
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)
 
+ * Each English documentation page now has a footer link that
+   pre-fills a documentation bug report on Launchpad, including
+   the page name.  (#489225, Jelmer Vernooĳ)
+
  * New ``brz apropos KEYWORD`` command searches command and help-topic
    names and their summaries for a keyword (or ``RE:regexp``) and
    lists matches with their first help line.
