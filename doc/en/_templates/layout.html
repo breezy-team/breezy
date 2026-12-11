@@ -7,3 +7,13 @@
 <a href="https://www.breezy-vcs.org/doc/en/">Documentation</a>&nbsp;|&nbsp;</li>
 {{ super() }}
 {% endblock %}
+
+{% block footer %}
+{{ super() }}
+<div class="footer">
+  Found a problem on this page?
+  <a href="https://bugs.launchpad.net/brz/+filebug?field.title=doc:+{{ pagename|urlencode }}&amp;field.tags=doc">
+    Report a documentation bug
+  </a>.
+</div>
+{% endblock %}
