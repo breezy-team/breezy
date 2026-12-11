@@ -1085,6 +1085,30 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                     paths.add(path)
             return paths
 
+    def get_canonical_paths(self, paths):
+        """Look up canonical paths for multiple items.
+
+        On case-insensitive or case-preserving filesystems, walk the tree
+        and return existing entries in their stored case.
+        """
+        with self.lock_read():
+            if not self.case_sensitive:
+
+                def normalize(x):
+                    return x.lower()
+            elif sys.platform == "darwin":
+                import unicodedata
+
+                def normalize(x):
+                    return unicodedata.normalize("NFC", x)
+            else:
+                normalize = None
+            for path in paths:
+                if normalize is None or self.is_versioned(path):
+                    yield path.strip("/")
+                else:
+                    yield tree.get_canonical_path(self, path, normalize)
+
     def iter_child_entries(self, path):
         encode_git_path(path)
         with self.lock_read():
