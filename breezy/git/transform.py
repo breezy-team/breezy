@@ -458,6 +458,7 @@ class TreeTransformBase(TreeTransform):
                         flags=entry.flags,
                         extended_flags=entry.extended_flags,
                     )
+                    self._tree._index_dirty = True
 
     def _new_entry(self, name, parent_id, file_id):
         """Helper function to create a new filesystem entry."""
