@@ -4633,16 +4633,8 @@ def _rmtree_temp_dir(dirname, test_id=None):
         if test_id is not None:
             ui.ui_factory.clear_term()
             sys.stderr.write("\nWhile running: {}\n".format(test_id))
-        # Ugly, but the last thing we want here is fail, so bear with it.
-        printable_e = (
-            str(e)
-            .decode(osutils.get_user_encoding(), "replace")
-            .encode("ascii", "replace")
-        )
         sys.stderr.write(
-            "Unable to remove testing dir {}\n{}".format(
-                os.path.basename(dirname), printable_e
-            )
+            "Unable to remove testing dir {}\n{}\n".format(os.path.basename(dirname), e)
         )
 
 
