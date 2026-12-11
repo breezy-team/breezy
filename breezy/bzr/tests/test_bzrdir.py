@@ -1543,6 +1543,16 @@ class TestMeta1DirColoFormat(TestCaseWithTransport):
             errors.AlreadyBranchError, tree.controldir.create_branch, name="foo"
         )
 
+    def test_create_branch_rejects_path_traversal(self):
+        """Branch names that escape the branches/ directory are rejected."""
+        tree = self.make_branch_and_tree(".", format="development-colo")
+        for bad_name in ("../foo", "/abs", "foo/..", "foo/./bar", "foo\\bar"):
+            self.assertRaises(
+                errors.InvalidBranchName,
+                tree.controldir.create_branch,
+                name=bad_name,
+            )
+
     def test_supports_relative_reference(self):
         tree = self.make_branch_and_tree(".", format="development-colo")
         target1 = tree.controldir.create_branch(name="target1")
