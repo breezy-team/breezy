@@ -77,6 +77,14 @@ class TestInfo(tests.TestCaseWithTransport):
         )
         self.assertEqual(err, "")
 
+    def test_info_dangling_branch_reference_verbose(self):
+        """``brz info -v`` on a dangling lightweight checkout doesn't crash."""
+        br = self.make_branch("target")
+        br.create_checkout("from", lightweight=True)
+        shutil.rmtree("target")
+        _out, err = self.run_bzr("info -v from")
+        self.assertEqual(err, "")
+
     def test_info_colocated(self):
         br = self.make_branch_and_tree("target", format="development-colo")
         target = br.controldir.create_branch(name="dichtbij")
