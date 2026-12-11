@@ -7977,6 +7977,21 @@ class cmd_shelve(Command):
     You can put multiple items on the shelf, and by default, 'unshelve' will
     restore the most recently shelved changes.
 
+    Without --all, shelve prompts for each change (and for each hunk of a
+    text change) and accepts the following single-letter responses::
+
+        y    shelve this change
+        n    leave this change in the working tree
+        f    shelve this change and all remaining changes without asking
+        q    quit without shelving anything selected so far
+        ?    show the prompt help
+
+    A final prompt asks whether to commit the selection to a new shelf.
+
+    --message LABEL attaches a human-readable label to the new shelf;
+    ``brz shelve --list`` and ``brz unshelve <id>`` show it so you can
+    tell shelves apart later.
+
     For complicated changes, it is possible to edit the changes in a separate
     editor program to decide what the file remaining in the working copy
     should look like.  To do this, add the configuration option
