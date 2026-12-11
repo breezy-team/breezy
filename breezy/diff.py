@@ -849,6 +849,7 @@ class DiffText(DiffPath):
                 self.new_label,
                 to_path or from_path,
             )
+
             def _get_sha1(tree, path):
                 try:
                     return tree.get_file_sha1(path)
@@ -876,9 +877,7 @@ class DiffText(DiffPath):
                     extras.append(f"{old_size} -> {new_size} bytes")
             if extras:
                 summary = summary + " (" + ", ".join(extras) + ")"
-            self.to_file.write(
-                (summary + "\n").encode(self.path_encoding, "replace")
-            )
+            self.to_file.write((summary + "\n").encode(self.path_encoding, "replace"))
         return self.CHANGED
 
 
