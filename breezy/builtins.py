@@ -5275,6 +5275,10 @@ class cmd_merge(Command):
 
             brz merge /tmp/merge
 
+        To merge only the changes to ``some/file`` from another branch::
+
+            brz merge ../other-branch/some/file
+
         To create a merge revision with three parents from two branches
         feature1a and feature1b:
 
