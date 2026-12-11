@@ -16,19 +16,31 @@
 
 """Launchpad.net integration plugin.
 
-This plugin provides facilities for working with code hosted on Launchpad
-(http://launchpad.net).  It provides a directory service for referring to
-Launchpad repositories using the "lp:" prefix.  For example,
-lp:~username/project/branch-name can be used to refer to a specific repository.
+Launchpad.net provides code hosting with integrated bug and
+specification tracking.  The brz client (through this plugin) has
+special features to communicate with Launchpad:
 
-This plugin provides a bug tracker so that "brz commit --fixes lp:1234" will
-record that revision as fixing Launchpad's bug 1234.
+* The ``launchpad-login`` command tells Breezy your Launchpad user
+  name.
 
-The plugin also provides the following commands:
+* The ``lp:`` transport uses Launchpad as a directory service: for
+  example ``lp:project`` refers to the main branch of a project.
+  You can also use the ``lp:`` transport to refer to specific
+  repositories, e.g. ``lp:~user/project/branch``.
+
+* The ``lp:`` bug tracker alias can expand Launchpad bug numbers to
+  their URLs for use with ``brz commit --fixes``, e.g. ``brz commit
+  --fixes lp:12345`` will record a revision property marking that
+  revision as fixing Launchpad bug 12345.  When you push to
+  Launchpad it will automatically be linked to the bug report.
+
+The plugin provides the following commands:
 
     launchpad-login: Show or set the Launchpad user ID
     launchpad-open: Open a Launchpad page in your web browser
 
+For more information see ``brz help launchpad`` and
+http://help.launchpad.net/
 """
 
 # see http://wiki.bazaar.canonical.com/Specs/BranchRegistrationTool
