@@ -1443,7 +1443,7 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
         self._index_dirty = True
 
     def _apply_index_changes(self, changes):
-        for path, kind, _executability, reference_revision, symlink_target in changes:
+        for path, kind, executability, reference_revision, symlink_target in changes:
             if kind is None or kind == "directory":
                 (index, subpath) = self._lookup_index(encode_git_path(path))
                 try:
@@ -1458,11 +1458,17 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                     kind,
                     reference_revision=reference_revision,
                     symlink_target=symlink_target,
+                    executable=executability,
                 )
         self.flush()
 
     def _index_add_entry(
-        self, path, kind, reference_revision=None, symlink_target=None
+        self,
+        path,
+        kind,
+        reference_revision=None,
+        symlink_target=None,
+        executable=None,
     ):
         if kind == "directory":
             # Git indexes don't contain directories
@@ -1521,7 +1527,26 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
             trace.mutter("ignoring path with invalid newline in it: %r", path)
             return
         (index, index_path) = self._lookup_index(encoded_path)
-        index[index_path] = index_entry_from_stat(stat_val, hexsha)
+        entry = index_entry_from_stat(stat_val, hexsha)
+        if executable is not None and stat.S_ISREG(entry.mode):
+            # Honour the requested executability even on filesystems that
+            # cannot represent it in st_mode (e.g. NTFS).
+            new_mode = entry.mode | 0o111 if executable else entry.mode & ~0o111
+            if new_mode != entry.mode:
+                entry = IndexEntry(
+                    ctime=entry.ctime,
+                    mtime=entry.mtime,
+                    dev=entry.dev,
+                    ino=entry.ino,
+                    mode=new_mode,
+                    uid=entry.uid,
+                    gid=entry.gid,
+                    size=entry.size,
+                    sha=entry.sha,
+                    flags=entry.flags,
+                    extended_flags=entry.extended_flags,
+                )
+        index[index_path] = entry
         self._index_dirty = True
         if self._versioned_dirs is not None:
             self._ensure_versioned_dir(index_path)
