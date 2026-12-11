@@ -436,13 +436,24 @@ class TransportRefsContainer(RefsContainer):
             else:
 
                 def unlock():
+                    # Detect a broken lock (someone else deleted the lock
+                    # file) before cleanup — once gf.abort() runs we can't
+                    # tell the difference between "we just removed it" and
+                    # "it was already gone".
+                    broken = not transport.has(lockname)
+                    # Close the underlying handle; on Windows an open
+                    # handle prevents deleting the lock file via the
+                    # transport. _GitFile.abort() removes the lock as
+                    # part of closing and tolerates it being gone.
+                    gf.abort()
+                    # Best-effort delete in case abort() did not remove it
+                    # (non-local path returned _TransportGitFile).
                     try:
                         transport.delete(lockname)
                     except NoSuchFile:
+                        pass
+                    if broken:
                         raise LockBroken(lockname)
-                    # GitFile.abort doesn't care if the lock has already
-                    # disappeared
-                    gf.abort()
 
                 return LogicalLockResult(unlock)
 
@@ -860,7 +871,7 @@ class TransportObjectStore(PackBasedObjectStore):
             pass
         return cls(transport)
 
-    def _complete_pack(self, f, path, num_objects, indexer, progress=None):
+    def _complete_pack(self, f, path, num_objects, entries, extra_refs, progress=None):
         """Move a specific file containing a pack into the pack directory.
 
         Note: The file should be on the same file system as the
@@ -869,17 +880,16 @@ class TransportObjectStore(PackBasedObjectStore):
         Args:
           f: Open file object for the pack.
           path: Path to the pack file.
-          indexer: A PackIndexer for indexing the pack.
+          num_objects: Number of objects in the pack.
+          entries: Index entries, already materialised from the indexer.
+          extra_refs: External refs the indexer could not resolve.
         """
-        entries = []
-        for i, entry in enumerate(indexer):
-            if progress is not None:
-                progress(f"generating index: {i}/{num_objects}\r".encode("ascii"))
-            entries.append(entry)
+        if progress is not None:
+            progress(f"generating index: {num_objects}/{num_objects}\r".encode("ascii"))
 
         pack_sha, extra_entries = extend_pack(
             f,
-            indexer.ext_refs(),
+            extra_refs,
             self.get_raw,
             self.object_format,
             compression_level=self.pack_compression_level,
@@ -988,7 +998,11 @@ class TransportObjectStore(PackBasedObjectStore):
             copier.verify(progress=progress)
             if f.name:
                 os.chmod(f.name, PACK_MODE)
-            return self._complete_pack(f, path, len(copier), indexer, progress=progress)
+            entries = list(indexer)
+            extra_refs = indexer.ext_refs()
+            return self._complete_pack(
+                f, path, len(copier), entries, extra_refs, progress=progress
+            )
         except BaseException:
             f.close()
             if path:
@@ -1020,7 +1034,14 @@ class TransportObjectStore(PackBasedObjectStore):
                     indexer = PackIndexer.for_pack_data(
                         pd, resolve_ext_ref=self.get_raw
                     )
-                    return self._complete_pack(f, path, len(pd), indexer)
+                    # Materialise the index entries while PackData's mmap
+                    # is still alive — on Windows the mmap prevents renaming
+                    # the pack file, so actual rename must happen after
+                    # this context exits.
+                    entries = list(indexer)
+                    extra_refs = indexer.ext_refs()
+                    num_objects = len(pd)
+                return self._complete_pack(f, path, num_objects, entries, extra_refs)
             else:
                 abort()
                 return None

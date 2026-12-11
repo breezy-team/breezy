@@ -370,9 +370,9 @@ class GCCHKPacker(Packer):
             add_callback = index.add_nodes
         else:
             indices = []
-            for pack in self.packs:
-                sub_index = getattr(pack, index_name)
-                index_to_pack[sub_index] = pack.access_tuple()
+            for p in self.packs:
+                sub_index = getattr(p, index_name)
+                index_to_pack[sub_index] = p.access_tuple()
                 indices.append(sub_index)
             index = _mod_index.CombinedGraphIndex(indices)
             add_callback = None

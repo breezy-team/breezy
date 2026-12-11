@@ -1392,17 +1392,11 @@ class TestCase(testtools.TestCase):
         self.assertEqual(expected.st_size, actual.st_size, "st_size did not match")
         self.assertEqual(expected.st_mtime, actual.st_mtime, "st_mtime did not match")
         self.assertEqual(expected.st_ctime, actual.st_ctime, "st_ctime did not match")
-        if sys.platform == "win32":
-            # On Win32 both 'dev' and 'ino' cannot be trusted. In python2.4 it
-            # is 'dev' that varies, in python 2.5 (6?) it is st_ino that is
-            # odd. We just force it to always be 0 to avoid any problems.
-            self.assertEqual(0, expected.st_dev)
-            self.assertEqual(0, actual.st_dev)
-            self.assertEqual(0, expected.st_ino)
-            self.assertEqual(0, actual.st_ino)
-        else:
-            self.assertEqual(expected.st_dev, actual.st_dev, "st_dev did not match")
-            self.assertEqual(expected.st_ino, actual.st_ino, "st_ino did not match")
+        # Historically Python on Windows filled st_dev/st_ino with 0 and
+        # breezy had to tolerate that. Modern Python populates both on
+        # every platform, so just require the two stat results to agree.
+        self.assertEqual(expected.st_dev, actual.st_dev, "st_dev did not match")
+        self.assertEqual(expected.st_ino, actual.st_ino, "st_ino did not match")
         self.assertEqual(expected.st_mode, actual.st_mode, "st_mode did not match")
 
     def assertLength(self, length, obj_with_len):
@@ -4633,16 +4627,8 @@ def _rmtree_temp_dir(dirname, test_id=None):
         if test_id is not None:
             ui.ui_factory.clear_term()
             sys.stderr.write("\nWhile running: {}\n".format(test_id))
-        # Ugly, but the last thing we want here is fail, so bear with it.
-        printable_e = (
-            str(e)
-            .decode(osutils.get_user_encoding(), "replace")
-            .encode("ascii", "replace")
-        )
         sys.stderr.write(
-            "Unable to remove testing dir {}\n{}".format(
-                os.path.basename(dirname), printable_e
-            )
+            "Unable to remove testing dir {}\n{}\n".format(os.path.basename(dirname), e)
         )
 
 

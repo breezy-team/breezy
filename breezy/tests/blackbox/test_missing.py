@@ -205,8 +205,8 @@ class TestMissing(tests.TestCaseWithTransport):
         a_tree.commit(message="r1")
         b_tree = a_tree.controldir.sprout("b").open_workingtree()
         for i in range(2, 6):
-            a_tree.commit(message="a%d" % i)
-            b_tree.commit(message="b%d" % i)
+            a_tree.commit(message=f"a{i}")
+            b_tree.commit(message=f"b{i}")
         out, _err = self.run_bzr("missing ../b --limit 2", retcode=1, working_dir="a")
         # Default order is reverse chronological; limit should drop earlier ones.
         self.assertIn("a5", out)
@@ -223,7 +223,7 @@ class TestMissing(tests.TestCaseWithTransport):
         self.build_tree_contents([("a/a", b"initial\n")])
         a_tree.add("a")
         a_tree.commit(message="r1")
-        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        a_tree.controldir.sprout("b")
         a_tree.commit(message="a2")
         out, _err = self.run_bzr(
             "missing ../b --authors committer", retcode=1, working_dir="a"

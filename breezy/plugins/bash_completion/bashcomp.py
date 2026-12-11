@@ -180,8 +180,8 @@ complete -F {function_name} -o default brz
             brz_version += "."
         else:
             brz_version += " and the following plugins:"
-            for _name, plugin in sorted(self.data.plugins.items()):
-                brz_version += "\n# {}".format(plugin)
+            for _name, plugin_info in sorted(self.data.plugins.items()):
+                brz_version += "\n# {}".format(plugin_info)
         return brz_version
 
     def global_options(self):

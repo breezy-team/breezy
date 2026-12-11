@@ -56,6 +56,10 @@ class TestChangesFrom(TestCaseWithWorkingTree):
         self.assertEqual([], d.modified)
 
     def test_socket(self):
+        if not hasattr(socket, "AF_UNIX"):
+            from breezy.tests import TestNotApplicable
+
+            raise TestNotApplicable("platform does not support AF_UNIX sockets")
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         s.bind("tree/socketpath")
         s.listen(1)

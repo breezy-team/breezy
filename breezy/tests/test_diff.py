@@ -555,6 +555,11 @@ class TestDiffDates(tests.TestCaseWithTransport):
         """Diff headers use the local timezone, not UTC."""
         import time as _time
 
+        if not hasattr(_time, "tzset"):
+            from breezy.tests import TestNotApplicable
+
+            raise TestNotApplicable("time.tzset is not available on this platform")
+
         old_tz = os.environ.get("TZ")
         os.environ["TZ"] = "Europe/Amsterdam"
         _time.tzset()

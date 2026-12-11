@@ -745,15 +745,21 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
             raise TypeError(from_dir)
         ignore_manager = self._get_ignore_manager() if skip_ignored else None
         encoded_from_dir = os.fsencode(self.abspath(from_dir))
+        encoded_basedir = os.fsencode(self.basedir)
         for dirpath, dirnames, filenames in os.walk(encoded_from_dir):
-            dir_relpath = dirpath[len(self.basedir) :].strip(b"/")
+            dir_relpath = dirpath[len(encoded_basedir) :].strip(b"/").strip(b"\\")
+            if sys.platform == "win32":
+                dir_relpath = dir_relpath.replace(b"\\", b"/")
             if self.controldir.is_control_filename(os.fsdecode(dir_relpath)):
                 continue
             for name in list(dirnames):
                 if self.controldir.is_control_filename(os.fsdecode(name)):
                     dirnames.remove(name)
                     continue
-                relpath = os.path.join(dir_relpath, name)
+                if dir_relpath:
+                    relpath = dir_relpath + b"/" + name
+                else:
+                    relpath = name
                 relpath_str = os.fsdecode(relpath)
                 if not recurse_nested and self._directory_is_tree_reference(
                     relpath_str
@@ -781,7 +787,10 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                     continue
                 if self.controldir.is_control_filename(os.fsdecode(name)):
                     continue
-                yp = os.path.join(dir_relpath, name)
+                if dir_relpath:
+                    yp = dir_relpath + b"/" + name
+                else:
+                    yp = name
                 yp_str = os.fsdecode(yp)
                 if ignore_manager is not None and ignore_manager.is_ignored(yp_str):
                     continue
@@ -932,7 +941,18 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
         return bool(stat.S_ISREG(mode) and stat.S_IEXEC & mode)
 
     def _is_executable_from_path_and_stat_from_basis(self, path, stat_result):
-        return self.basis_tree().is_executable(path)
+        try:
+            return self.basis_tree().is_executable(path)
+        except _mod_transport.NoSuchFile:
+            # Not yet in the basis tree (e.g. a newly added file on a
+            # platform without executable bits): fall back to the index,
+            # which is what is_executable() itself consults.
+            (index, subpath) = self._lookup_index(encode_git_path(path))
+            try:
+                mode = index[subpath].mode
+            except KeyError:
+                return False
+            return bool(stat.S_ISREG(mode) and stat.S_IEXEC & mode)
 
     def stored_kind(self, path):
         with self.lock_read():
@@ -1000,7 +1020,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                 encoded_from_dir = os.fsencode(self.abspath(from_dir))
                 path_iterator = sorted(
                     [
-                        os.path.join(from_dir, os.fsdecode(name))
+                        posixpath.join(from_dir, os.fsdecode(name))
                         for name in os.listdir(encoded_from_dir)
                         if not self.controldir.is_control_filename(os.fsdecode(name))
                         and not self.mapping.is_special_file(os.fsdecode(name))
@@ -1064,6 +1084,30 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                         break
                     paths.add(path)
             return paths
+
+    def get_canonical_paths(self, paths):
+        """Look up canonical paths for multiple items.
+
+        On case-insensitive or case-preserving filesystems, walk the tree
+        and return existing entries in their stored case.
+        """
+        with self.lock_read():
+            if not self.case_sensitive:
+
+                def normalize(x):
+                    return x.lower()
+            elif sys.platform == "darwin":
+                import unicodedata
+
+                def normalize(x):
+                    return unicodedata.normalize("NFC", x)
+            else:
+                normalize = None
+            for path in paths:
+                if normalize is None or self.is_versioned(path):
+                    yield path.strip("/")
+                else:
+                    yield tree.get_canonical_path(self, path, normalize)
 
     def iter_child_entries(self, path):
         encode_git_path(path)
