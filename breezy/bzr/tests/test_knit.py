@@ -3016,3 +3016,22 @@ class TestErrors(TestCase):
             "Pack files have changed, reload and retry. context: {context} {exc value}",
             str(error),
         )
+
+    def test_retry_with_new_packs_unprintable_orig(self):
+        """RetryWithNewPacks is printable even if the original exception isn't."""
+
+        class _Unprintable(Exception):
+            def __str__(self):
+                raise RuntimeError("cannot stringify")
+
+        orig = _Unprintable()
+        error = pack_repo.RetryWithNewPacks(
+            "{context}",
+            reload_occurred=False,
+            exc_info=(type(orig), orig, None),
+        )
+        self.assertEqual(
+            "Pack files have changed, reload and retry. "
+            "context: {context} <_Unprintable: unprintable>",
+            str(error),
+        )

@@ -88,7 +88,15 @@ class RetryWithNewPacks(errors.BzrError):
         self.context = context
         self.reload_occurred = reload_occurred
         self.exc_info = exc_info
-        self.orig_error = exc_info[1]
+        # Rendering orig_error as a string at construction time means the
+        # %(orig_error)s format substitution can't blow up later on an
+        # exception with a broken __str__, which previously resulted in
+        # a user-visible "Unprintable exception RetryWithNewPacks" (#709349).
+        orig = exc_info[1]
+        try:
+            self.orig_error = str(orig)
+        except Exception:
+            self.orig_error = f"<{type(orig).__name__}: unprintable>"
         # TODO: The global error handler should probably treat this by
         #       raising/printing the original exception with a bit about
         #       RetryWithNewPacks also not being caught
