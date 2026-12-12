@@ -168,10 +168,7 @@ class ResolveHttpsFallbackHint(TestCase):
 
 
 class ResolveLoginFallbackTests(TestCase):
-    """When resolving ``lp:`` falls back to a public URL, the user should see
-
-    a short note saying so -- not a ``you must do this to write`` warning.
-    """
+    """Test how the requested access affects the public URL fallback."""
 
     def _patch_resolver(self, urls):
         from breezy.plugins.launchpad import lp_directory
@@ -208,6 +205,35 @@ class ResolveLoginFallbackTests(TestCase):
         self.assertEqual(1, len(notes))
         self.assertIn("launchpad-login", notes[0])
 
+    def test_read_fallback_is_quiet(self):
+        from . import lp_directory
+
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: None)
+        public_url = "https://git.launchpad.net/foo"
+        self._patch_resolver(["git+ssh://git.launchpad.net/foo", public_url])
+        notes, warnings = self._notes()
+
+        self.assertEqual(public_url, directories.dereference("lp:foo", purpose="read"))
+        self.assertEqual([], notes)
+        self.assertEqual([], warnings)
+
+    def test_write_requires_login(self):
+        from . import lp_directory
+
+        self.overrideAttr(lp_directory, "get_lp_login", lambda: None)
+        self._patch_resolver(
+            ["git+ssh://git.launchpad.net/foo", "https://git.launchpad.net/foo"]
+        )
+        notes, warnings = self._notes()
+
+        error = self.assertRaises(
+            InvalidURL, directories.dereference, "lp:foo", purpose="write"
+        )
+        self.assertIn("lp:foo", str(error))
+        self.assertIn("brz launchpad-login", str(error))
+        self.assertEqual([], notes)
+        self.assertEqual([], warnings)
+
     def test_no_note_when_logged_in(self):
         from breezy.plugins.launchpad import lp_directory
 
@@ -219,7 +245,7 @@ class ResolveLoginFallbackTests(TestCase):
             ]
         )
         notes, warnings = self._notes()
-        result = _resolve("lp:foo")
+        result = directories.dereference("lp:foo", purpose="write")
         self.assertIn("bzr+ssh://", result)
         self.assertEqual([], notes)
         self.assertEqual([], warnings)
