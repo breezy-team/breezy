@@ -1775,18 +1775,16 @@ class cmd_branch(Command):
     ):
         from breezy import switch as _mod_switch
 
-        accelerator_tree, br_from = controldir.ControlDir.open_tree_or_branch(
+        source_tree, br_from = controldir.ControlDir.open_tree_or_branch(
             from_location, name=colocated_branch
         )
         if no_recurse_nested:
             recurse = "none"
         else:
             recurse = "down"
-        if not (hardlink or files_from):
-            # accelerator_tree is usually slower because you have to read N
-            # files (no readahead, lots of seeks, etc), but allow the user to
-            # explicitly request it
-            accelerator_tree = None
+        # Reading files from the source tree is usually slower, so only
+        # use it to populate the new tree when explicitly requested.
+        accelerator_tree = source_tree if hardlink or files_from else None
         if files_from is not None and files_from != from_location:
             accelerator_tree = WorkingTree.open(files_from)
         revision = _get_one_revision("branch", revision)
@@ -1905,17 +1903,15 @@ class cmd_branch(Command):
                 raise errors.CommandError(
                     gettext("--uncommitted requires a working tree")
                 )
-            try:
-                source_tree = WorkingTree.open(from_location)
-            except (errors.NoWorkingTree, errors.NotLocalUrl) as exc:
+            if source_tree is None:
                 raise errors.CommandError(
                     gettext(
                         "--uncommitted needs a local source tree with a "
                         "working tree, but %s has none."
                     )
                     % from_location
-                ) from exc
-            new_tree = branch.controldir.open_workingtree()
+                )
+            new_tree = to_dir.open_workingtree()
             merger = _mod_merge.Merger.from_uncommitted(new_tree, source_tree)
             merger.merge_type = _mod_merge.Merge3Merger
             merger.do_merge()
