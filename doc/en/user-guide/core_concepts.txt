@@ -97,7 +97,11 @@ Repository
 
 A repository is simply a *store of revisions*. In the simplest case,
 each branch has its own repository. In other cases, it makes sense for
-branches to share a repository in order to optimize disk usage.
+branches to share a repository in order to optimize disk usage; this
+is called a *shared repository* and holds the revisions on behalf of
+any branches living below it on disk.  "Shared" here means shared
+between branches on the same disk, not necessarily shared between
+users -- unlike the single central repository in Subversion or CVS.
 
 .. *TODO: add diagram*
 
