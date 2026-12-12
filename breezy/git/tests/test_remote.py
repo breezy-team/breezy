@@ -36,9 +36,11 @@ from ...errors import (
     TransportError,
     UnexpectedHttpStatus,
 )
-from ...tests import TestCase, TestCaseWithTransport
+from ...tests import TestCase, TestCaseWithTransport, http_server
 from ...tests.features import ExecutableFeature
+from ...transport.http.urllib import HttpTransport
 from ...urlutils import join as urljoin
+from .. import RemoteGitProber
 from ..mapping import default_mapping
 from ..remote import (
     GitRemoteRevisionTree,
@@ -985,3 +987,18 @@ class RemoteRevisionTreeTests(TestCaseWithTransport):
 
         self.overrideAttr(t._repository.controldir._client, "archive", raise_unsupp)
         self.assertRaises(GitSmartRemoteNotSupported, t.archive, "tgz", "foo.tar.gz")
+
+
+class RemoteGitProberHttpStatusTests(TestCase):
+    def test_hgweb(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                self.send_error(400, "method not found")
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        self.assertRaises(
+            NotBranchError,
+            RemoteGitProber().probe_transport,
+            HttpTransport(server.get_url()),
+        )
