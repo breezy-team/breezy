@@ -24,6 +24,9 @@ brz 3.3.27
    command is ``brz resolve`` with no arguments.
    (#688506, Jelmer Vernooĳ)
 
+ * ``brz join`` now brings over the subsumed branch's tags
+   instead of dropping them.  (#693533, Jelmer Vernooĳ)
+
  * New ``brz apropos KEYWORD`` command searches command and help-topic
    names and their summaries for a keyword (or ``RE:regexp``) and
    lists matches with their first help line.
