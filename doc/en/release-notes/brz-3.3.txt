@@ -152,6 +152,10 @@ brz 3.3.27
    stops a closed stderr (common when breezy is embedded in a GUI)
    from killing the caller. (#603389, Jelmer Vernooĳ)
 
+ * ``InterDifferingSerializer`` now has a class docstring explaining
+   its role as the cross-format fallback fetcher.
+   (#399061, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
