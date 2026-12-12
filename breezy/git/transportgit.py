@@ -860,7 +860,7 @@ class TransportObjectStore(PackBasedObjectStore):
             pass
         return cls(transport)
 
-    def _complete_pack(self, f, path, num_objects, entries, extra_refs, progress=None):
+    def _complete_pack(self, f, path, entries, extra_refs, progress=None):
         """Move a specific file containing a pack into the pack directory.
 
         Note: The file should be on the same file system as the
@@ -869,13 +869,10 @@ class TransportObjectStore(PackBasedObjectStore):
         Args:
           f: Open file object for the pack.
           path: Path to the pack file.
-          num_objects: Number of objects in the pack.
           entries: Index entries, already materialised from the indexer.
           extra_refs: External refs the indexer could not resolve.
+          progress: Callback for reporting progress while appending base objects.
         """
-        if progress is not None:
-            progress(f"generating index: {num_objects}/{num_objects}\r".encode("ascii"))
-
         pack_sha, extra_entries = extend_pack(
             f,
             extra_refs,
@@ -987,11 +984,14 @@ class TransportObjectStore(PackBasedObjectStore):
             copier.verify(progress=progress)
             if f.name:
                 os.chmod(f.name, PACK_MODE)
-            entries = list(indexer)
+            num_objects = len(copier)
+            entries = []
+            for i, entry in enumerate(indexer):
+                if progress is not None:
+                    progress(f"generating index: {i}/{num_objects}\r".encode("ascii"))
+                entries.append(entry)
             extra_refs = indexer.ext_refs()
-            return self._complete_pack(
-                f, path, len(copier), entries, extra_refs, progress=progress
-            )
+            return self._complete_pack(f, path, entries, extra_refs, progress=progress)
         except BaseException:
             f.close()
             if path:
@@ -1029,8 +1029,7 @@ class TransportObjectStore(PackBasedObjectStore):
                     # this context exits.
                     entries = list(indexer)
                     extra_refs = indexer.ext_refs()
-                    num_objects = len(pd)
-                return self._complete_pack(f, path, num_objects, entries, extra_refs)
+                return self._complete_pack(f, path, entries, extra_refs)
             else:
                 abort()
                 return None
