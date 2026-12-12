@@ -23,22 +23,11 @@ deduplicating repeated patterns.
 """
 
 from ... import version_info  # noqa: F401
-from ...hooks import install_lazy_named_hook
+from ...merge import per_file_merger_registry
 
 
-def ignore_merge_hook(merger):
-    """Merger.merge_file_content hook for ignore-pattern files."""
-    from .ignore_merge import IgnoreMerger
-
-    return IgnoreMerger(merger)
-
-
-install_lazy_named_hook(
-    "breezy.merge",
-    "Merger.hooks",
-    "merge_file_content",
-    ignore_merge_hook,
-    "ignore file union merge",
+per_file_merger_registry.register_lazy(
+    "ignore", __name__ + ".ignore_merge", "IgnoreMerger"
 )
 
 

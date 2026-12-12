@@ -42,6 +42,11 @@ from . import revision as _mod_revision
 from . import transport as _mod_transport
 from . import tree as _mod_tree
 
+# Plugins can register a factory with register() or register_lazy(). Factories
+# receive the current merger and return an AbstractPerFileMerger or None.
+# Registered mergers run after merge_file_content hooks, in registry key order.
+per_file_merger_registry = registry.Registry()
+
 # TODO: Report back as changes are merged in
 
 
@@ -889,8 +894,12 @@ class Merge3Merger:
             resolver = self._lca_multi_way
         # Prepare merge hooks
         factories = Merger.hooks["merge_file_content"]
-        # One hook for each registered one plus our default merger
-        hooks = [factory(self) for factory in factories] + [self]
+        hooks = [factory(self) for factory in factories]
+        hooks.extend(
+            per_file_merger_registry.get(name)(self)
+            for name in per_file_merger_registry.keys()
+        )
+        hooks.append(self)
         self.active_hooks = [hook for hook in hooks if hook is not None]
         with ui.ui_factory.nested_progress_bar() as child_pb:
             for num, (
