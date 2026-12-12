@@ -22,7 +22,7 @@
 # TODO: `help commands --all` should show hidden commands
 
 from . import commands as _mod_commands
-from . import errors, help_topics, osutils, plugin, ui, utextwrap
+from . import errors, help_topics, osutils, plugin, trace, ui, utextwrap
 
 
 class NoHelpTopic(errors.BzrError):
@@ -88,8 +88,22 @@ def _help_commands_to_text(topic):
     else:
         hidden = False
     names = list(_mod_commands.all_command_names())
-    commands = ((n, _mod_commands.get_cmd_object(n)) for n in names)
-    shown_commands = [(n, o) for n, o in commands if o.hidden == hidden]
+
+    shown_commands = []
+    for name in names:
+        try:
+            cmd_object = _mod_commands.get_cmd_object(name)
+        except ImportError as exc:
+            # A plugin lazily registered this command but failed to
+            # import at look-up time. Still list it with a note in place
+            # of the help synopsis.
+            trace.mutter("Unable to load %s in help listing: %s", name, exc)
+            if not hidden:
+                shown_commands.append((name, exc))
+        else:
+            if cmd_object.hidden == hidden:
+                shown_commands.append((name, cmd_object))
+
     max_name = max(len(n) for n, o in shown_commands)
     indent = " " * (max_name + 1)
     width = osutils.terminal_width()
@@ -98,18 +112,33 @@ def _help_commands_to_text(topic):
     # we need one extra space for terminals that wrap on last char
     width = width - 1
 
-    for cmd_name, cmd_object in sorted(shown_commands):
-        plugin_name = cmd_object.plugin_name()
+    for cmd_name, cmd_object in sorted(shown_commands, key=lambda x: x[0]):
+        if isinstance(cmd_object, ImportError):
+            try:
+                module_name = _mod_commands.plugin_cmds._get_module(cmd_name)
+            except KeyError:
+                plugin_name = None
+            else:
+                plugin_name = plugin.plugin_name(module_name) if module_name else None
+            exc_msg = str(cmd_object)
+            exc_firstline = exc_msg.splitlines()[0].strip() if exc_msg else ""
+            if exc_firstline:
+                firstline = f"(plugin failed to load: {exc_firstline})"
+            else:
+                firstline = "(plugin failed to load)"
+        else:
+            plugin_name = cmd_object.plugin_name()
+            cmd_help = cmd_object.help()
+            if cmd_help:
+                firstline = cmd_help.split("\n", 1)[0]
+            else:
+                firstline = ""
+
         if plugin_name is None:
             plugin_name = ""
         else:
             plugin_name = " [{}]".format(plugin_name)
 
-        cmd_help = cmd_object.help()
-        if cmd_help:
-            firstline = cmd_help.split("\n", 1)[0]
-        else:
-            firstline = ""
         helpstring = "{:<{}} {}{}".format(cmd_name, max_name, firstline, plugin_name)
         lines = utextwrap.wrap(
             helpstring, subsequent_indent=indent, width=width, break_long_words=False
