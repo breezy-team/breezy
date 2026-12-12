@@ -20,7 +20,7 @@ import sys
 from io import BytesIO
 from textwrap import dedent
 
-from .. import errors, revision, shelf, shelf_ui, tests
+from .. import errors, revision, shelf, shelf_ui, tests, trace
 from . import features, script
 
 
@@ -276,8 +276,6 @@ class TestShelver(ShelfTestCase):
 
     def test_shelve_edit_without_change_editor_hints(self):
         """Picking ``(e)dit`` without a change_editor configured gives a hint."""
-        from .. import trace as _trace
-
         tree = self.create_shelvable_tree()
         tree.lock_tree_write()
         self.addCleanup(tree.unlock)
@@ -291,7 +289,7 @@ class TestShelver(ShelfTestCase):
 
         notes = []
         self.overrideAttr(
-            _trace,
+            trace,
             "note",
             lambda msg, *args: notes.append(msg % args if args else msg),
         )
