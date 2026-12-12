@@ -2109,7 +2109,7 @@ class cmd_update(Command):
     current working directory is used.
     """
 
-    _see_also = ["pull", "working-trees", "status-flags"]
+    _see_also = ["pull", "revert", "working-trees", "status-flags"]
     takes_args = ["dir?"]
     takes_options = [
         "revision",
@@ -5834,7 +5834,7 @@ class cmd_revert(Command):
     target branches.
     """
 
-    _see_also = ["cat", "export", "merge", "shelve"]
+    _see_also = ["cat", "export", "merge", "shelve", "update"]
     takes_options = [
         "revision",
         Option("no-backup", "Do not save backups of reverted files."),
