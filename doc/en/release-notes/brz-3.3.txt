@@ -14,6 +14,11 @@ brz 3.3.27
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)
 
+ * ``server_exception`` hooks on the smart server now stop at the
+   first hook to return True, instead of letting a later hook
+   returning False re-raise an exception the earlier hook already
+   handled. (#789915, Jelmer Vernooĳ)
+
  * New ``brz apropos KEYWORD`` command searches command and help-topic
    names and their summaries for a keyword (or ``RE:regexp``) and
    lists matches with their first help line.

@@ -119,6 +119,28 @@ class TestBzrServe(TestBzrServeBase):
         args = []
         _out, _err = self.run_bzr_serve_then_func(args, retcode=3)
 
+    def test_server_exception_first_hook_wins(self):
+        """The first server_exception hook to return True short-circuits.
+
+        Previously only the last installed hook decided whether the
+        exception was handled, so an earlier hook that caught the
+        exception could be overridden by a later hook returning False.
+        """
+
+        def first_hook(exception):
+            sys.stderr.write(b"first\n")
+            return True
+
+        def later_hook(exception):
+            sys.stderr.write(b"later\n")
+            return False
+
+        SmartTCPServer.hooks.install_named_hook("server_exception", first_hook, "first")
+        SmartTCPServer.hooks.install_named_hook("server_exception", later_hook, "later")
+        args = ["--listen", "localhost", "--port", "0", "--quiet"]
+        _out, err = self.run_bzr_serve_then_func(args, retcode=0)
+        self.assertEqual("first\n", err)
+
     def assertInetServerShutsdownCleanly(self, process):
         """Shutdown the server process looking for errors."""
         # Shutdown the server: the server should shut down when it cannot read

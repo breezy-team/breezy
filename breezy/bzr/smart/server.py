@@ -372,9 +372,11 @@ class SmartServerHooks(Hooks):
         self.add_hook(
             "server_exception",
             "Called by the bzr server when an exception occurs. "
-            "server_exception is called with the sys.exc_info() tuple "
-            "return true for the hook if the exception has been handled, "
-            "in which case the server will exit normally.",
+            "server_exception is called with the sys.exc_info() tuple. "
+            "Return True from the hook if the exception has been handled, "
+            "in which case the server will exit normally. Hooks are "
+            "called in registration order and the first hook to return "
+            "True stops further hooks from being called.",
             (2, 4),
         )
 
@@ -529,7 +531,9 @@ def serve_bzr(transport, host=None, port=None, inet=False, timeout=None):
     except BaseException:
         hook_caught_exception = False
         for hook in SmartTCPServer.hooks["server_exception"]:
-            hook_caught_exception = hook(sys.exc_info())
+            if hook(sys.exc_info()):
+                hook_caught_exception = True
+                break
         if not hook_caught_exception:
             raise
     finally:
