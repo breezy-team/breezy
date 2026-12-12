@@ -3633,6 +3633,50 @@ class TestConfigurableFileMerger(tests.TestCaseWithTransport):
         self.assertEqual([], self.calls)
 
 
+class TestConfigurableFileMergerFileMatches(tests.TestCase):
+    """``ConfigurableFileMerger.file_matches`` supports glob patterns."""
+
+    def _merger_with_files(self, affected_files):
+        class _StubMerger:
+            pass
+
+        m = _mod_merge.ConfigurableFileMerger.__new__(_mod_merge.ConfigurableFileMerger)
+        m.affected_files = affected_files
+        m.default_files = []
+
+        class _Params:
+            this_path = ""
+
+        return m, _Params
+
+    def test_exact_name_matches(self):
+        m, p = self._merger_with_files(["ChangeLog"])
+        p.this_path = "ChangeLog"
+        self.assertTrue(m.file_matches(p))
+        p.this_path = "notes.txt"
+        self.assertFalse(m.file_matches(p))
+
+    def test_glob_star_matches(self):
+        m, p = self._merger_with_files(["*.po"])
+        p.this_path = "fr.po"
+        self.assertTrue(m.file_matches(p))
+        p.this_path = "fr.pot"
+        self.assertFalse(m.file_matches(p))
+
+    def test_glob_subdir_matches(self):
+        m, p = self._merger_with_files(["po/*.po"])
+        p.this_path = "po/de.po"
+        self.assertTrue(m.file_matches(p))
+        p.this_path = "docs/de.po"
+        self.assertFalse(m.file_matches(p))
+
+    def test_exact_does_not_treat_literal_as_glob(self):
+        """A plain name should not need the globster path."""
+        m, p = self._merger_with_files(["foo.c"])
+        p.this_path = "foo.c"
+        self.assertTrue(m.file_matches(p))
+
+
 class TestMergeIntoBase(tests.TestCaseWithTransport):
     def setup_simple_branch(self, relpath, shape=None, root_id=None):
         """One commit, containing tree specified by optional shape.

@@ -192,8 +192,8 @@ class ConfigurableFileMerger(PerFileMerger):
     def file_matches(self, params):
         """Check whether the file should call the merge hook.
 
-        <name_prefix>_merge_files configuration variable is a list of files
-        that should use the hook.
+        <name_prefix>_merge_files configuration variable is a list of
+        file names or glob patterns that should use the hook.
         """
         affected_files = self.affected_files
         if affected_files is None:
@@ -212,7 +212,25 @@ class ConfigurableFileMerger(PerFileMerger):
             filepath = params.this_path
             if filepath in affected_files:
                 return True
+            if any(_c in pat for pat in affected_files for _c in "*?["):
+                globster = self._globster(tuple(affected_files))
+                if globster.match(filepath) is not None:
+                    return True
         return False
+
+    @classmethod
+    def _globster(cls, patterns):
+        from . import globbing
+
+        try:
+            cache = cls._globster_cache
+        except AttributeError:
+            cache = cls._globster_cache = {}
+        g = cache.get(patterns)
+        if g is None:
+            g = globbing.Globster(list(patterns))
+            cache[patterns] = g
+        return g
 
     def merge_matching(self, params):
         return self.merge_text(params)
