@@ -28,6 +28,9 @@ brz 3.3.27
    command is ``brz resolve`` with no arguments.
    (#688506, Jelmer Vernooĳ)
 
+ * ``brz help merge`` now shows an explicit example of merging a
+   single file from another branch.  (#81758, Jelmer Vernooĳ)
+
  * ``brz config --scope`` help now lists the accepted values
    (``breezy``, ``locations``, ``branch``).
    (#788991, Jelmer Vernooĳ)
