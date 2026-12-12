@@ -97,8 +97,8 @@ If you edit the main copy, be sure to remove the herringbone markers.  When
 you are done editing, the file should look like it never had a conflict, and be
 ready to commit.
 
-When you have resolved text conflicts, just run ``brz resolve --auto``, and
-Bazaar will auto-detect which conflicts you have resolved.
+When you have resolved text conflicts, just run ``brz resolve`` with no
+arguments and Breezy will auto-detect which conflicts you have resolved.
 
 When the conflict is resolved, Bazaar deletes the previously generated
 ``.BASE``, ``.THIS`` and ``.OTHER`` files if they are still present in the
