@@ -2213,13 +2213,15 @@ def get_history_change(old_revision_id, new_revision_id, repository):
     return old_history, new_history
 
 
-def show_branch_change(branch, output, old_revno, old_revision_id):
+def show_branch_change(branch, output, old_revno, old_revision_id, log_format=None):
     """Show the changes made to a branch.
 
     :param branch: The branch to show changes about.
     :param output: A file-like object to write changes to.
     :param old_revno: The revno of the old tip.
     :param old_revision_id: The revision_id of the old tip.
+    :param log_format: A log formatter class.  If None, the branch's
+        default formatter is used.
     """
     new_revno, new_revision_id = branch.last_revision_info()
     old_history, new_history = get_history_change(
@@ -2229,7 +2231,8 @@ def show_branch_change(branch, output, old_revno, old_revision_id):
         output.write("Nothing seems to have changed\n")
         return
 
-    log_format = log_formatter_registry.get_default(branch)
+    if log_format is None:
+        log_format = log_formatter_registry.get_default(branch)
     lf = log_format(show_ids=False, to_file=output, show_timezone="original")
     if old_history != []:
         output.write("*" * 60)
