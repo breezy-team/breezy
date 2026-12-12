@@ -152,6 +152,10 @@ brz 3.3.27
    stops a closed stderr (common when breezy is embedded in a GUI)
    from killing the caller. (#603389, Jelmer Vernooĳ)
 
+ * ``Repository.is_empty()`` has a default implementation at the base
+   class, so plugins (e.g. foreign-vcs backends) can cheaply check
+   whether a repository has any revisions. (#299117, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
