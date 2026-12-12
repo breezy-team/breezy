@@ -114,6 +114,10 @@ class UploadUtilsMixin:
         # should depend on both the client and the server, not the client only.
         # But the client will know or can find if the server support chmod so
         # that's the client that will report it anyway.
+        if sys.platform == "win32":
+            # NTFS does not meaningfully track POSIX mode bits, so there is
+            # nothing useful to compare against here.
+            raise tests.TestNotApplicable("filesystem does not preserve unix mode bits")
         full_path = osutils.pathjoin(base, path)
         st = os.stat(full_path)
         mode = st.st_mode & 0o777
