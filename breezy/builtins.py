@@ -7085,10 +7085,11 @@ class cmd_join(Command):
     _see_also = ["split"]
     takes_args = ["tree"]
     takes_options = [
+        Option("no-tags", help="Do not copy tags from the subtree's branch."),
         Option("reference", help="Join by reference.", hidden=True),
     ]
 
-    def run(self, tree, reference=False):
+    def run(self, tree, reference=False, no_tags=False):
         from breezy.mutabletree import BadReferenceTarget
 
         sub_tree = WorkingTree.open(tree)
@@ -7114,7 +7115,7 @@ class cmd_join(Command):
                 ) from exc
         else:
             try:
-                containing_tree.subsume(sub_tree)
+                containing_tree.subsume(sub_tree, copy_tags=not no_tags)
             except errors.BadSubsumeSource as exc:
                 raise errors.CommandError(
                     gettext("Cannot join {0}.  {1}").format(tree, exc.reason)
