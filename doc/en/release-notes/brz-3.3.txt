@@ -159,6 +159,11 @@ brz 3.3.27
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
 
+ * ``brz branch --hardlink`` now falls back to copying with a one-line
+   warning when the filesystem doesn't support hard links (common on
+   Windows / FAT / across mount points), instead of crashing.
+   (#209912, Jelmer Vernooĳ)
+
  * ``UpToDateFormat`` now says "The control directory" instead of
    "The branch format", since the format in the message is the
    .bzr metadir, not any individual branch.
