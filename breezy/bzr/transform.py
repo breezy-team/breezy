@@ -1354,9 +1354,19 @@ class DiskTreeTransform(TreeTransformBase):
         try:
             os.link(path, name)
         except OSError as e:
-            if e.errno != errno.EPERM:
-                raise
-            raise errors.HardLinkNotSupported(path) from e
+            # Windows raises various errnos here when the filesystem or
+            # user privileges can't support hard links; treat any of them
+            # as "not supported" so ``--hardlink`` falls back cleanly.
+            if e.errno in (
+                errno.EPERM,
+                errno.EACCES,
+                errno.ENOSYS,
+                errno.EINVAL,
+                errno.ENOTSUP,
+                getattr(errno, "EOPNOTSUPP", -1),
+            ):
+                raise errors.HardLinkNotSupported(path) from e
+            raise
         try:
             unique_add(self._new_contents, trans_id, "file")
         except BaseException:
@@ -2554,6 +2564,7 @@ def _create_files(tt, tree, desired_files, pb, offset, accelerator_tree, hardlin
         unchanged = dict(unchanged)
         new_desired_files = []
         count = 0
+        hardlink_warned = False
         for _unused_tree_path, (trans_id, tree_path, text_sha1) in desired_files:
             accelerator_path = unchanged.get(tree_path)
             if accelerator_path is None:
@@ -2561,7 +2572,30 @@ def _create_files(tt, tree, desired_files, pb, offset, accelerator_tree, hardlin
                 continue
             pb.update(gettext("Adding file contents"), count + offset, total)
             if hardlink:
-                tt.create_hardlink(accelerator_tree.abspath(accelerator_path), trans_id)
+                try:
+                    tt.create_hardlink(
+                        accelerator_tree.abspath(accelerator_path), trans_id
+                    )
+                except errors.HardLinkNotSupported:
+                    # ``--hardlink`` isn't workable here (Windows, FAT,
+                    # across filesystems, ...).  Fall back to copying;
+                    # warn once so the user knows ``--hardlink`` was
+                    # effectively ignored.
+                    if not hardlink_warned:
+                        trace.warning(
+                            "Filesystem does not support hard links; "
+                            "ignoring --hardlink."
+                        )
+                        hardlink_warned = True
+                    hardlink = False
+                    with accelerator_tree.get_file(accelerator_path) as f:
+                        chunks = osutils.file_iterator(f)
+                        if wt.supports_content_filtering():
+                            filters = wt._content_filter_stack(tree_path)
+                            chunks = filtered_output_bytes(
+                                chunks, filters, ContentFilterContext(tree_path, tree)
+                            )
+                        tt.create_file(chunks, trans_id, sha1=text_sha1)
             else:
                 with accelerator_tree.get_file(accelerator_path) as f:
                     chunks = osutils.file_iterator(f)
