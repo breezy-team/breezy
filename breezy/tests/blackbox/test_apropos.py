@@ -20,7 +20,6 @@ from breezy.tests import TestCaseWithTransport
 
 
 class TestApropos(TestCaseWithTransport):
-
     def test_finds_command_by_name(self):
         out, _err = self.run_bzr(["apropos", "commit"])
         self.assertContainsRe(out, r"(?m)^commit\b")
@@ -30,9 +29,7 @@ class TestApropos(TestCaseWithTransport):
         self.assertContainsRe(out, r"(?m)^(diff|update|revert)\b")
 
     def test_no_match_exits_nonzero(self):
-        _out, _err = self.run_bzr(
-            ["apropos", "zzznotamatch"], retcode=1
-        )
+        _out, _err = self.run_bzr(["apropos", "zzznotamatch"], retcode=1)
 
     def test_regex_prefix(self):
         out, _err = self.run_bzr(["apropos", "RE:^(ci|commit)$"])
