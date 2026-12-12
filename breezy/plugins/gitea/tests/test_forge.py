@@ -19,6 +19,7 @@ import os
 from datetime import datetime
 
 from dromedary import errors as transport_errors
+from dromedary.tests import http_server
 
 from breezy import bedding
 from breezy.forge import NoSuchProject, UnsupportedForge
@@ -34,6 +35,7 @@ from ..forge import (
     parse_gitea_merge_request_url,
     parse_gitea_url,
     parse_timestring,
+    store_gitea_token,
 )
 
 
@@ -356,3 +358,20 @@ class TimestampTests(TestCase):
         )
         self.assertEqual(datetime(2026, 1, 1, 10, 0, 0), mp.get_created_at())
         self.assertEqual(datetime(2026, 1, 2, 11, 30, 0), mp.get_updated_at())
+
+
+class ProbeFromUrlTests(TestCaseInTempDir):
+    def test_scheme_and_port_preserved(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                body = b'{"login": "jelmer"}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        store_gitea_token("local", server.get_url(), "sekrit")
+        forge = Gitea.probe_from_url(server.get_url() + "jelmer/example")
+        self.assertEqual(server.get_url(), forge.base_url)

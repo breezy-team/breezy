@@ -25,6 +25,7 @@ from ..forge import (
     ReviewOutcome,
     ThreadReply,
     UnsupportedForge,
+    api_base_url,
     check_review,
     determine_title,
     get_forge,
@@ -222,3 +223,11 @@ class CheckReviewTests(tests.TestCase):
 
     def test_reply(self):
         check_review(None, (), [ThreadReply("t1", "done")], ReviewOutcome.COMMENT)
+
+
+class ApiBaseUrlTests(tests.TestCase):
+    def test_api_base_url(self):
+        self.assertEqual(
+            "http://forge.example.com:3000/",
+            api_base_url("http://forge.example.com:3000/jelmer/example"),
+        )
