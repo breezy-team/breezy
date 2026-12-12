@@ -14,6 +14,10 @@ brz 3.3.27
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)
 
+ * ``brz help update`` no longer suggests that ``update`` performs
+   a merge in the ``brz merge`` sense; readers conflated the two
+   commands.  (#667452, Jelmer Vernooĳ)
+
  * New ``brz apropos KEYWORD`` command searches command and help-topic
    names and their summaries for a keyword (or ``RE:regexp``) and
    lists matches with their first help line.

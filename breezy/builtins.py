@@ -2082,9 +2082,13 @@ class cmd_renames(Command):
 class cmd_update(Command):
     __doc__ = """Update a working tree to a new revision.
 
-    This will perform a merge of the destination revision (the tip of the
-    branch, or the specified revision) into the working tree, and then make
-    that revision the basis revision for the working tree.
+    This brings the working tree up to the tip of its branch (or to
+    the revision given with ``-r``), applying any new commits to the
+    files on disk.  It is the counterpart of ``brz commit`` for
+    checkouts.  It is **not** related to ``brz merge``; it does not
+    pull in another branch's changes.  Any local uncommitted changes
+    are preserved and may produce conflicts if they overlap with the
+    incoming commits.
 
     You can use this to visit an older revision, or to update a working tree
     that is out of date from its branch.
