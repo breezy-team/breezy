@@ -10,9 +10,6 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
- * Plugins can register custom per-file merger factories globally through
-   ``breezy.merge.per_file_merger_registry``.
-
  * New ``ignore_merge`` built-in plugin union-merges ``.bzrignore``
    and ``.gitignore`` instead of producing a line conflict when
    both sides add patterns.  The list of merged file names can be
