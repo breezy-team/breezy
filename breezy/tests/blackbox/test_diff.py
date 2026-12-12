@@ -200,17 +200,52 @@ class TestDiff(DiffBase):
         patience = self.run_bzr("diff", retcode=1)[0]
         myers = self.run_bzr("diff --algorithm=myers", retcode=1)[0]
 
-        def count_diff_lines(text):
-            return sum(
-                1
-                for line in text.splitlines()
-                if (line.startswith("+") and not line.startswith("+++"))
-                or (line.startswith("-") and not line.startswith("---"))
-            )
-
-        # Myers should have fewer ``+``/``-`` lines (each line is just
-        # the single changed character).
-        self.assertLess(count_diff_lines(myers), count_diff_lines(patience))
+        header = (
+            "=== modified file 'a'\n"
+            "--- old/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            "+++ new/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            "@@ -2,11 +2,11 @@\n"
+        )
+        self.assertEqual(
+            header + "   A\n"
+            "  y\n"
+            "  x\n"
+            "-  B\n"
+            "- y\n"
+            "- x\n"
+            "-  C\n"
+            "- y\n"
+            "- x\n"
+            "-  D\n"
+            "+  b\n"
+            "+ y\n"
+            "+ x\n"
+            "+  c\n"
+            "+ y\n"
+            "+ x\n"
+            "+  d\n"
+            "  y\n"
+            "\n",
+            subst_dates(patience),
+        )
+        self.assertEqual(
+            header + "   A\n"
+            "  y\n"
+            "  x\n"
+            "-  B\n"
+            "+  b\n"
+            "  y\n"
+            "  x\n"
+            "-  C\n"
+            "+  c\n"
+            "  y\n"
+            "  x\n"
+            "-  D\n"
+            "+  d\n"
+            "  y\n"
+            "\n",
+            subst_dates(myers),
+        )
 
     def test_diff_nonexistent_revision(self):
         _out, _err = self.run_bzr(
