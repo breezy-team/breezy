@@ -179,7 +179,7 @@ class TestViewTreeOperations(tests.TestCaseWithTransport):
             "All changes applied successfully.\n",
             err,
         )
-        self.assertEqualDiff("Now on revision 2.\n", out)
+        self.assertEqualDiff("Now on revision 2 (1 new revision).\n", out)
 
     def test_view_on_update(self):
         _tree_1, _tree_2 = self.make_abc_tree_and_clone_with_ab_view()

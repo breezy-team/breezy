@@ -720,6 +720,36 @@ class TestPullResult(tests.TestCase):
         r.new_revno = 20
         f = StringIO()
         r.report(f)
+        self.assertEqual("Now on revision 20 (10 new revisions).\n", f.getvalue())
+
+    def test_report_changed_single(self):
+        r = _mod_branch.PullResult()
+        r.old_revid = b"old-revid"
+        r.old_revno = 10
+        r.new_revid = b"new-revid"
+        r.new_revno = 11
+        f = StringIO()
+        r.report(f)
+        self.assertEqual("Now on revision 11 (1 new revision).\n", f.getvalue())
+
+    def test_report_changed_non_positive(self):
+        r = _mod_branch.PullResult()
+        r.old_revid = b"old-revid"
+        r.old_revno = 10
+        r.new_revid = b"new-revid"
+        r.new_revno = 5
+        f = StringIO()
+        r.report(f)
+        self.assertEqual("Now on revision 5.\n", f.getvalue())
+
+    def test_report_changed_no_old_revno(self):
+        r = _mod_branch.PullResult()
+        r.old_revid = b"old-revid"
+        r.old_revno = None
+        r.new_revid = b"new-revid"
+        r.new_revno = 20
+        f = StringIO()
+        r.report(f)
         self.assertEqual("Now on revision 20.\n", f.getvalue())
 
     def test_report_unchanged(self):
