@@ -1020,11 +1020,26 @@ class Branch(ControlComponent):
         possible_transports: list[Transport] | None = None,
         **kwargs,
     ) -> "PullResult":
-        """Mirror source into this branch.
+        """Mirror ``source`` into this branch.
 
         This branch is considered to be 'local', having low latency.
 
-        Returns: PullResult instance
+        Args:
+          source: Branch to pull revisions from.
+          overwrite: If True, replace this branch's history with
+            ``source``'s even when the two have diverged.  May also
+            be a sequence of components (``history``, ``tags``) to
+            overwrite selectively.
+          stop_revision: Stop pulling at this revision id instead of
+            ``source``'s tip.
+          possible_transports: Transports already opened by the
+            caller that may be reused when contacting ``source``.
+          **kwargs: Additional keyword arguments forwarded to the
+            matching :class:`InterBranch.pull` implementation; in
+            particular ``local`` (bind-aware pull) and
+            ``tag_selector`` (filter which tags to copy).
+
+        Returns: a :class:`PullResult` describing the operation.
         """
         return InterBranch.get(source, self).pull(
             overwrite=overwrite,
@@ -2180,11 +2195,25 @@ class InterBranch(InterObject[Branch]):
         local: bool = False,
         tag_selector=None,
     ) -> PullResult:
-        """Mirror source into target branch.
+        """Mirror the source branch into the target branch.
 
         The target branch is considered to be 'local', having low latency.
 
-        Returns: PullResult instance
+        Args:
+          overwrite: If True, replace the target's history with the
+            source's even when they have diverged.  May also be a
+            sequence of components (``history``, ``tags``) to
+            overwrite selectively.
+          stop_revision: Stop pulling at this revision id instead of
+            the source's tip.
+          possible_transports: Transports already opened by the
+            caller that may be reused.
+          local: If True, pull revisions into the local branch of a
+            bound checkout without contacting the master.
+          tag_selector: Callback ``selector(tag_name) -> bool`` used
+            to decide which tags to copy; ``None`` copies all tags.
+
+        Returns: a :class:`PullResult` describing the operation.
         """
         raise NotImplementedError(self.pull)
 
