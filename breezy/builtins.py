@@ -6248,6 +6248,18 @@ class cmd_pack(Command):
         except errors.NotBranchError:
             repository = dir.open_repository()
         repository.pack(clean_obsolete_packs=clean_obsolete_packs)
+        if not clean_obsolete_packs:
+            count = repository.count_obsolete_pack_files()
+            if count:
+                note(
+                    ngettext(
+                        "{0} obsolete pack file remains. Pass "
+                        "``--clean-obsolete-packs`` to reclaim the space.",
+                        "{0} obsolete pack files remain. Pass "
+                        "``--clean-obsolete-packs`` to reclaim the space.",
+                        count,
+                    ).format(count)
+                )
 
 
 class cmd_plugins(Command):
