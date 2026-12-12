@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz log -m``/``--match-bugs`` no longer crashes with
+   ``TypeError`` when a revision has a ``bugs`` property;
+   the (URL, status) tuples are flattened to strings before matching.
+   (#1096121, Jelmer Vernooĳ)
+
  * ``brz remerge`` without arguments now only re-merges the files
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)
