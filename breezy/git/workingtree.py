@@ -932,7 +932,18 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
         return bool(stat.S_ISREG(mode) and stat.S_IEXEC & mode)
 
     def _is_executable_from_path_and_stat_from_basis(self, path, stat_result):
-        return self.basis_tree().is_executable(path)
+        try:
+            return self.basis_tree().is_executable(path)
+        except _mod_transport.NoSuchFile:
+            # Not yet in the basis tree (e.g. a newly added file on a
+            # platform without executable bits): fall back to the index,
+            # which is what is_executable() itself consults.
+            (index, subpath) = self._lookup_index(encode_git_path(path))
+            try:
+                mode = index[subpath].mode
+            except KeyError:
+                return False
+            return bool(stat.S_ISREG(mode) and stat.S_IEXEC & mode)
 
     def stored_kind(self, path):
         with self.lock_read():
