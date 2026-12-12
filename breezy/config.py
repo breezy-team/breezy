@@ -4143,7 +4143,12 @@ class cmd_config(commands.Command):
         # http://pad.lv/788991 -- vila 20101115
         CommandOption(
             "scope",
-            help="Reduce the scope to the specified configuration file.",
+            help=(
+                "Reduce the scope to the specified configuration file. "
+                "One of 'breezy' (global config), 'locations' (location-"
+                "matched user config) or 'branch' (current branch's "
+                "branch.conf)."
+            ),
             type=str,
         ),
         CommandOption(
