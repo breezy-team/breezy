@@ -90,8 +90,8 @@ def load_plugins(path=None, state=None, warn_load_problems=True):
     _load_plugins(state, path)
     state.plugins = plugins()
     if warn_load_problems:
-        for _plugin, errors in state.plugin_warnings.items():
-            for error in errors:
+        for plugin_warnings in state.plugin_warnings.values():
+            for error in plugin_warnings:
                 trace.warning("%s", error)
 
 

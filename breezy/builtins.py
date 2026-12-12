@@ -5956,9 +5956,11 @@ class cmd_apropos(Command):
 
         name_width = max(len(name) for name, _ in matches)
         for name, summary in sorted(matches):
-            self.outf.write("{name:<{w}}  {summary}\n".format(
-                name=name, w=name_width, summary=summary.strip()
-            ))
+            self.outf.write(
+                "{name:<{w}}  {summary}\n".format(
+                    name=name, w=name_width, summary=summary.strip()
+                )
+            )
 
 
 class cmd_shell_complete(Command):
