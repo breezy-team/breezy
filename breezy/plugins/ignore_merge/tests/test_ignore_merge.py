@@ -54,35 +54,30 @@ class IgnoreMergerUnitTests(TestCaseWithTransport):
 
 class IgnoreMergerBlackboxTests(TestCaseWithTransport):
 
-    def setUp(self):
-        super().setUp()
-        # The hook is normally installed when the plugin is loaded, but
-        # the test runner bypasses the plugin loader.
-        from breezy import merge as _mod_merge
-        from breezy.plugins.ignore_merge import ignore_merge_hook
-
-        _mod_merge.Merger.hooks.install_named_hook(
-            "merge_file_content", ignore_merge_hook, "ignore file union merge"
-        )
-
     def test_bzrignore_union_merge(self):
-        tree = self.make_branch_and_tree("main")
-        self.build_tree_contents([("main/.bzrignore", "*.o\n")])
-        tree.add([".bzrignore"])
-        tree.commit("init")
+        self.check_ignore_union_merge(".bzrignore")
 
-        branch = tree.controldir.sprout("child").open_branch()
+    def test_gitignore_union_merge(self):
+        self.check_ignore_union_merge(".gitignore")
+
+    def check_ignore_union_merge(self, path):
         from breezy.workingtree import WorkingTree
 
+        tree = self.make_branch_and_tree("main")
+        self.build_tree_contents([("main/" + path, "*.o\n")])
+        tree.add([path])
+        tree.commit("init")
+
+        tree.controldir.sprout("child")
         child = WorkingTree.open("child")
 
-        self.build_tree_contents([("main/.bzrignore", "*.o\n*.pyc\n")])
+        self.build_tree_contents([("main/" + path, "*.o\n*.pyc\n")])
         tree.commit("main add pyc")
-        self.build_tree_contents([("child/.bzrignore", "*.o\n*.bak\n")])
+        self.build_tree_contents([("child/" + path, "*.o\n*.bak\n")])
         child.commit("child add bak")
 
         # ``brz merge`` exits 0 when it applied cleanly, 1 for conflicts.
         self.run_bzr(["merge", "../main"], working_dir="child", retcode=0)
-        with open("child/.bzrignore", "rb") as f:
+        with open("child/" + path, "rb") as f:
             contents = f.read()
         self.assertEqual(b"*.o\n*.bak\n*.pyc\n", contents)
