@@ -711,7 +711,8 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
                 raise NoSuchFile(path)
             raise
 
-    def subsume(self, other_tree):
+    def subsume(self, other_tree, *, copy_tags=True):
+        """Join a nested tree into this tree, optionally copying its tags."""
         raise NotImplementedError(self.subsume)
 
     def _directory_is_tree_reference(self, relpath):
