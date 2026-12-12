@@ -7,6 +7,8 @@
 
 """Tests for the ignore_merge plugin."""
 
+from breezy.merge import Merger
+from breezy.plugins.ignore_merge import ignore_merge_hook
 from breezy.plugins.ignore_merge.ignore_merge import IgnoreMerger
 from breezy.tests import TestCaseWithTransport
 
@@ -53,6 +55,13 @@ class IgnoreMergerUnitTests(TestCaseWithTransport):
 
 
 class IgnoreMergerBlackboxTests(TestCaseWithTransport):
+
+    def setUp(self):
+        super().setUp()
+        # TestCase clears plugin hooks to isolate each test.
+        Merger.hooks.install_named_hook(
+            "merge_file_content", ignore_merge_hook, "ignore file union merge"
+        )
 
     def test_bzrignore_union_merge(self):
         self.check_ignore_union_merge(".bzrignore")
