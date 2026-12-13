@@ -74,6 +74,7 @@ class _ChooseUI:
         shortcuts.
         """
         help_list = []
+        self.help_lines = []
         self.alternatives = {}
         choices = choices.split("\n")
         if default is not None and default not in range(0, len(choices)):
@@ -103,6 +104,7 @@ class _ChooseUI:
                 self.alternatives[""] = choice
                 self.alternatives["\r"] = choice
             help_list.append(help)
+            self.help_lines.append("  {} - {}".format(shortcut, name))
 
         self.prompt = "{} ({}): ".format(msg, ", ".join(help_list))
 
@@ -142,6 +144,11 @@ class _ChooseUI:
                 self.ui.stderr.write("\n")
                 raise
             choice = choice.lower()
+            if choice == "?":
+                # Print a per-option help list so users don't have to guess
+                # what each letter means.
+                self.ui.stderr.write("\n".join(self.help_lines) + "\n")
+                continue
             if choice not in self.alternatives:
                 # Not a valid choice, keep on asking.
                 continue

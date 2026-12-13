@@ -263,6 +263,11 @@ brz 3.3.27
    dirstate or fail to round-trip through the inventory XML.
    (#59968, Jelmer Vernooĳ)
 
+ * Interactive prompts (e.g. ``brz shelve`` hunk selection) now
+   respond to ``?`` by printing the shortcut list, so the ``[e]dit
+   manually`` option is discoverable when ``change_editor`` is set.
+   (#517652, Jelmer Vernooĳ)
+
  * ``brz info`` falls back to the control format's class name instead
    of ``unnamed`` when no registered alias matches the combination
    of branch/repository/tree formats. (#202083, Jelmer Vernooĳ)
