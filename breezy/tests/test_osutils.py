@@ -472,8 +472,6 @@ class TestLinks(tests.TestCaseInTempDir):
         cwd = osutils.realpath(".")
         os.mkdir("bar")
         bar_path = osutils.pathjoin(cwd, "bar")
-        # Using './' to avoid bug #1213894 (first path component not
-        # dereferenced) in Python 2.4.1 and earlier
         self.assertEqual(bar_path, osutils.realpath("./bar"))
         os.symlink("bar", "foo")
         self.assertEqual(bar_path, osutils.realpath("./foo"))

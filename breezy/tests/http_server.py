@@ -296,10 +296,8 @@ Message: %(message)s.
             # we would not forward the request to *another*
             # proxy).
 
-            # So we do what SimpleHTTPRequestHandler.translate_path
-            # do beginning with python 2.4.3: abandon query
-            # parameters, scheme, host port, etc (which ensure we
-            # provide the right behaviour on all python versions).
+            # Do what ``SimpleHTTPRequestHandler.translate_path``
+            # does: drop query parameters, scheme, host, port, etc.
             path = urlparse(path)[2]
             # And now, we can apply *our* trick to proxy files
             path += "-proxied"
