@@ -105,10 +105,11 @@ class TestFormat6(TestCaseWithTransport):
 class TestBreakLockOldBranch(TestCaseWithTransport):
     def test_break_lock_format_5_bzrdir(self):
         # A format 5 bzrdir reports the target without breaking a lock.
-        self.make_branch_and_tree("foo", format=BzrDirFormat5())
+        tree = self.make_branch_and_tree("foo", format=BzrDirFormat5())
         out, err = self.run_bzr("break-lock foo")
         self.assertEqual("", out)
-        self.assertContainsRe(err, r"\AChecking for locks at .*/foo/\n\Z")
+        target = urlutils.local_path_from_url(tree.controldir.user_url)
+        self.assertEqual(f"Checking for locks at {target}\n", err)
 
 
 _upgrade1_template = [

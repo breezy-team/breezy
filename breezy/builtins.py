@@ -6720,7 +6720,7 @@ class cmd_break_lock(Command):
         if config:
             conf = _mod_config.LockableConfig(file_name=location)
             # Report the target so the user knows which config file was
-            # affected, even if no lock was held (bug 532318).
+            # affected, even if no lock was held.
             note(
                 gettext("Checking for config lock at %s")
                 % urlutils.unescape_for_display(location, self.outf.encoding)
@@ -6729,7 +6729,7 @@ class cmd_break_lock(Command):
         else:
             control, _relpath = controldir.ControlDir.open_containing(location)
             # Report which control directory is being targeted so the
-            # command does not silently appear to do nothing (bug 532318).
+            # command does not silently appear to do nothing.
             note(
                 gettext("Checking for locks at %s")
                 % urlutils.unescape_for_display(control.user_url, self.outf.encoding)
