@@ -2444,7 +2444,7 @@ class GenericInterBranch(InterBranch):
                 # not pulling from master, so we need to update master.
                 master_branch = self.target.get_master_branch(possible_transports)
                 if master_branch.controldir.control_transport.is_readonly():
-                    raise errors.ReadOnlyPullMaster(bound_location)
+                    raise errors.ReadOnlyMaster(bound_location)
                 exit_stack.enter_context(master_branch.lock_write())
             if master_branch:
                 # pull from source into master.

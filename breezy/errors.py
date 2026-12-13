@@ -1018,13 +1018,9 @@ class OverwriteBoundBranch(BzrError):
         self.branch = branch
 
 
-class ReadOnlyPullMaster(ReadOnlyError):
+class ReadOnlyMaster(ReadOnlyError):
     internal_error = False
-    _fmt = (
-        "Cannot pull into a checkout whose master branch is read-only "
-        "(%(location)s): use 'brz update' to refresh the checkout, or "
-        "'brz pull --local' to pull into just this checkout."
-    )
+    _fmt = "The master branch at %(location)s is read-only."
 
     def __init__(self, location):
         super().__init__(location)
