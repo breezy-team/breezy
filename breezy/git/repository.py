@@ -193,6 +193,9 @@ class GitRepository(ForeignRepository):
     def get_mapping(self):
         return default_mapping
 
+    def get_default_mapping(self):
+        return self.get_mapping()
+
     def make_working_trees(self):
         raise NotImplementedError(self.make_working_trees)
 
