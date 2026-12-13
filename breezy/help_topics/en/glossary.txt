@@ -215,6 +215,16 @@ Glossary
     inefficient, since related branches share history, and they might as
     well share the storage as well.
 
+  submit branch
+    The branch your changes are intended for, such as the project's
+    trunk.  Without an explicit location, ``brz send`` uses it to
+    determine which changes to submit, and ``brz merge`` uses it as
+    the source to merge from.  Both commands fall back to the parent
+    branch if no submit branch is configured.  ``brz info`` shows
+    the configured submit branch under "Related branches".  To set
+    it, use ``brz send --remember LOCATION`` or set ``submit_branch``
+    in ``branch.conf``.
+
   tag
     A tag is a nickname for a particular :term:`revision`. The typical use is to mark a
     release of the software so you can easily refer to it later.
