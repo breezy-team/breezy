@@ -14,6 +14,11 @@ brz 3.3.27
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)
 
+ * ``UnexpectedProtocolVersionMarker`` now renders the marker
+   with real newlines instead of ``\n`` escape sequences, which
+   makes server-side errors (e.g. lock contention over ``bzr://``)
+   readable. (#484315, Jelmer Vernooĳ)
+
  * New ``brz apropos KEYWORD`` command searches command and help-topic
    names and their summaries for a keyword (or ``RE:regexp``) and
    lists matches with their first help line.

@@ -147,6 +147,25 @@ class TestErrors(tests.TestCase):
         )
         self.assertIsInstance(error, errors.NoSuchRevision)
 
+    def test_unexpected_protocol_version_marker_preserves_newlines(self):
+        error = errors.UnexpectedProtocolVersionMarker(
+            "Unable to obtain lock foo\nheld by someone\nlocked 5 seconds ago\n"
+        )
+        self.assertEqualDiff(
+            "Received bad protocol version marker:\n"
+            "Unable to obtain lock foo\n"
+            "held by someone\n"
+            "locked 5 seconds ago\n",
+            str(error),
+        )
+
+    def test_unexpected_protocol_version_marker_bytes(self):
+        error = errors.UnexpectedProtocolVersionMarker(b"line one\nline two\n")
+        self.assertEqualDiff(
+            "Received bad protocol version marker:\nline one\nline two\n",
+            str(error),
+        )
+
     def test_not_stacked(self):
         error = errors.NotStacked("a branch")
         self.assertEqualDiff("The branch 'a branch' is not stacked.", str(error))
