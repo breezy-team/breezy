@@ -628,7 +628,7 @@ class RemoteGitDir(GitDir):
         name=None,
         tag_selector=None,
         *,
-        on_create_branch=None,
+        existing_branch=None,
     ):
         """Push the source branch into this ControlDir."""
         if revision_id is None:
@@ -645,18 +645,23 @@ class RemoteGitDir(GitDir):
         push_result.source_branch = source
         push_result.stacked_on = None
         push_result.branch_push_result = None
-        repo = self.find_repository()
-        refname = self._get_selected_ref(name)
-        try:
-            ref_chain, old_sha = self.get_refs_container().follow(refname)
-        except NotBranchError:
-            actual_refname = refname
-            old_sha = None
+        if existing_branch is not None:
+            repo = existing_branch.repository
+            actual_refname = existing_branch.ref
+            old_sha = existing_branch.head
         else:
-            if ref_chain:
-                actual_refname = ref_chain[-1]
-            else:
+            repo = self.find_repository()
+            refname = self._get_selected_ref(name)
+            try:
+                ref_chain, old_sha = self.get_refs_container().follow(refname)
+            except NotBranchError:
                 actual_refname = refname
+                old_sha = None
+            else:
+                if ref_chain:
+                    actual_refname = ref_chain[-1]
+                else:
+                    actual_refname = refname
         if isinstance(source, GitBranch) and lossy:
             raise errors.LossyPushToSameVCS(source.controldir, self)
         source_store = get_object_store(source.repository)
@@ -675,13 +680,19 @@ class RemoteGitDir(GitDir):
                     new_sha = repo.lookup_bzr_revision_id(revision_id)[0]
                 except errors.NoSuchRevision:
                     raise errors.NoRoundtrippingSupport(
-                        source, self.open_branch(name=name, nascent_ok=True)
+                        source,
+                        existing_branch
+                        if existing_branch is not None
+                        else self.open_branch(name=name, nascent_ok=True),
                     )
             old_sha = remote_refs.get(actual_refname)
             if not overwrite:
                 if remote_divergence(old_sha, new_sha, source_store):
                     raise DivergedBranches(
-                        source, self.open_branch(name, nascent_ok=True)
+                        source,
+                        existing_branch
+                        if existing_branch is not None
+                        else self.open_branch(name, nascent_ok=True),
                     )
             ret[actual_refname] = new_sha
             if fetch_tags:
@@ -755,7 +766,10 @@ class RemoteGitDir(GitDir):
             push_result.old_revid = NULL_REVISION
         if self._refs is not None:
             update_refs_container(self._refs, new_refs)
-        push_result.target_branch = self.open_branch(name)
+        if existing_branch is not None:
+            push_result.target_branch = self.open_branch(ref=actual_refname)
+        else:
+            push_result.target_branch = self.open_branch(name)
         if old_sha is not None:
             push_result.branch_push_result = GitBranchPushResult()
             push_result.branch_push_result.source_branch = source
