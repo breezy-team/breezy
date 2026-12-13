@@ -6451,7 +6451,7 @@ class cmd_break_lock(Command):
     def run(self, location=None, config=False, force=False):
         if location is None:
             location = "."
-        if not force and not _stdin_is_interactive():
+        if not force and not ui.ui_factory.can_prompt():
             raise errors.CommandError(
                 gettext(
                     "stdin is not interactive; pass --force to break the lock "
@@ -6473,14 +6473,6 @@ class cmd_break_lock(Command):
                 control.break_lock()
             except NotImplementedError:
                 pass
-
-
-def _stdin_is_interactive():
-    """Return True when the current process has a usable interactive stdin."""
-    try:
-        return bool(sys.stdin.isatty())
-    except (AttributeError, ValueError):
-        return False
 
 
 class cmd_wait_until_signalled(Command):

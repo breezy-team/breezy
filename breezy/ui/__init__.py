@@ -366,6 +366,10 @@ class UIFactory:
         """
         raise NotImplementedError(self.choose)
 
+    def can_prompt(self):
+        """Return whether this UI can prompt a user interactively."""
+        return False
+
     def get_boolean(self, prompt):
         r"""Get a boolean question answered from the user.
 
