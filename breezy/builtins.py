@@ -1153,20 +1153,23 @@ class cmd_mv(Command):
                     )
         # move/rename
         if into_existing:
-            # move into existing directory
-            # All entries reference existing inventory items, so fix them up
-            # for cicp file-systems.
-            rel_names = list(tree.get_canonical_paths(rel_names))
+            # Resolve and validate all sources before starting the move.
+            *sources, target_dir = tree.get_canonical_paths(rel_names)
+            unversioned_sources = [src for src in sources if not tree.is_versioned(src)]
+            if unversioned_sources:
+                raise errors.CommandError(
+                    gettext("not versioned: %s.  No files were moved.")
+                    % ", ".join(repr(src) for src in unversioned_sources)
+                )
             # Record the kind of each source before we rename, so the
-            # output can indicate directories with a trailing slash
-            #.
+            # output can indicate directories with a trailing slash.
             src_kinds = {}
-            for src in rel_names[:-1]:
+            for src in sources:
                 try:
                     src_kinds[src] = tree.kind(src)
                 except (errors.BzrError, OSError):
                     src_kinds[src] = None
-            for src, dest in tree.move(rel_names[:-1], rel_names[-1], after=after):
+            for src, dest in tree.move(sources, target_dir, after=after):
                 if not is_quiet():
                     kind = src_kinds.get(src)
                     suffix = "/" if kind == "directory" else ""
