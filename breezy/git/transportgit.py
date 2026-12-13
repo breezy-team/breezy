@@ -860,7 +860,7 @@ class TransportObjectStore(PackBasedObjectStore):
             pass
         return cls(transport)
 
-    def _complete_pack(self, f, path, num_objects, indexer, progress=None):
+    def _complete_pack(self, f, path, entries, extra_refs, progress=None):
         """Move a specific file containing a pack into the pack directory.
 
         Note: The file should be on the same file system as the
@@ -869,17 +869,13 @@ class TransportObjectStore(PackBasedObjectStore):
         Args:
           f: Open file object for the pack.
           path: Path to the pack file.
-          indexer: A PackIndexer for indexing the pack.
+          entries: Index entries, already materialised from the indexer.
+          extra_refs: External refs the indexer could not resolve.
+          progress: Callback for reporting progress while appending base objects.
         """
-        entries = []
-        for i, entry in enumerate(indexer):
-            if progress is not None:
-                progress(f"generating index: {i}/{num_objects}\r".encode("ascii"))
-            entries.append(entry)
-
         pack_sha, extra_entries = extend_pack(
             f,
-            indexer.ext_refs(),
+            extra_refs,
             self.get_raw,
             self.object_format,
             compression_level=self.pack_compression_level,
@@ -988,7 +984,14 @@ class TransportObjectStore(PackBasedObjectStore):
             copier.verify(progress=progress)
             if f.name:
                 os.chmod(f.name, PACK_MODE)
-            return self._complete_pack(f, path, len(copier), indexer, progress=progress)
+            num_objects = len(copier)
+            entries = []
+            for i, entry in enumerate(indexer):
+                if progress is not None:
+                    progress(f"generating index: {i}/{num_objects}\r".encode("ascii"))
+                entries.append(entry)
+            extra_refs = indexer.ext_refs()
+            return self._complete_pack(f, path, entries, extra_refs, progress=progress)
         except BaseException:
             f.close()
             if path:
@@ -1020,7 +1023,13 @@ class TransportObjectStore(PackBasedObjectStore):
                     indexer = PackIndexer.for_pack_data(
                         pd, resolve_ext_ref=self.get_raw
                     )
-                    return self._complete_pack(f, path, len(pd), indexer)
+                    # Materialise the index entries while PackData's mmap
+                    # is still alive — on Windows the mmap prevents renaming
+                    # the pack file, so actual rename must happen after
+                    # this context exits.
+                    entries = list(indexer)
+                    extra_refs = indexer.ext_refs()
+                return self._complete_pack(f, path, entries, extra_refs)
             else:
                 abort()
                 return None

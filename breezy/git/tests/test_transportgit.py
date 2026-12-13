@@ -16,9 +16,11 @@
 
 """Tests for bzr-git's object store."""
 
+import io
 import os
 
 from dulwich.objects import Blob
+from dulwich.pack import write_pack_objects
 from dulwich.tests.test_object_store import PackBasedObjectStoreTests
 from dulwich.tests.utils import make_object
 
@@ -115,6 +117,24 @@ class TransportObjectStoreTests(PackBasedObjectStoreTests, TestCaseWithTransport
         other.add_objects([(blob, None)])
         self.assertEqual([pack._basename], [p._basename for p in other.packs])
         self.assertEqual(b"data", other[blob.id].data)
+
+    def test_add_thin_pack_reports_indexing_progress(self):
+        blobs = [make_object(Blob, data=data) for data in (b"first", b"second")]
+        pack = io.BytesIO()
+        write_pack_objects(pack.write, blobs, self.store.object_format)
+        pack.seek(0)
+        messages = []
+
+        self.store.add_thin_pack(pack.read, pack.read, progress=messages.append)
+
+        self.assertEqual(
+            [b"generating index: 0/2\r", b"generating index: 1/2\r"],
+            [
+                message
+                for message in messages
+                if message.startswith(b"generating index:")
+            ],
+        )
 
 
 # FIXME: Unfortunately RefsContainerTests requires on a specific set of refs existing.
