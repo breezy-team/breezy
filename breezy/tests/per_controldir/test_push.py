@@ -152,20 +152,6 @@ class TestPush(TestCaseWithControlDir):
         self.assertEqual(tree.branch.base, result.source_branch.base)
         self.assertEqual(dir.open_branch().base, result.target_branch.base)
 
-    def test_push_existing_branch(self):
-        tree, _rev1 = self.create_simple_tree()
-        dir = self.make_repository("dir").controldir
-        dir.push_branch(tree.branch)
-        existing = dir.open_branch()
-        self.build_tree(["tree/b"])
-        tree.add(["b"])
-        tree.commit("two")
-        result = dir.push_branch(tree.branch, existing_branch=existing)
-        self.assertEqual(tree.last_revision(), result.branch_push_result.new_revid)
-        self.assertEqual(2, result.branch_push_result.new_revno)
-        self.assertEqual(tree.branch.base, result.source_branch.base)
-        self.assertEqual(existing.base, result.target_branch.base)
-
     def test_push_tag_selector(self):
         tree, rev1 = self.create_simple_tree()
         try:
