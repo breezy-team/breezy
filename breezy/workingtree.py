@@ -1020,8 +1020,16 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
         raise NotImplementedError(self.remove)
 
     def revert(
-        self, filenames=None, old_tree=None, backups=True, pb=None, report_changes=False
+        self,
+        filenames=None,
+        old_tree=None,
+        backups=True,
+        pb=None,
+        report_changes=False,
+        *,
+        dropped_merges=None,
     ):
+        """Revert files and append any removed merge parents to dropped_merges."""
         from .conflicts import resolve
         from .transform import revert
 
@@ -1034,7 +1042,8 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
             else:
                 basis_tree = None
             conflicts = revert(self, old_tree, filenames, backups, pb, report_changes)
-            if filenames is None and len(self.get_parent_ids()) > 1:
+            pending_merges = self.get_parent_ids()[1:] if filenames is None else []
+            if pending_merges:
                 parent_trees = []
                 last_revision = self.last_revision()
                 if last_revision != _mod_revision.NULL_REVISION:
@@ -1043,6 +1052,8 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
                         exit_stack.enter_context(basis_tree.lock_read())
                     parent_trees.append((last_revision, basis_tree))
                 self.set_parent_trees(parent_trees)
+                if dropped_merges is not None:
+                    dropped_merges.extend(pending_merges)
                 resolve(self)
             else:
                 resolve(self, filenames, ignore_misses=True, recursive=True)
