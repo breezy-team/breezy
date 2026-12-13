@@ -38,6 +38,10 @@ brz 3.3.27
    command is ``brz resolve`` with no arguments.
    (#688506, Jelmer Vernooĳ)
 
+ * user guide: clarify in Core concepts that "shared" in a shared
+   repository means shared between branches on disk, not between
+   users (as it does in Subversion/CVS).  (#230734, Jelmer Vernooĳ)
+
  * Each English documentation page now has a footer link that
    pre-fills a documentation bug report on Launchpad, including
    the page name.  (#489225, Jelmer Vernooĳ)
