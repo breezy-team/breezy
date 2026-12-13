@@ -89,6 +89,21 @@ class TestMove(TestCaseWithTransport):
             "mv doesnotexist somewhereelse",
         )
 
+    def test_mv_into_dir_rejects_before_partial_move(self):
+        """``brz mv A B C DIR`` with one unversioned entry moves nothing."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["foo.h", "foo.cpp", "bar.h", "child-dir/"])
+        tree.add(["foo.h", "foo.cpp", "child-dir"])
+        # bar.h was accidentally not added.
+        _out, err = self.run_bzr("mv foo.h foo.cpp bar.h child-dir", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: not versioned: 'bar.h'.  No files were moved.\n", err
+        )
+        # foo.h and foo.cpp were NOT moved.
+        self.assertTrue(tree.is_versioned("foo.h"))
+        self.assertTrue(tree.is_versioned("foo.cpp"))
+        self.assertFalse(tree.is_versioned("child-dir/foo.h"))
+
     def test_mv_unqualified(self):
         self.run_bzr_error(["^brz: ERROR: missing file argument$"], "mv")
 
