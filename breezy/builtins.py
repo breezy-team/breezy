@@ -6090,25 +6090,28 @@ class cmd_revert(Command):
     ):
         tree, file_list = WorkingTree.open_containing_paths(file_list)
         self.enter_context(tree.lock_tree_write())
-        dropped_merges = []
+        parents = tree.get_parent_ids()
+        pending_merges = parents[1:]
         if forget_merges:
-            parents = tree.get_parent_ids()
             tree.set_parent_ids(parents[:1])
-            dropped_merges = parents[1:]
         else:
             if ignore_unversioned and file_list:
                 file_list = [f for f in file_list if tree.is_versioned(f)]
                 if not file_list:
                     return
-            rev_tree = _get_one_revision_tree("revert", revision, tree=tree)
-            tree.revert(
-                file_list,
-                rev_tree,
-                not no_backup,
-                report_changes=True,
-                dropped_merges=dropped_merges,
-            )
-        self._report_dropped_merges(tree.branch.repository, dropped_merges, show_ids)
+            self._revert_tree_to_revision(tree, revision, file_list, no_backup)
+        if pending_merges:
+            remaining_merges = set(tree.get_parent_ids()[1:])
+            dropped_merges = [p for p in pending_merges if p not in remaining_merges]
+            if dropped_merges:
+                self._report_dropped_merges(
+                    tree.branch.repository, dropped_merges, show_ids
+                )
+
+    @staticmethod
+    def _revert_tree_to_revision(tree, revision, file_list, no_backup):
+        rev_tree = _get_one_revision_tree("revert", revision, tree=tree)
+        tree.revert(file_list, rev_tree, not no_backup, None, report_changes=True)
 
     @staticmethod
     def _report_dropped_merges(repository, dropped_merges, show_ids):
@@ -6124,7 +6127,7 @@ class cmd_revert(Command):
             if show_ids:
                 note(
                     gettext("To restore, run:  brz merge . -r revid:%s"),
-                    parent_id.decode(),
+                    parent_id.decode("utf-8"),
                 )
 
 
