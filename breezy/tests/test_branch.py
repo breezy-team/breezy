@@ -22,6 +22,7 @@ For concrete class tests see this file, and for meta-branch tests
 also see this file.
 """
 
+import shutil
 from io import StringIO
 
 from .. import bedding, config, controldir, errors, tests, trace, urlutils
@@ -447,13 +448,9 @@ class TestBranch7(TestBranch67, tests.TestCaseWithTransport):
         """When the stacked-on branch cannot be opened, the error should
         name the dependent branch so the user knows where the reference
         comes from."""
-        import shutil
-
         stacked = self.make_branch("stacked", format=self.get_format_name())
         target = self.make_branch_and_tree("target", format=self.get_format_name())
         stacked.set_stacked_on_url(target.branch.base)
-        from breezy import urlutils
-
         stacked_url = stacked.user_url
         target_url = target.branch.user_url
         shutil.rmtree("target")
