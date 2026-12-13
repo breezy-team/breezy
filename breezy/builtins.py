@@ -5797,6 +5797,7 @@ class cmd_revert(Command):
     _see_also = ["cat", "export", "merge", "shelve"]
     takes_options = [
         "revision",
+        "show-ids",
         Option("no-backup", "Do not save backups of reverted files."),
         Option(
             "forget-merges", "Remove pending merge marker, without changing any files."
@@ -5815,36 +5816,49 @@ class cmd_revert(Command):
         file_list=None,
         forget_merges=None,
         ignore_unversioned=False,
+        show_ids=False,
     ):
         tree, file_list = WorkingTree.open_containing_paths(file_list)
         self.enter_context(tree.lock_tree_write())
-        # Capture any pending-merge parents up front so we can tell the
-        # user how to recover them if ``revert`` drops them.
-        dropped_parents = [] if file_list else tree.get_parent_ids()[1:]
+        dropped_merges = []
         if forget_merges:
-            tree.set_parent_ids(tree.get_parent_ids()[:1])
+            parents = tree.get_parent_ids()
+            tree.set_parent_ids(parents[:1])
+            dropped_merges = parents[1:]
         else:
             if ignore_unversioned and file_list:
                 file_list = [f for f in file_list if tree.is_versioned(f)]
                 if not file_list:
                     return
-            self._revert_tree_to_revision(tree, revision, file_list, no_backup)
-        if dropped_parents and not tree.get_parent_ids()[1:]:
-            for parent_id in dropped_parents:
-                revid = parent_id.decode("utf-8", "replace")
-                note(
-                    gettext(
-                        "Pending merge of %s dropped. "
-                        "To restore, run:  brz merge . -r revid:%s"
-                    ),
-                    revid,
-                    revid,
-                )
+            rev_tree = _get_one_revision_tree("revert", revision, tree=tree)
+            tree.revert(
+                file_list,
+                rev_tree,
+                not no_backup,
+                report_changes=True,
+                dropped_merges=dropped_merges,
+            )
+        self._report_dropped_merges(tree.branch.repository, dropped_merges, show_ids)
 
     @staticmethod
-    def _revert_tree_to_revision(tree, revision, file_list, no_backup):
-        rev_tree = _get_one_revision_tree("revert", revision, tree=tree)
-        tree.revert(file_list, rev_tree, not no_backup, None, report_changes=True)
+    def _report_dropped_merges(repository, dropped_merges, show_ids):
+        from shlex import quote
+
+        from .log import line_log
+
+        for parent_id in dropped_merges:
+            try:
+                revision = repository.get_revision(parent_id)
+            except errors.NoSuchRevision:
+                note(gettext("Pending merge dropped (revision unavailable)."))
+            else:
+                note(gettext("Pending merge dropped: %s"), line_log(revision, None))
+            if show_ids:
+                revid = quote("revid:" + parent_id.decode("utf-8", "replace"))
+                note(
+                    gettext("To restore, run:  brz merge . -r %s"),
+                    revid,
+                )
 
 
 class cmd_assert_fail(Command):

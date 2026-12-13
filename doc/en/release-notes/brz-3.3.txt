@@ -11,8 +11,8 @@ brz 3.3.27
 :3.3.27: UNRELEASED
 
  * ``brz revert`` (and ``brz revert --forget-merges``) now reports
-   which pending merges it dropped and prints the ``brz merge``
-   command to restore them, instead of silently discarding them.
+   which pending merges it dropped. Use ``--show-ids`` to display the
+   ``brz merge`` command to restore them.
    (#211434, Jelmer Vernooĳ)
 
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
