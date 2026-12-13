@@ -409,6 +409,10 @@ brz 3.3.27
    manually`` option is discoverable when ``change_editor`` is set.
    (#517652, Jelmer Vernooĳ)
 
+ * ``brz conflicts`` now suggests ``brz resolve X`` for conflicts
+   encountered when adding a file or adding files to a missing directory.
+   (#677787, Jelmer Vernooĳ)
+
  * ``brz info`` falls back to the control format's class name instead
    of ``unnamed`` when no registered alias matches the combination
    of branch/repository/tree formats. (#202083, Jelmer Vernooĳ)

@@ -80,7 +80,18 @@ class cmd_conflicts(commands.Command):
                     continue
                 self.outf.write(conflict.path + "\n")
             else:
-                self.outf.write(str(conflict) + "\n")
+                message = str(conflict)
+                if conflict.typestring == "duplicate":
+                    path = conflict.conflict_path
+                elif conflict.typestring == "missing parent":
+                    path = conflict.path
+                else:
+                    path = None
+                if path is not None:
+                    message += "  " + gettext(
+                        "Use 'brz resolve %s' once you have fixed it."
+                    ) % path
+                self.outf.write(message + "\n")
 
 
 resolve_action_registry = registry.Registry[str, str, None]()
