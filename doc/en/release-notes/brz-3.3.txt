@@ -723,6 +723,10 @@ brz 3.3.26
    precedence: the branch's submit location is tried first, then the
    parent location. (#598332, Jelmer Vernooĳ)
 
+ * ``brz help log`` clarifies that ``-rX..Y`` applies as a filter over
+   the full history rather than walking directly between the two
+   tips. (#557307, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
