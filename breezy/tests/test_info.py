@@ -15,9 +15,10 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
 import sys
+from io import StringIO
 
 from .. import branch as _mod_branch
-from .. import controldir, errors, info, tests, workingtree
+from .. import controldir, errors, foreign, info, tests, workingtree
 from .. import repository as _mod_repository
 from ..bzr import branch as _mod_bzrbranch
 
@@ -477,3 +478,61 @@ class TestInfo(tests.TestCaseWithTransport):
         branch = self.make_branch(".", format="knit")
         self.assertRaises(errors.UpgradeRequired, branch.get_old_bound_location)
         self.assertEqual([], info._gather_related_branches(branch).locs)
+
+
+class _FakeMapping(foreign.VcsMapping):
+    revid_prefix = b"fake-v1"
+
+
+class _FakeVcs(foreign.ForeignVcs):
+    def __init__(self, abbreviation="fake"):
+        super().__init__(None, abbreviation=abbreviation)
+
+
+class _FakeForeignRepo(foreign.ForeignRepository):
+    vcs = _FakeVcs()
+
+    def __init__(self):
+        pass
+
+    def get_default_mapping(self):
+        return _FakeMapping(self.vcs)
+
+
+class _FakeForeignRepoNoMapping(foreign.ForeignRepository):
+    vcs = _FakeVcs(abbreviation=None)
+
+    def __init__(self):
+        pass
+
+
+class _NativeRepo:
+    pass
+
+
+class TestShowForeignVcsInfo(tests.TestCase):
+    def test_native_repository_shows_nothing(self):
+        outfile = StringIO()
+        info._show_foreign_vcs_info(_NativeRepo(), outfile)
+        self.assertEqual("", outfile.getvalue())
+
+    def test_foreign_repository_shows_vcs_and_mapping(self):
+        outfile = StringIO()
+        info._show_foreign_vcs_info(_FakeForeignRepo(), outfile)
+        self.assertEqual(
+            "   foreign VCS: fake\n       mapping: fake-v1\n",
+            outfile.getvalue(),
+        )
+
+    def test_foreign_repository_without_abbreviation_or_mapping(self):
+        outfile = StringIO()
+        info._show_foreign_vcs_info(_FakeForeignRepoNoMapping(), outfile)
+        self.assertEqual(
+            "   foreign VCS: _FakeVcs\n",
+            outfile.getvalue(),
+        )
+
+    def test_no_repository(self):
+        outfile = StringIO()
+        info._show_foreign_vcs_info(None, outfile)
+        self.assertEqual("", outfile.getvalue())

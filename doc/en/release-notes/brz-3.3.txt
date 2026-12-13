@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz info -v`` now names the originating VCS and the default
+   revision-id mapping for foreign repositories (such as git), so
+   that it's obvious when you're looking at a foreign tree.
+   (#329454, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)

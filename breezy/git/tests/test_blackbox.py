@@ -147,6 +147,8 @@ class TestGitBlackBox(ExternalBase):
         self.assertTrue("control: Local Git Repository" in output)
         self.assertTrue("branch: Local Git Branch" in output)
         self.assertTrue("repository: Git Repository" in output)
+        self.assertTrue("foreign VCS: git" in output)
+        self.assertTrue("mapping: git-v1" in output)
 
     def test_push_roundtripping(self):
         self.knownFailure("roundtripping is not yet supported")
