@@ -30,6 +30,7 @@ from ...forge import (
     MERGE_METHOD_MERGE,
     MERGE_METHOD_REBASE,
     MERGE_METHOD_SQUASH,
+    AutoMergeStatus,
     AutoMergeUnavailable,
     DiffRefs,
     DiffSide,
@@ -39,6 +40,7 @@ from ...forge import (
     MergeProposal,
     MergeProposalBuilder,
     MergeProposalExists,
+    MergeStatus,
     NoSuchProject,
     PrerequisiteBranchUnsupported,
     ProposalComment,
@@ -616,6 +618,7 @@ mutation ($pullRequestId: ID!, $expectedHeadOid: GitObjectID) {
         auto=False,
         method=None,
         remove_source_branch=False,
+        expected_revision=None,
     ):
         """Merge this pull request.
 
@@ -626,9 +629,12 @@ mutation ($pullRequestId: ID!, $expectedHeadOid: GitObjectID) {
             method: The merge method to use (merge, rebase or squash), or
                 None to use GitHub's default.
             remove_source_branch: If True, delete the source branch after merge.
+            expected_revision: If set, the revision id the head of the pull
+                request must be. Supported for immediate merges only.
 
         Raises:
             AutoMergeUnavailable: If auto-merge is requested but not available.
+            HeadChanged: If the head is not expected_revision.
             PermissionDenied: If the user doesn't have permission to merge.
             ValidationFailed: If GitHub returns a 422 status (validation error).
             UnexpectedHttpStatus: If GitHub returns an unexpected status code.
@@ -639,6 +645,18 @@ mutation ($pullRequestId: ID!, $expectedHeadOid: GitObjectID) {
             raise AutoMergeUnavailable(
                 "remove_source_branch is not supported with auto-merge"
             )
+        if auto and expected_revision is not None:
+            raise AutoMergeUnavailable(
+                "GitHub auto-merge does not pin the revision that will be merged"
+            )
+        if expected_revision is not None:
+            from ...git.mapping import default_mapping
+
+            expected_sha = default_mapping.revision_id_bzr_to_foreign(
+                expected_revision
+            )[0].decode("ascii")
+        else:
+            expected_sha = None
         if auto:
             if commit_message:
                 lines = commit_message.splitlines(True)
@@ -704,11 +722,15 @@ mutation (
                 data["commit_message"] = commit_message
             if method is not None:
                 data["merge_method"] = self._MERGE_METHOD_REST[method]
+            if expected_sha is not None:
+                data["sha"] = expected_sha
             response = self._gh._api_request(
                 "PUT", self._pr["url"] + "/merge", body=json.dumps(data).encode("utf-8")
             )
             if response.status == 422:
                 raise ValidationFailed(json.loads(response.text))
+            if response.status == 409 and expected_revision is not None:
+                self._check_head(expected_revision)
             if response.status != 200:
                 raise UnexpectedHttpStatus(
                     self._pr["url"], response.status, headers=response.getheaders()
@@ -731,6 +753,72 @@ mutation (
             raise UnexpectedHttpStatus(
                 path, response.status, headers=response.getheaders()
             )
+
+    def get_merge_status(self):
+        """Return whether the current user can merge this pull request.
+
+        Returns:
+            A MergeStatus. Pull requests that are only blocked by branch
+            protection that the current user may override are mergeable,
+            with as_admin_only set.
+        """
+        from ...git.mapping import sha_to_revid
+
+        query = """
+query ($id: ID!) {
+  node(id: $id) {
+    ... on PullRequest {
+      headRefOid
+      isDraft
+      mergeable
+      mergeStateStatus
+      viewerCanMergeAsAdmin
+      viewerCanEnableAutoMerge
+      autoMergeRequest { enabledAt }
+      repository { viewerPermission }
+    }
+  }
+}
+"""
+        pr = self._gh._graphql_request(query, id=self._pr["node_id"])["node"]
+        can_write = pr["repository"]["viewerPermission"] in (
+            "ADMIN",
+            "MAINTAIN",
+            "WRITE",
+        )
+        state = pr["mergeStateStatus"]
+        as_admin_only = False
+        reason = None
+        if not can_write:
+            reason = "no write access to the repository"
+        elif pr["isDraft"]:
+            reason = "draft"
+        elif pr["mergeable"] == "CONFLICTING" or state == "DIRTY":
+            reason = "conflicts"
+        elif pr["mergeable"] == "UNKNOWN":
+            reason = "GitHub is still checking whether it merges cleanly"
+        elif state == "BLOCKED":
+            if pr["viewerCanMergeAsAdmin"]:
+                as_admin_only = True
+            else:
+                reason = "blocked by branch protection"
+        elif state == "BEHIND":
+            reason = "branch is behind its base"
+        elif state not in ("CLEAN", "UNSTABLE", "HAS_HOOKS"):
+            reason = f"merge state is {state.lower()}"
+        if pr["autoMergeRequest"] is not None:
+            auto_merge = AutoMergeStatus.ENABLED
+        elif pr["mergeable"] == "MERGEABLE" and pr["viewerCanEnableAutoMerge"]:
+            auto_merge = AutoMergeStatus.AVAILABLE
+        else:
+            auto_merge = AutoMergeStatus.UNAVAILABLE
+        return MergeStatus(
+            head_revision=sha_to_revid(pr["headRefOid"]),
+            mergeable=reason is None,
+            as_admin_only=as_admin_only,
+            reason=reason,
+            auto_merge=auto_merge,
+        )
 
     def get_author(self):
         """Return the login of who opened this pull request, or None."""
