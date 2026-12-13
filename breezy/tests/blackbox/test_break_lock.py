@@ -18,6 +18,7 @@
 
 from breezy import branch, config, controldir, errors, osutils, tests, urlutils
 from breezy.tests.script import run_script
+from breezy.tests.ui_testing import StringIOAsTTY
 
 
 class TestBreakLock(tests.TestCaseWithTransport):
@@ -113,7 +114,8 @@ class TestBreakLock(tests.TestCaseWithTransport):
         self.master_branch.lock_write()
         # run the break-lock
         # Two confirmations per lock for the branches and repositories.
-        self.run_bzr("break-lock checkout", stdin="y\n" * 8)
+        self.overrideEnv("BRZ_TEXTUI_INPUT", "line-based")
+        self.run_bzr("break-lock checkout", stdin=StringIOAsTTY("y\n" * 8))
         # a new tree instance should be lockable
         br = branch.Branch.open("checkout")
         br.lock_write()
@@ -146,8 +148,9 @@ class TestConfigBreakLock(tests.TestCaseWithTransport):
         self.assertTrue(self.config._lock.is_held)
 
     def test_break_lock(self):
+        self.overrideEnv("BRZ_TEXTUI_INPUT", "line-based")
         self.run_bzr(
             "break-lock --config {}".format(osutils.dirname(self.config_file_name)),
-            stdin="y\n" * 2,
+            stdin=StringIOAsTTY("y\n" * 2),
         )
         self.assertRaises(errors.LockBroken, self.config.unlock)
