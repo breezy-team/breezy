@@ -394,6 +394,25 @@ class TestPull(tests.TestCaseWithTransport):
         self.assertContainsRe(out, r"1: .*setup")
         self.assertNotContainsRe(out, r"revno: 1\ncommitter: ")
 
+    def test_pull_readonly_master(self):
+        master = self.make_branch_and_tree("master")
+        master_revision = master.commit("first commit")
+        source = master.controldir.sprout("source").open_workingtree()
+        source_revision = source.commit("second commit")
+        checkout = master.branch.create_checkout("checkout")
+        checkout.branch.set_bound_location("readonly+" + master.branch.user_url)
+
+        self.run_bzr_error(
+            ["use 'brz update'.*'brz pull --local'"],
+            ["pull", "../source"],
+            working_dir="checkout",
+        )
+        self.assertEqual(master_revision, checkout.last_revision())
+
+        self.run_bzr(["pull", "--local", "../source"], working_dir="checkout")
+        self.assertEqual(source_revision, checkout.branch.last_revision())
+        self.assertEqual(master_revision, master.branch.last_revision())
+
     def test_pull_smart_bound_branch(self):
         self.setup_smart_server_with_call_log()
         parent = self.make_branch_and_tree("parent")
