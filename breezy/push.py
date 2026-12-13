@@ -166,8 +166,14 @@ def _show_push_branch(
             # location rather than aborting the push itself.
             try:
                 br_from.set_push_location(br_to.base)
-            except (errors.TransportNotPossible, errors.ReadOnlyError):
-                pass
+            except errors.LockFailed as exc:
+                if not br_from.controldir.root_transport.is_readonly() or not isinstance(
+                    exc.why, (errors.TransportNotPossible, errors.ReadOnlyError)
+                ):
+                    raise
+                note(gettext("Could not remember the push location: %s"), exc.why)
+            except (errors.TransportNotPossible, errors.ReadOnlyError) as exc:
+                note(gettext("Could not remember the push location: %s"), exc)
     else:
         if stacked_on is not None:
             warning(

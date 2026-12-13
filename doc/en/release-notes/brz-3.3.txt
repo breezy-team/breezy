@@ -481,9 +481,9 @@ brz 3.3.27
    to get this was a Python one-liner.
    (#83874, Jelmer Vernooĳ)
 
- * ``brz push`` from a read-only source branch no longer fails just
-   because the push location cannot be persisted; the push itself
-   proceeds and the location is silently skipped.
+ * ``brz push`` from a read-only source branch to a new branch no longer
+   fails when the push location cannot be saved. Breezy reports the
+   failure to save the location and continues the push.
    (#884186, Jelmer Vernooĳ)
 
 
