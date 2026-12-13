@@ -360,26 +360,25 @@ def _show_branch_stats(branch, verbose, outfile):
     try:
         stats = branch.repository.gather_stats(head, committers=verbose)
     except errors.NoSuchRevision:
-        # The branch's tip isn't in the local/visible repository (common
-        # with lightweight checkouts pointing at a remote branch whose
-        # repository disallows VFS access).  Skip the extra statistics
-        # rather than crashing ``brz info -v``.
         outfile.write("  (branch tip not available in the repository)\n")
-        return {}
-    if verbose:
-        committers = stats["committers"]
-        outfile.write("  {:8d} committer{}\n".format(committers, plural(committers)))
-    if revno:
-        timestamp, timezone = stats["firstrev"]
-        age = int((time.time() - timestamp) / 3600 / 24)
-        outfile.write("  {:8d} day{} old\n".format(age, plural(age)))
-        outfile.write(
-            "   first revision: {}\n".format(osutils.format_date(timestamp, timezone))
-        )
-        timestamp, timezone = stats["latestrev"]
-        outfile.write(
-            "  latest revision: {}\n".format(osutils.format_date(timestamp, timezone))
-        )
+        stats = {}
+    else:
+        if verbose:
+            committers = stats["committers"]
+            outfile.write(
+                "  {:8d} committer{}\n".format(committers, plural(committers))
+            )
+        if revno:
+            timestamp, timezone = stats["firstrev"]
+            age = int((time.time() - timestamp) / 3600 / 24)
+            outfile.write("  {:8d} day{} old\n".format(age, plural(age)))
+            outfile.write(
+                f"   first revision: {osutils.format_date(timestamp, timezone)}\n"
+            )
+            timestamp, timezone = stats["latestrev"]
+            outfile.write(
+                f"  latest revision: {osutils.format_date(timestamp, timezone)}\n"
+            )
     return stats
 
 
