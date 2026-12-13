@@ -544,7 +544,7 @@ def describe_format(control, repository, branch, tree):
     Several candidates may be found.  If so, the names are returned as a
     single string, separated by ' or '.
 
-    If no matching candidate is found, "unnamed" is returned.
+    If no matching candidate is found, return the control format's class name.
     """
     candidates = []
     if branch is not None and tree is not None and branch.user_url != tree.user_url:
@@ -565,7 +565,10 @@ def describe_format(control, repository, branch, tree):
             continue
         candidates.append(key)
     if len(candidates) == 0:
-        return "unnamed"
+        # No registered alias matches this combination; fall back to the
+        # control format's short name (e.g. ``BzrDirMetaFormat1``) so
+        # the user has something to search for instead of ``unnamed``.
+        return control._format.__class__.__name__
     candidates.sort()
     new_candidates = [
         c for c in candidates if not controldir.format_registry.get_info(c).hidden

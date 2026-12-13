@@ -801,7 +801,7 @@ Repository:
         # Out of date checkout
         out, err = self.run_bzr("info -v tree/checkout")
         self.assertEqualDiff(
-            """Checkout (format: unnamed)
+            """Checkout (format: BzrDirMetaFormat1)
 Location:
        checkout root: tree/checkout
   checkout of branch: repo/branch
@@ -847,7 +847,7 @@ Repository:
         tree3.add("b")
         out, err = self.run_bzr("info tree/checkout --verbose")
         self.assertEqualDiff(
-            """Checkout (format: unnamed)
+            """Checkout (format: BzrDirMetaFormat1)
 Location:
        checkout root: tree/checkout
   checkout of branch: repo/branch
@@ -1439,7 +1439,7 @@ Location:
             (False, True): "Lightweight checkout",
             (False, False): "Checkout",
         }[(shared_repo is not None, light_checkout)]
-        format = {True: self._repo_strings, False: "unnamed"}[light_checkout]
+        format = {True: self._repo_strings, False: "BzrDirMetaFormat1"}[light_checkout]
         if repo_locked:
             repo_locked = lco_tree.branch.repository.get_physical_lock_status()
         if repo_locked or branch_locked or tree_locked:
