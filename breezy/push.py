@@ -190,34 +190,8 @@ def _show_push_branch(
                 "already exists at the destination location."
             )
         try:
-            existing_branch = dir_to.open_branch()
-        except errors.NotBranchError:
-            existing_branch = None
-            try:
-                existing_repo = dir_to.open_repository()
-            except errors.NoRepositoryPresent:
-                existing_repo = None
-            if existing_repo is not None and existing_repo.is_shared():
-                warning(
-                    gettext(
-                        "Pushing a branch into the root of a shared "
-                        "repository at %s. This hides existing branches "
-                        "in that repository; push into a subdirectory "
-                        "instead, e.g. '%s/%s', to avoid this."
-                    ),
-                    location,
-                    location.rstrip("/"),
-                    br_from.nick or "branch",
-                )
-        try:
             push_result = dir_to.push_branch(
-                br_from,
-                revision_id,
-                overwrite,
-                remember,
-                create_prefix,
-                lossy=lossy,
-                existing_branch=existing_branch,
+                br_from, revision_id, overwrite, remember, create_prefix, lossy=lossy
             )
         except errors.DivergedBranches:
             raise errors.CommandError(
