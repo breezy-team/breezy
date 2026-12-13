@@ -137,6 +137,7 @@ Appendices
    specifying_revisions
    organizing_your_workspace
    shared_repository_layouts
+   colocated_branches
    setting_up_email
    http_smart_server
    writing_a_plugin
