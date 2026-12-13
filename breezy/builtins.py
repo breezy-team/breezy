@@ -49,6 +49,7 @@ from breezy import (
     reconfigure,
     rename_map,
     revision as _mod_revision,
+    smtp_connection,
     symbol_versioning,
     timestamp,
     tree as _mod_tree,
@@ -58,7 +59,6 @@ from breezy import (
     )
 from breezy.branch import Branch
 from breezy.transport import memory
-from breezy.smtp_connection import SMTPConnection
 from breezy.workingtree import WorkingTree
 from breezy.i18n import gettext, ngettext
 """,
@@ -7016,8 +7016,24 @@ class cmd_merge_directive(Command):
                 self.outf.writelines(directive.to_lines())
         else:
             message = directive.to_email(mail_to, branch, sign)
-            s = SMTPConnection(branch.get_config_stack())
-            s.send_email(message)
+            s = smtp_connection.SMTPConnection(branch.get_config_stack())
+            try:
+                s.send_email(message)
+            except smtp_connection.SMTPAuthenticationRequired as e:
+                raise _smtp_authentication_command_error(e) from e
+
+
+def _smtp_authentication_command_error(error):
+    return errors.CommandError(
+        "{}\n{}".format(
+            error,
+            gettext(
+                "The SMTP server requires authentication but no "
+                "smtp_username is configured. Set one with "
+                "'brz config smtp_username=...'."
+            ),
+        )
+    )
 
 
 class cmd_send(Command):
@@ -7152,22 +7168,25 @@ class cmd_send(Command):
     ):
         from .send import send
 
-        return send(
-            submit_branch,
-            revision,
-            public_branch,
-            remember,
-            format,
-            no_bundle,
-            no_patch,
-            output,
-            kwargs.get("from", "."),
-            mail_to,
-            message,
-            body,
-            self.outf,
-            strict=strict,
-        )
+        try:
+            return send(
+                submit_branch,
+                revision,
+                public_branch,
+                remember,
+                format,
+                no_bundle,
+                no_patch,
+                output,
+                kwargs.get("from", "."),
+                mail_to,
+                message,
+                body,
+                self.outf,
+                strict=strict,
+            )
+        except smtp_connection.SMTPAuthenticationRequired as e:
+            raise _smtp_authentication_command_error(e) from e
 
 
 class cmd_bundle_revisions(cmd_send):

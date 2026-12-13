@@ -103,10 +103,12 @@ class TestMergeDirective(tests.TestCaseWithTransport):
             gpg.GPGStrategy = old_strategy
         self.assertContainsRe(md_text, "^-----BEGIN PSEUDO-SIGNED CONTENT")
 
-    def run_bzr_fakemail(self, *args, **kwargs):
+    def run_bzr_fakemail(self, *args, smtp_error=None, **kwargs):
         sendmail_calls = []
 
         def sendmail(self, from_, to, message):
+            if smtp_error is not None:
+                raise smtp_error
             sendmail_calls.append((self, from_, to, message))
 
         connect_calls = []
@@ -158,6 +160,18 @@ class TestMergeDirective(tests.TestCaseWithTransport):
         call = sendmail_calls[0]
         self.assertEqual(("jrandom@example.com", ["pqm@example.com"]), call[1:3])
         self.assertContainsRe(call[3], EMAIL1)
+
+    def test_mail_authentication_hint(self):
+        self.prepare_merge_directive()
+        self.run_bzr_fakemail(
+            "merge-directive --mail-to pqm@example.com --plain ../tree2 .",
+            smtp_error=smtplib.SMTPResponseException(530, "Authentication Required"),
+            retcode=3,
+            error_regexes=[
+                "SMTP authentication required: 530 Authentication Required",
+                r"brz config smtp_username=\.\.\.",
+            ],
+        )
 
     def test_pull_raw(self):
         self.prepare_merge_directive()

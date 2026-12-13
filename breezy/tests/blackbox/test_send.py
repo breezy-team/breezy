@@ -17,7 +17,7 @@
 
 from io import BytesIO
 
-from ... import branch, merge_directive, tests
+from ... import branch, merge_directive, msgeditor, smtp_connection, tests
 from ...bzr.bundle import serializer
 from ...controldir import ControlDir
 from ...transport import memory
@@ -215,6 +215,23 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         b.get_config_stack().set("submit_to", "jrandom@example.org")
         self.run_bzr_error(
             ('Bad value "bogus" for option "mail_client"',), "send -f branch"
+        )
+
+    def test_mail_authentication_hint(self):
+        b = branch.Branch.open("branch")
+        b.get_config_stack().set("mail_client", "editor")
+        self.overrideAttr(msgeditor, "edit_commit_message", lambda *a, **k: "body")
+
+        def send_email(connection, message):
+            raise smtp_connection.SMTPAuthenticationRequired("530 Authentication Required")
+
+        self.overrideAttr(smtp_connection.SMTPConnection, "send_email", send_email)
+        self.run_bzr_error(
+            (
+                "SMTP authentication required: 530 Authentication Required",
+                r"brz config smtp_username=\.\.\.",
+            ),
+            "send -f branch --mail-to jrandom@example.org",
         )
 
     def test_mailto_child_option(self):
