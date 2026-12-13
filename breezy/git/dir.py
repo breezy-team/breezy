@@ -407,7 +407,7 @@ class GitDir(ControlDir):
         name=None,
         tag_selector=None,
         *,
-        on_create_branch=None,
+        existing_branch=None,
     ):
         """Push the source branch into this ControlDir."""
         push_result = GitPushResult()
@@ -419,7 +419,10 @@ class GitDir(ControlDir):
 
         if isinstance(source, GitBranch) and lossy:
             raise brz_errors.LossyPushToSameVCS(source.controldir, self)
-        target = self.open_branch(name, nascent_ok=True)
+        if existing_branch is not None:
+            target = existing_branch
+        else:
+            target = self.open_branch(name, nascent_ok=True)
         push_result.branch_push_result = source.push(
             target,
             overwrite=overwrite,

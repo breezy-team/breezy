@@ -478,34 +478,37 @@ class ControlDir(ControlComponent):
         tag_selector=None,
         name=None,
         *,
-        on_create_branch=None,
+        existing_branch=None,
     ):
         """Push the source branch into this ControlDir.
 
-        :param on_create_branch: Optional callback receiving the destination
-            repository before fetching revisions for a new branch.
+        Args:
+          existing_branch: Optional already-opened destination branch in this
+            ControlDir.
         """
         from .push import PushResult
 
-        # If we can open a branch, use its direct repository, otherwise see
-        # if there is a repository without a branch.
-        try:
-            br_to = self.open_branch(name=name)
-        except errors.NotBranchError:
-            # Didn't find a branch, can we find a repository?
-            repository_to = self.find_repository()
-            br_to = None
-        else:
-            # Found a branch, so we must have found a repository
+        if existing_branch is not None:
+            br_to = existing_branch
             repository_to = br_to.repository
+        else:
+            # If we can open a branch, use its direct repository, otherwise see
+            # if there is a repository without a branch.
+            try:
+                br_to = self.open_branch(name=name)
+            except errors.NotBranchError:
+                # Didn't find a branch, can we find a repository?
+                repository_to = self.find_repository()
+                br_to = None
+            else:
+                # Found a branch, so we must have found a repository
+                repository_to = br_to.repository
 
         push_result = PushResult()
         push_result.source_branch = source
         if br_to is None:
             # We have a repository but no branch, copy the revisions, and then
             # create a branch.
-            if on_create_branch is not None:
-                on_create_branch(repository_to)
             if revision_id is None:
                 # No revision supplied by the user, default to the branch
                 # revision

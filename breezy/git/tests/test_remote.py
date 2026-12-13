@@ -579,6 +579,36 @@ class PushToRemoteBase:
             self.remote_real.get_refs(),
         )
 
+    def test_push_branch_existing(self):
+        remote = ControlDir.open(self.remote_url)
+        wt = self.make_branch_and_tree("local", format=self._from_format)
+        self.build_tree(["local/blah"])
+        wt.add(["blah"])
+        wt.commit("blah")
+
+        if self._from_format == "git":
+            remote.push_branch(wt.branch, name="newbranch")
+        else:
+            remote.push_branch(wt.branch, lossy=True, name="newbranch")
+
+        existing = remote.open_branch(name="newbranch")
+        self.build_tree(["local/bleh"])
+        wt.add(["bleh"])
+        wt.commit("bleh")
+
+        if self._from_format == "git":
+            result = remote.push_branch(wt.branch, existing_branch=existing)
+        else:
+            result = remote.push_branch(wt.branch, lossy=True, existing_branch=existing)
+
+        self.assertEqual(
+            {
+                b"refs/heads/newbranch": self.remote_real.refs[b"refs/heads/newbranch"],
+            },
+            self.remote_real.get_refs(),
+        )
+        self.assertEqual(existing.base, result.target_branch.base)
+
     def test_push_branch_symref(self):
         cfg = self.remote_real.get_config()
         cfg.set((b"core",), b"bare", True)

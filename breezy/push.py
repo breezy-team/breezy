@@ -168,14 +168,15 @@ def _show_push_branch(
                 "Ignoring request for a stacked branch as repository "
                 "already exists at the destination location."
             )
-
-        def warn_shared_repo_root(repository):
-            # Creating a branch at the shared repository root hides its
-            # other branches.
-            if (
-                repository.controldir.user_url == dir_to.user_url
-                and repository.is_shared()
-            ):
+        try:
+            existing_branch = dir_to.open_branch()
+        except errors.NotBranchError:
+            existing_branch = None
+            try:
+                existing_repo = dir_to.open_repository()
+            except errors.NoRepositoryPresent:
+                existing_repo = None
+            if existing_repo is not None and existing_repo.is_shared():
                 warning(
                     gettext(
                         "Pushing a branch into the root of a shared "
@@ -195,7 +196,7 @@ def _show_push_branch(
                 remember,
                 create_prefix,
                 lossy=lossy,
-                on_create_branch=warn_shared_repo_root,
+                existing_branch=existing_branch,
             )
         except errors.DivergedBranches:
             raise errors.CommandError(
