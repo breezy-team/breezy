@@ -1371,6 +1371,11 @@ class cmd_pull(Command):
         Option("show-base", help="Show base revision text in conflicts."),
         Option("overwrite-tags", help="Overwrite tags only."),
         "log-format",
+        Option(
+            "preview",
+            help="Instead of pulling, show the changes that would be "
+            "applied, as a diff.",
+        ),
     ]
     takes_args = ["location?"]
     encoding_type = "replace"
@@ -1387,6 +1392,7 @@ class cmd_pull(Command):
         show_base=False,
         overwrite_tags=False,
         log_format=None,
+        preview=False,
     ):
         if overwrite:
             overwrite = ["history", "tags"]
@@ -1478,6 +1484,22 @@ class cmd_pull(Command):
 
         if revision is not None:
             revision_id = revision.as_revision_id(branch_from)
+
+        if preview:
+            # Show a diff of what pulling would bring in, without touching
+            # the branch or working tree.
+            from .diff import show_diff_trees
+
+            if revision_id is None:
+                target_revision_id = branch_from.last_revision()
+            else:
+                target_revision_id = revision_id
+            old_tree = branch_to.repository.revision_tree(branch_to.last_revision())
+            new_tree = branch_from.repository.revision_tree(target_revision_id)
+            self.enter_context(old_tree.lock_read())
+            self.enter_context(new_tree.lock_read())
+            show_diff_trees(old_tree, new_tree, self.outf)
+            return 0
 
         if tree_to is not None:
             view_info = _get_view_info_for_change_reporter(tree_to)
