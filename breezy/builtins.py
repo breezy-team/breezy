@@ -6112,8 +6112,6 @@ class cmd_revert(Command):
 
     @staticmethod
     def _report_dropped_merges(repository, dropped_merges, show_ids):
-        from shlex import quote
-
         from .log import line_log
 
         for parent_id in dropped_merges:
@@ -6124,10 +6122,9 @@ class cmd_revert(Command):
             else:
                 note(gettext("Pending merge dropped: %s"), line_log(revision, None))
             if show_ids:
-                revid = quote("revid:" + parent_id.decode("utf-8", "replace"))
                 note(
-                    gettext("To restore, run:  brz merge . -r %s"),
-                    revid,
+                    gettext("To restore, run:  brz merge . -r revid:%s"),
+                    parent_id.decode(),
                 )
 
 

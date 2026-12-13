@@ -235,7 +235,13 @@ class TestRevert(TestCaseWithTransport):
         self.build_tree(["file"])
         first_rev_id = tree.commit("initial commit")
         source = self.make_branch_and_tree("source")
-        merge_id = source.commit("source commit", rev_id=b"merged-in-rev")
+        merge_id = source.commit(
+            "source commit",
+            rev_id=b"merged-in-rev",
+            committer="Merger <merger@example.com>",
+            timestamp=946728000,
+            timezone=0,
+        )
         tree.branch.repository.fetch(source.branch.repository, revision_id=merge_id)
         tree.set_parent_ids([first_rev_id, merge_id])
         _out, err = self.run_bzr("revert .")
@@ -243,13 +249,15 @@ class TestRevert(TestCaseWithTransport):
         self.assertEqual([first_rev_id, merge_id], tree.get_parent_ids())
 
         _out, err = self.run_bzr("revert")
-        self.assertContainsRe(err, r"Pending merge dropped: .* source commit\n")
-        self.assertNotIn("merged-in-rev", err)
+        summary = "Pending merge dropped: Merger 2000-01-01 source commit\n"
+        self.assertEqual(summary, err)
         self.assertEqual([first_rev_id], tree.get_parent_ids())
 
         tree.set_parent_ids([first_rev_id, merge_id])
         _out, err = self.run_bzr("revert --show-ids")
-        self.assertIn("To restore, run:  brz merge . -r revid:merged-in-rev\n", err)
+        self.assertEqual(
+            summary + "To restore, run:  brz merge . -r revid:merged-in-rev\n", err
+        )
 
     def test_revert_forget_merges(self):
         # revert --forget-merges removes any pending merges into the tree, but
