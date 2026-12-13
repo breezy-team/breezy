@@ -103,12 +103,14 @@ def _resolve(url, _lp_login=None):
         trace.mutter("resolve_lp_path(%r) == %r", url, result)
 
     _warned_login = False
+    chosen_scheme = None
     for url in result["urls"]:
         scheme, netloc, path, query, fragment = urlsplit(url)
         if _requires_launchpad_login(scheme, netloc, path, query, fragment):
             # Only accept launchpad.net bzr+ssh URLs if we know
             # the user's Launchpad login:
             if _lp_login is not None:
+                chosen_scheme = scheme
                 break
             if _lp_login is None:
                 if not _warned_login:
@@ -118,9 +120,18 @@ def _resolve(url, _lp_login=None):
                     )
                     _warned_login = True
         else:
+            chosen_scheme = scheme
             break
     else:
         raise InvalidURL(path=url, extra="no supported schemes")
+    # An HTTP(S) Git URL provides anonymous access. If the repository
+    # is private, the user may need to configure a login to use SSH.
+    if chosen_scheme in ("http", "https") and _lp_login is None:
+        trace.note(
+            "Using anonymous HTTP(S) access to Launchpad. If you get a "
+            '"Not a branch" error for a private repository, try '
+            '"brz launchpad-login YOUR_ID" to use SSH.'
+        )
     return url
 
 
