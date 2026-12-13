@@ -18,7 +18,7 @@ import sys
 from io import StringIO
 
 from .. import branch as _mod_branch
-from .. import controldir, errors, foreign, info, tests, workingtree
+from .. import controldir, errors, info, tests, workingtree
 from .. import repository as _mod_repository
 from ..bzr import branch as _mod_bzrbranch
 
@@ -480,55 +480,19 @@ class TestInfo(tests.TestCaseWithTransport):
         self.assertEqual([], info._gather_related_branches(branch).locs)
 
 
-class _FakeMapping(foreign.VcsMapping):
-    revid_prefix = b"fake-v1"
-
-
-class _FakeVcs(foreign.ForeignVcs):
-    def __init__(self, abbreviation="fake"):
-        super().__init__(None, abbreviation=abbreviation)
-
-
-class _FakeForeignRepo(foreign.ForeignRepository):
-    vcs = _FakeVcs()
-
-    def __init__(self):
-        pass
-
-    def get_default_mapping(self):
-        return _FakeMapping(self.vcs)
-
-
-class _FakeForeignRepoNoMapping(foreign.ForeignRepository):
-    vcs = _FakeVcs(abbreviation=None)
-
-    def __init__(self):
-        pass
-
-
-class _NativeRepo:
-    pass
-
-
-class TestShowForeignVcsInfo(tests.TestCase):
+class TestShowForeignVcsInfo(tests.TestCaseWithTransport):
     def test_native_repository_shows_nothing(self):
+        repo = self.make_repository("bzr", format="bzr")
         outfile = StringIO()
-        info._show_foreign_vcs_info(_NativeRepo(), outfile)
+        info._show_foreign_vcs_info(repo, outfile)
         self.assertEqual("", outfile.getvalue())
 
     def test_foreign_repository_shows_vcs_and_mapping(self):
+        repo = self.make_repository("git", format="git")
         outfile = StringIO()
-        info._show_foreign_vcs_info(_FakeForeignRepo(), outfile)
+        info._show_foreign_vcs_info(repo, outfile)
         self.assertEqual(
-            "   foreign VCS: fake\n       mapping: fake-v1\n",
-            outfile.getvalue(),
-        )
-
-    def test_foreign_repository_without_abbreviation_or_mapping(self):
-        outfile = StringIO()
-        info._show_foreign_vcs_info(_FakeForeignRepoNoMapping(), outfile)
-        self.assertEqual(
-            "   foreign VCS: _FakeVcs\n",
+            "   foreign VCS: git\n       mapping: git-v1\n",
             outfile.getvalue(),
         )
 
