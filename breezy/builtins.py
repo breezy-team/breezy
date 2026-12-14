@@ -8057,6 +8057,10 @@ class cmd_shelve(Command):
     You can put multiple items on the shelf, and by default, 'unshelve' will
     restore the most recently shelved changes.
 
+    Use --keep to record the changes on the shelf without removing them
+    from the working tree.  This is useful when you want to checkpoint
+    a state you may later want to return to while continuing to work.
+
     For complicated changes, it is possible to edit the changes in a separate
     editor program to decide what the file remaining in the working copy
     should look like.  To do this, add the configuration option
@@ -8086,6 +8090,10 @@ class cmd_shelve(Command):
         ),
         Option("list", help="List shelved changes."),
         Option("destroy", help="Destroy removed changes instead of shelving them."),
+        Option(
+            "keep",
+            help="Store the shelved changes but leave the working tree unchanged.",
+        ),
     ]
     _see_also = ["unshelve", "configuration"]
 
@@ -8099,9 +8107,14 @@ class cmd_shelve(Command):
         list=False,
         destroy=False,
         directory=None,
+        keep=False,
     ):
         if list:
             return self.run_for_list(directory=directory)
+        if destroy and keep:
+            raise errors.CommandError(
+                gettext("--destroy and --keep cannot be used together.")
+            )
         from .shelf_ui import Shelver
 
         if writer is None:
@@ -8115,6 +8128,7 @@ class cmd_shelve(Command):
                 message,
                 destroy=destroy,
                 directory=directory,
+                keep=keep,
             )
             try:
                 shelver.run()
