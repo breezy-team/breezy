@@ -57,7 +57,6 @@ def _warn_bazaar_fallback(bazaar_dir):
     """Warn the user, once per process, about the Bazaar config fallback.
 
     Suggests they move their configuration to the new breezy location.
-    Bug #1698246.
     """
     global _bazaar_fallback_warned
     if _bazaar_fallback_warned:
