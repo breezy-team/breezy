@@ -517,6 +517,10 @@ brz 3.3.26
    email, so blame output survives email-address changes.
    (#240633, Jelmer Vernooĳ)
 
+ * ``brz rm .`` (or any path that resolves to the branch root) now
+   errors with ``can not remove root of branch`` instead of silently
+   doing nothing. (#263520, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
