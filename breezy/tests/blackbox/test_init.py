@@ -94,6 +94,28 @@ Using shared repository: {}
         newdir.open_branch()
         newdir.open_workingtree()
 
+    def test_init_standalone_inside_shared_repository(self):
+        self.make_repository("repo", shared=True).set_make_working_trees(False)
+
+        out, err = self.run_bzr("init --standalone repo/child")
+
+        self.assertStartsWith(out, "Created a standalone tree")
+        self.assertEqual("", err)
+        tree = WorkingTree.open("repo/child")
+        repository = tree.controldir.open_repository()
+        self.assertFalse(repository.is_shared())
+        self.assertEqual(repository.base, tree.branch.repository.base)
+
+    def test_init_standalone_at_existing_control_directory(self):
+        repo = self.make_repository("repo", shared=True)
+
+        self.run_bzr_error(
+            ["Cannot create a standalone branch at an existing control directory"],
+            "init --standalone repo",
+        )
+
+        self.assertFalse(repo.controldir.has_branch())
+
     def test_init_branch(self):
         out, err = self.run_bzr("init")
         self.assertEqual(
