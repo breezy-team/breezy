@@ -162,13 +162,24 @@ added:
             ]
         )
         tree.add(["keep", "don't show"])
+        os.utime("keep", (1144195200, 1144195200))
         template = make_commit_message_template_encoded(
             tree, None, diff=True, output_encoding="utf8", exclude=["don't show"]
         )
-        self.assertIn(b"keep", template)
-        self.assertIn(b"+=== added file 'don't show'\n", template)
-        # The excluded file should not appear in the diff section.
-        self.assertNotIn(b"drop contents", template)
+        self.assertEqual(
+            msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER.encode() + b"\n"
+            b"added:\n"
+            b"  don't show\n"
+            b"  keep\n"
+            b"\n"
+            b"=== added file 'keep'\n"
+            b"--- a/keep\t1970-01-01 00:00:00 +0000\n"
+            b"+++ b/keep\t2006-04-05 00:00:00 +0000\n"
+            b"@@ -0,0 +1,1 @@\n"
+            b"+=== added file 'don't show'\n"
+            b"\n",
+            template,
+        )
 
     def make_do_nothing_editor(self, basename="fed"):
         if sys.platform == "win32":
