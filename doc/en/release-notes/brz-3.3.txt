@@ -10,9 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
- * ``brz clean-tree`` now chmod's read-only files writable and
-   retries deletion, fixing cases where ``clean-tree --detritus``
-   failed on write-protected files (notably on Windows).
+ * ``brz clean-tree --force`` now makes read-only files writable
+   when needed and retries deletion. This allows
+   ``brz clean-tree --detritus --force`` to remove write-protected
+   files on Windows.
    (#832206, Jelmer Vernooĳ)
 
 
