@@ -517,6 +517,32 @@ class TestGitBlackBox(ExternalBase):
         self.assertEqual(err, "")
 
 
+class SendTests(ExternalBase):
+    def test_existing_git_patch_requires_overwrite(self):
+        parent = self.make_branch_and_tree("parent", format="git")
+        parent.commit("initial commit")
+        tree = parent.controldir.sprout("branch").open_workingtree()
+        self.build_tree_contents([("branch/file", b"new content\n")])
+        tree.add("file")
+        tree.commit("last commit")
+
+        command = ["send", "-f", "branch", "--format=git", "-o", "patches", "parent"]
+        path = "patches/0001-last-commit.patch"
+        self.build_tree_contents([("patches/",), (path, b"existing patch")])
+        self.run_bzr_error(
+            [
+                r"Output file patches[/\\]0001-last-commit\.patch already exists; "
+                r"pass --overwrite to replace it\."
+            ],
+            command,
+        )
+        self.assertFileEqual(b"existing patch", path)
+
+        self.run_bzr(command + ["--overwrite"])
+        with open(path, "rb") as patch_file:
+            self.assertIn(b"+new content\n", patch_file.read())
+
+
 class ShallowTests(ExternalBase):
     def setUp(self):
         super().setUp()

@@ -195,6 +195,21 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         with open("existing", "rb") as f:
             self.assertEqual(b"content", f.read())
 
+    def test_existing_output_requires_overwrite(self):
+        self.build_tree_contents([("directive", b"existing output")])
+        self.run_bzr_error(
+            [r"Output file directive already exists; pass --overwrite to replace it\."],
+            "send -f branch -o directive",
+        )
+        self.assertFileEqual(b"existing output", "directive")
+
+    def test_overwrite_replaces_existing_output(self):
+        self.build_tree_contents([("directive", b"existing output")])
+        self.run_bzr("send -f branch -o directive --overwrite")
+        with open("directive", "rb") as directive_file:
+            directive = merge_directive.MergeDirective.from_lines(directive_file)
+        self.assertEqual(b"rev3", directive.revision_id)
+
     def test_note_revisions(self):
         stderr = self.run_send([])[1]
         self.assertEndsWith(stderr, "\nBundling 1 revision.\n")
