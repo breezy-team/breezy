@@ -334,6 +334,12 @@ brz 3.3.27
    a specific colocated branch with ``co:`` or ``,branch=``.
    (#1807260, Jelmer Vernooĳ)
 
+ * Reword the view-restricted operation notice.  "Ignoring files
+   outside view" misled users into thinking their view files were
+   being skipped; the message now says "Operating on view X; files
+   outside it are ignored".
+   (#346195, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
