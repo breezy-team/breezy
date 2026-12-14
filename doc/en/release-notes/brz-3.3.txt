@@ -10,9 +10,9 @@ brz 3.3.26
 
 :3.3.26: UNRELEASED
 
- * ``breezy.commands.CommandRegistry.register_lazy`` grew a
-   ``decorate=`` keyword that matches ``register`` and allows plugins
-   to override a lazily-registered command. (#304154, Jelmer Vernooĳ)
+ * ``breezy.commands.CommandRegistry.register_lazy`` now accepts
+   ``override=True`` to replace an existing command registration.
+   (#304154, Jelmer Vernooĳ)
 
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode

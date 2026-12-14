@@ -222,13 +222,13 @@ class TestRegisterLazy(tests.TestCase):
         self.assertTrue(lazy_command_imported)
         self.assertIsFakeCommand(fake_instance)
 
-    def test_register_lazy_decorate(self):
+    def test_register_lazy_override(self):
         self.overrideAttr(commands, "plugin_cmds", commands.CommandRegistry())
         commands.plugin_cmds.register_lazy(
             "cmd_fake", [], "breezy.tests.nonexistent_command"
         )
         commands.plugin_cmds.register_lazy(
-            "cmd_fake", [], "breezy.tests.fake_command", decorate=True
+            "cmd_fake", [], "breezy.tests.fake_command", override=True
         )
 
         self.assertFalse(lazy_command_imported)
