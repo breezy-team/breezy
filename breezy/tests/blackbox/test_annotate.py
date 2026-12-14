@@ -37,7 +37,10 @@ class TestAnnotate(tests.TestCaseWithTransport):
         )
         wt.add(["hello.txt"])
         self.revision_id_1 = wt.commit(
-            "add hello", committer="test@user", timestamp=1165960000.00, timezone=0
+            "add hello",
+            committer="Test Author <test@user>",
+            timestamp=1165960000.00,
+            timezone=0,
         )
         wt.add(["nomail.txt"])
         self.revision_id_2 = wt.commit(
@@ -94,10 +97,10 @@ class TestAnnotate(tests.TestCaseWithTransport):
         self.assertEqual("", err)
         self.assertEqualDiff(
             """\
-1   test@user 20061212 | my helicopter
-3   user@test 20061213 | your helicopter
-4   user@test 20061213 | all of
-                       | our helicopters
+1   Test Author <test@user> 20061212 | my helicopter
+3   user@test               20061213 | your helicopter
+4   user@test               20061213 | all of
+                                     | our helicopters
 """,
             out,
         )

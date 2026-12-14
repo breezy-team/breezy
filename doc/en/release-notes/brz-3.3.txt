@@ -501,6 +501,11 @@ brz 3.3.26
    when the lock is already held by the current process, instead of
    polling until the timeout expires. (#90073, Jelmer Vernooĳ)
 
+ * ``brz annotate --long`` / ``brz blame --long`` now shows the full
+   apparent-author string (``Name <email>``) instead of only the
+   email, so blame output survives email-address changes.
+   (#240633, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
