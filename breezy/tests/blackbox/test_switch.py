@@ -279,6 +279,12 @@ class TestSwitch(TestCaseWithTransport):
         branch_location = WorkingTree.open("tree").branch.base
         self.assertEndsWith(branch_location, "branch1/")
 
+    def test_switch_relocate_lightweight_after_branch_moved(self):
+        self.prepare_lightweight_switch()
+        self.run_bzr("switch --relocate ../branch1", working_dir="tree")
+        branch_location = WorkingTree.open("tree").branch.base
+        self.assertEndsWith(branch_location, "branch1/")
+
     def test_create_branch_no_branch(self):
         self.prepare_lightweight_switch()
         self.run_bzr_error(
