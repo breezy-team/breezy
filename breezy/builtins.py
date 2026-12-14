@@ -6309,7 +6309,7 @@ class cmd_plugins(Command):
 
             self.outf.write("\nPlugin search paths:\n")
             for path in plugin_search_path:
-                self.outf.write("  %s\n" % osutils.normpath(path))
+                self.outf.write(f"  {osutils.normpath(path)}\n")
 
 
 class cmd_testament(Command):
