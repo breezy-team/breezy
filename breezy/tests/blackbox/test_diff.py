@@ -358,9 +358,9 @@ class TestDiff(DiffBase):
 
     def test_custom_format(self):
         class BooDiffTree(DiffTree):
-            def show_diff(self, specific_files, extra_trees=None):
+            def show_diff(self, specific_files, extra_trees=None, *, exclude=None):
                 self.to_file.write("BOO!\n")
-                return super().show_diff(specific_files, extra_trees)
+                return super().show_diff(specific_files, extra_trees, exclude=exclude)
 
         diff_format_registry.register("boo", BooDiffTree, "Scary diff format")
         self.addCleanup(diff_format_registry.remove, "boo")
