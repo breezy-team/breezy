@@ -100,6 +100,12 @@ ready to commit.
 When you have resolved text conflicts, just run ``brz resolve`` with no
 arguments and Breezy will auto-detect which conflicts you have resolved.
 
+Auto-detection looks for any line starting with seven or more ``<``, ``=``
+or ``>`` characters (``<<<<<<<``, ``=======``, ``>>>>>>>``).  If your file
+legitimately contains such a line -- for example, a long row of ``=`` used
+to underline a heading -- auto-detection will leave the conflict unresolved.
+Mark it resolved explicitly with ``brz resolve FILE``.
+
 When the conflict is resolved, Bazaar deletes the previously generated
 ``.BASE``, ``.THIS`` and ``.OTHER`` files if they are still present in the
 working tree.
