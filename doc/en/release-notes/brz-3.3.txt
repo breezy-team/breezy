@@ -351,6 +351,12 @@ brz 3.3.27
    outside it are ignored".
    (#346195, Jelmer Vernooĳ)
 
+ * When Breezy falls back to reading configuration from the legacy
+   ``~/.bazaar`` directory, emit a one-shot warning suggesting the
+   user migrate to ``~/.config/breezy`` and rename ``bazaar.conf`` to
+   ``breezy.conf``.
+   (#1698246, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########

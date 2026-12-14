@@ -83,6 +83,9 @@ def bazaar_config_dir():
     return osutils.pathjoin(base, ".bazaar")
 
 
+_bazaar_fallback_warned = False
+
+
 def _config_dir():
     """Return per-user configuration directory as unicode string.
 
@@ -114,8 +117,23 @@ def _config_dir():
     bazaar_dir = bazaar_config_dir()
     if osutils.isdir(bazaar_dir):
         trace.mutter("Using Bazaar configuration directory (%s)", bazaar_dir)
+        _warn_bazaar_fallback(bazaar_dir, breezy_dir)
         return (bazaar_dir, "bazaar")
     return (breezy_dir, "breezy")
+
+
+def _warn_bazaar_fallback(bazaar_dir, breezy_dir):
+    """Warn once per process when falling back to a legacy Bazaar config dir."""
+    global _bazaar_fallback_warned
+    if _bazaar_fallback_warned:
+        return
+    _bazaar_fallback_warned = True
+    trace.warning(
+        "Using legacy Bazaar configuration in %s. "
+        "Consider moving it to %s (and renaming bazaar.conf to breezy.conf).",
+        bazaar_dir,
+        breezy_dir,
+    )
 
 
 def config_dir():
