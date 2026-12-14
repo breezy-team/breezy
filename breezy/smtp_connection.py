@@ -54,6 +54,10 @@ class SMTPError(BzrError):
         self.error = error
 
 
+class SMTPAuthenticationRequired(SMTPError):
+    _fmt = "SMTP authentication required: %(error)s"
+
+
 class SMTPConnectionRefused(SMTPError):
     _fmt = "SMTP connection to %(host)s refused"
 
@@ -207,6 +211,9 @@ class SMTPConnection:
                 )
             )
         except smtplib.SMTPResponseException as e:
-            raise SMTPError(f"{e.smtp_code} {e.smtp_error}")
+            msg = f"{e.smtp_code} {e.smtp_error}"
+            if e.smtp_code == 530 and self._smtp_username is None:
+                raise SMTPAuthenticationRequired(msg)
+            raise SMTPError(msg)
         except smtplib.SMTPException as e:
             raise SMTPError(str(e))

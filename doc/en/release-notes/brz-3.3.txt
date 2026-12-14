@@ -236,6 +236,11 @@ brz 3.3.27
    comments, test docstrings, and the developer UI docs.
    (#837263, Jelmer Vernooĳ)
 
+ * When an SMTP server returns 530 (Authentication Required) and no
+   SMTP username is available, ``brz send`` and ``brz merge-directive``
+   suggest setting ``smtp_username``.
+   (#264710, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
