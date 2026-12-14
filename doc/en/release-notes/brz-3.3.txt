@@ -523,6 +523,10 @@ brz 3.3.26
    ``Now on revision 2 (1 new revision).``).
    (#215903, Jelmer Vernooĳ)
 
+ * Document how to restrict a user to Breezy-only SSH access via an
+   ``authorized_keys`` ``command=`` entry forcing ``brz serve``.
+   (#290887, Jelmer Vernooĳ)
+
  * ``LockDir.wait_lock`` now fails immediately with ``LockContention``
    when the lock is already held by the current process, instead of
    polling until the timeout expires. (#90073, Jelmer Vernooĳ)
