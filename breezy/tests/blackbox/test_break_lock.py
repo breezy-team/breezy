@@ -16,7 +16,7 @@
 
 """Tests for lock-breaking user interface."""
 
-from breezy import branch, config, controldir, errors, osutils, tests
+from breezy import branch, config, controldir, errors, osutils, tests, urlutils
 from breezy.tests.script import run_script
 
 
@@ -75,6 +75,7 @@ class TestBreakLock(tests.TestCaseWithTransport):
             """
         $ brz break-lock --force master-repo/master-branch
         Broke lock ...master-branch/.bzr/...
+        2>Checking for locks at ...master-branch/
         """,
         )
         # lock should now be dead
@@ -103,6 +104,13 @@ class TestBreakLock(tests.TestCaseWithTransport):
         mb.unlock()
         self.assertRaises(errors.LockBroken, self.wt.unlock)
         self.assertRaises(errors.LockBroken, self.master_branch.unlock)
+
+    def test_break_lock_reports_target(self):
+        """``brz break-lock`` names the location even when no lock is held."""
+        tree = self.make_branch_and_tree("unlocked-tree")
+        _out, err = self.run_bzr(["break-lock"], working_dir="unlocked-tree")
+        target = urlutils.local_path_from_url(tree.controldir.user_url)
+        self.assertEqual(f"Checking for locks at {target}\n", err)
 
 
 class TestConfigBreakLock(tests.TestCaseWithTransport):
