@@ -223,7 +223,9 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         self.overrideAttr(msgeditor, "edit_commit_message", lambda *a, **k: "body")
 
         def send_email(connection, message):
-            raise smtp_connection.SMTPAuthenticationRequired("530 Authentication Required")
+            raise smtp_connection.SMTPAuthenticationRequired(
+                "530 Authentication Required"
+            )
 
         self.overrideAttr(smtp_connection.SMTPConnection, "send_email", send_email)
         self.run_bzr_error(
