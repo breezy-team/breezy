@@ -8461,7 +8461,10 @@ class cmd_clean_tree(Command):
             help="Shortcut for --unknown --ignored --detritus.",
         ),
         Option("dry-run", help="Show files to delete instead of deleting them."),
-        Option("force", help="Do not prompt before deleting."),
+        Option(
+            "force",
+            help="Skip confirmation and retry deletion of read-only files.",
+        ),
     ]
 
     def run(
@@ -8482,15 +8485,14 @@ class cmd_clean_tree(Command):
             detritus = True
         if not (unknown or ignored or detritus):
             unknown = True
-        if dry_run:
-            force = True
         clean_tree(
             directory,
             unknown=unknown,
             ignored=ignored,
             detritus=detritus,
             dry_run=dry_run,
-            no_prompt=force,
+            no_prompt=force or dry_run,
+            force=force,
         )
 
 

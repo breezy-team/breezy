@@ -70,19 +70,13 @@ class TestCleanTree(TestCaseInTempDir):
         """Ensure delete_items issues warnings on EACCES. (bug #430785)."""
 
         def _dummy_unlink(path):
-            """unlink() files other than files named '0foo' / 'subdir0'."""
-            # subdir0 is a directory on disk; attempting to unlink it yields
-            # EISDIR which is not retried by the force-unlink helper.
+            """unlink() files other than files named '0foo'."""
             if path.endswith("0foo"):
                 # Simulate 'permission denied' error.
                 # This should show up as a warning for the
                 # user.
                 e = OSError()
                 e.errno = errno.EACCES
-                raise e
-            if path.endswith("subdir0"):
-                e = OSError()
-                e.errno = errno.EISDIR
                 raise e
 
         def _dummy_rmtree(path, ignore_errors=False, onerror=None):
@@ -123,13 +117,11 @@ class TestCleanTree(TestCaseInTempDir):
         self.assertRaises(OSError, clean_tree, ".", unknown=True, no_prompt=True)
 
     def test_clean_tree_read_only_file(self):
-        """clean-tree can delete a write-protected file.
+        """Only force mode retries deletion of a write-protected file.
 
         The retry simulates the Windows semantics where ``os.unlink``
         refuses to remove a read-only file until it is chmod'ed writable.
         """
-        from .. import clean_tree as _clean_tree
-
         ControlDir.create_standalone_workingtree(".")
         self.build_tree_contents([("ro-file", b"content")])
 
@@ -137,11 +129,11 @@ class TestCleanTree(TestCaseInTempDir):
         real_chmod = os.chmod
         chmods = []
 
-        def readonly_unlink(path):
+        def readonly_unlink(path, **kwargs):
             # Simulate Windows: refuse to delete if we haven't chmod'ed it.
             if path.endswith("ro-file") and "ro-file" not in chmods:
                 raise OSError(errno.EACCES, "read-only", path)
-            return real_unlink(path)
+            return real_unlink(path, **kwargs)
 
         def record_chmod(path, mode):
             if path.endswith("ro-file"):
@@ -151,5 +143,17 @@ class TestCleanTree(TestCaseInTempDir):
         self.overrideAttr(os, "unlink", readonly_unlink)
         self.overrideAttr(os, "chmod", record_chmod)
         clean_tree(".", unknown=True, no_prompt=True)
+        self.assertPathExists("ro-file")
+        self.assertEqual([], chmods)
+        self.run_bzr("clean-tree --force --dry-run")
+        self.assertPathExists("ro-file")
+        self.assertEqual([], chmods)
+        self.run_bzr("clean-tree --force")
         self.assertPathDoesNotExist("ro-file")
+        self.assertEqual(["ro-file"], chmods)
+
+        chmods.clear()
+        self.build_tree(["nested/", "nested/ro-file"])
+        self.run_bzr("clean-tree --force")
+        self.assertPathDoesNotExist("nested")
         self.assertEqual(["ro-file"], chmods)

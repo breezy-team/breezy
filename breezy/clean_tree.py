@@ -58,6 +58,7 @@ def clean_tree(
     detritus=False,
     dry_run=False,
     no_prompt=False,
+    force=False,
 ):
     """Remove files in the specified classes from the tree."""
     tree = WorkingTree.open_containing(directory)[0]
@@ -76,7 +77,7 @@ def clean_tree(
             if not ui.ui_factory.get_boolean(prompt):
                 ui.ui_factory.note(gettext("Canceled"))
                 return 0
-        delete_items(deletables, dry_run=dry_run)
+        delete_items(deletables, dry_run=dry_run, force=force)
 
 
 def _filter_out_nested_controldirs(deletables):
@@ -118,26 +119,28 @@ def _force_unlink(path):
         os.unlink(path)
 
 
-def delete_items(deletables, dry_run=False):
+def delete_items(deletables, dry_run=False, force=False):
     """Delete files in the deletables iterable."""
+
+    unlink = _force_unlink if force else os.unlink
 
     def onerror(function, path, excinfo):
         """Show warning for errors seen by rmtree."""
         exc = excinfo[1]
-        # Handle EACCES during file removal: retry read-only files by
-        # chmodding them writable; if the retry also fails, warn rather
-        # than abort the whole operation.
+        # Retry permission failures during file removal only in force mode.
         if (
-            function is os.remove
+            (function is os.remove or (force and function is os.unlink))
             and isinstance(exc, OSError)
             and exc.errno == errno.EACCES
         ):
-            try:
-                _force_unlink(path)
-                return
-            except OSError:
-                ui.ui_factory.show_warning(gettext("unable to remove %s") % path)
-                return
+            if force:
+                try:
+                    unlink(path)
+                    return
+                except OSError:
+                    pass
+            ui.ui_factory.show_warning(gettext("unable to remove %s") % path)
+            return
         # Other errors are re-raised with the original traceback.
         raise exc
 
@@ -151,7 +154,7 @@ def delete_items(deletables, dry_run=False):
                 shutil.rmtree(path, onerror=onerror)
             else:
                 try:
-                    _force_unlink(path)
+                    unlink(path)
                     note("  " + subp)
                 except OSError as e:
                     # We handle only permission error here
