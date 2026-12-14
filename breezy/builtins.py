@@ -6709,9 +6709,14 @@ class cmd_break_lock(Command):
     takes_options = [
         Option("config", help="LOCATION is the directory where the config lock is."),
         Option("force", help="Do not ask for confirmation before breaking the lock."),
+        Option(
+            "local",
+            help="Break only the local working-tree lock without "
+            "contacting the master branch of a checkout.",
+        ),
     ]
 
-    def run(self, location=None, config=False, force=False):
+    def run(self, location=None, config=False, force=False, local=False):
         if location is None:
             location = "."
         if force:
@@ -6721,10 +6726,23 @@ class cmd_break_lock(Command):
                 {"breezy.lockdir.break": True, "breezy.lockdir.break_live": True},
             )
         if config:
+            if local:
+                raise errors.CommandError(
+                    gettext("--local cannot be combined with --config")
+                )
             conf = _mod_config.LockableConfig(file_name=location)
             conf.break_lock()
+            return
+        control, _relpath = controldir.ControlDir.open_containing(location)
+        if local:
+            try:
+                wt = control.open_workingtree()
+            except (errors.NoWorkingTree, errors.NotLocalUrl) as exc:
+                raise errors.CommandError(
+                    gettext("--local requires a local working tree")
+                ) from exc
+            wt.break_lock()
         else:
-            control, _relpath = controldir.ControlDir.open_containing(location)
             try:
                 control.break_lock()
             except NotImplementedError:
