@@ -152,6 +152,24 @@ added:
             in template
         )
 
+    def test_commit_template_and_diff_with_exclude(self):
+        """Only included paths contribute to the --show-diff block."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents(
+            [
+                ("keep", b"=== added file 'don't show'\n"),
+                ("don't show", b"drop contents\n"),
+            ]
+        )
+        tree.add(["keep", "don't show"])
+        template = make_commit_message_template_encoded(
+            tree, None, diff=True, output_encoding="utf8", exclude=["don't show"]
+        )
+        self.assertIn(b"keep", template)
+        self.assertIn(b"+=== added file 'don't show'\n", template)
+        # The excluded file should not appear in the diff section.
+        self.assertNotIn(b"drop contents", template)
+
     def make_do_nothing_editor(self, basename="fed"):
         if sys.platform == "win32":
             name = basename + ".bat"

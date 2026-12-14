@@ -550,6 +550,7 @@ def show_diff_trees(
     format_cls=None,
     context=DEFAULT_CONTEXT_AMOUNT,
     sequence_matcher=None,
+    exclude=None,
 ):
     """Show in text form the changes from one tree to another.
 
@@ -563,6 +564,7 @@ def show_diff_trees(
         otherwise is supposed to be utf8
     :param format_cls: Formatter class (DiffTree subclass)
     :param sequence_matcher: SequenceMatcher class to use for internal diffs
+    :param exclude: Skip changes whose old or new path is under these paths.
     """
     if context is None:
         context = DEFAULT_CONTEXT_AMOUNT
@@ -586,6 +588,8 @@ def show_diff_trees(
             context_lines=context,
             sequence_matcher=sequence_matcher,
         )
+        if exclude:
+            return differ.show_diff(specific_files, extra_trees, exclude=exclude)
         return differ.show_diff(specific_files, extra_trees)
 
 
@@ -1200,19 +1204,22 @@ class DiffTree:
             old_tree, new_tree, to_file, path_encoding, diff_text, extra_factories
         )
 
-    def show_diff(self, specific_files, extra_trees=None):
+    def show_diff(self, specific_files, extra_trees=None, *, exclude=None):
         """Write tree diff to self.to_file.
 
         :param specific_files: the specific files to compare (recursive)
         :param extra_trees: extra trees to use for mapping paths to file_ids
+        :param exclude: paths to exclude from the diff
         """
         try:
+            if exclude:
+                return self._show_diff(specific_files, extra_trees, exclude=exclude)
             return self._show_diff(specific_files, extra_trees)
         finally:
             for differ in self.differs:
                 differ.finish()
 
-    def _show_diff(self, specific_files, extra_trees):
+    def _show_diff(self, specific_files, extra_trees, *, exclude=None):
         # TODO: Generation of pseudo-diffs for added/deleted files could
         # be usefully made into a much faster special case.
         iterator = self.new_tree.iter_changes(
@@ -1221,6 +1228,10 @@ class DiffTree:
             extra_trees=extra_trees,
             require_versioned=True,
         )
+        if exclude:
+            from .commit import filter_excluded
+
+            iterator = filter_excluded(iterator, exclude)
         has_changes = 0
 
         def changes_key(change):

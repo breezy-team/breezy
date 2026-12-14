@@ -4722,6 +4722,7 @@ class cmd_commit(Command):
                         selected_list,
                         diff=show_diff,
                         output_encoding=osutils.get_user_encoding(),
+                        exclude=exclude,
                     ),
                     start_message=my_message.encode(osutils.get_user_encoding()),
                 )
@@ -4737,6 +4738,7 @@ class cmd_commit(Command):
                     selected_list,
                     diff=show_diff,
                     output_encoding=osutils.get_user_encoding(),
+                    exclude=exclude,
                 )
                 # start_message is the template generated from hooks
                 # XXX: Warning - looks like hooks return unicode,
