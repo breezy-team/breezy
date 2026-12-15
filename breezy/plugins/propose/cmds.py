@@ -409,6 +409,7 @@ class cmd_my_merge_proposals(Command):  # noqa: D101
             forge: Specific forge to query.
             base_url: Base URL filter for proposals.
         """
+        failed = False
         for instance in _mod_forge.iter_forge_instances(forge=forge):
             if base_url is not None and instance.base_url != base_url:
                 continue
@@ -435,8 +436,11 @@ class cmd_my_merge_proposals(Command):  # noqa: D101
                         self.outf.write("\n")
             except _mod_forge.ForgeLoginRequired:
                 warning("Skipping %s, login required.", instance)
-            except (errors.BzrError, transport_errors.TransportError) as e:
+            except transport_errors.TransportError as e:
                 warning("Skipping %s: %s", instance, e)
+                failed = True
+        if failed:
+            return 1
 
 
 class cmd_land_merge_proposal(Command):  # noqa: D101
@@ -541,6 +545,7 @@ class cmd_forges(Command):  # noqa: D101
 
     def run(self):
         """Execute the forge-whoami command to show current user information."""
+        failed = False
         for instance in _mod_forge.iter_forge_instances():
             try:
                 current_user = instance.get_current_user()
@@ -552,8 +557,9 @@ class cmd_forges(Command):  # noqa: D101
             except _mod_forge.ForgeLoginRequired:
                 warning("Skipping %s, login required.", instance)
                 continue
-            except (errors.BzrError, transport_errors.TransportError) as e:
+            except transport_errors.TransportError as e:
                 warning("Skipping %s: %s", instance, e)
+                failed = True
                 continue
             if current_user is not None:
                 if current_user_url is not None:
@@ -576,3 +582,5 @@ class cmd_forges(Command):  # noqa: D101
                     gettext("%s (%s) - not logged in\n")
                     % (instance.name, instance.base_url)
                 )
+        if failed:
+            return 1
