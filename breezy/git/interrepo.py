@@ -194,11 +194,13 @@ class InterToLocalGitRepository(InterToGitRepository):
                 return False
         return self._commit_needs_fetching(sha_id)
 
-    def missing_revisions(self, stop_revisions, depth=None):
+    def missing_revisions(self, stop_revisions, depth=None, shallow=None):
         """Find the revisions that are missing from the target repository.
 
         :param stop_revisions: Revisions to check for (tuples with
             Git SHA1, bzr revid)
+        :param shallow: The target's shallow commits, read from the target
+            if not given
         :return: sequence of missing revisions, in topological order
         :raise: NoSuchRevision if the stop_revisions are not present in
             the source
@@ -223,18 +225,26 @@ class InterToLocalGitRepository(InterToGitRepository):
                     raise AssertionError
                 stop_revids.append((revid, 1))
         missing = set()
+        seen = set()
+        if shallow is None:
+            shallow = self.target._git.get_shallow()
+        # A present commit can still lead to the boundary, so walk through it.
+        deepen = depth is not None and bool(shallow)
         graph = self.source.get_graph()
         with ui.ui_factory.nested_progress_bar() as pb:
             while stop_revids:
                 new_stop_revids = {}
                 for revid, revid_depth in stop_revids:
+                    if revid in seen:
+                        continue
+                    seen.add(revid)
                     sha1 = revid_sha_map.get(revid)
-                    if revid not in missing and self._revision_needs_fetching(
-                        sha1, revid
-                    ):
+                    if self._revision_needs_fetching(sha1, revid):
                         missing.add(revid)
-                        if depth is None or revid_depth < depth:
-                            new_stop_revids[revid] = revid_depth
+                    elif not deepen or revid == NULL_REVISION:
+                        continue
+                    if depth is None or revid_depth < depth:
+                        new_stop_revids[revid] = revid_depth
                 stop_revids = set()
                 parent_map = graph.get_parent_map(new_stop_revids.keys())
                 for revid, parent_revids in parent_map.items():
@@ -340,7 +350,9 @@ class InterToLocalGitRepository(InterToGitRepository):
                         self.source, self.target, self.mapping, bzr_revid
                     )
         with self.source_store.lock_read():
-            todo = list(self.missing_revisions(revs, depth=depth))[:limit]
+            old_shallow = self.target._git.get_shallow()
+            missing = self.missing_revisions(revs, depth=depth, shallow=old_shallow)
+            todo = list(missing)[:limit]
             revidmap = {}
             with ui.ui_factory.nested_progress_bar() as pb:
                 object_generator = MissingObjectsIterator(
@@ -357,6 +369,25 @@ class InterToLocalGitRepository(InterToGitRepository):
                             self.mapping.revision_id_bzr_to_foreign(old_revid)
                     revidmap[old_revid] = (git_sha, new_revid)
                 self.target_store.add_objects(object_generator)
+                if depth is not None or old_shallow:
+                    # Mark the new commits whose parents are not all present, and
+                    # unmark the old boundary commits whose parents this fetch added.
+                    store = self.target_store
+                    fetched = {sha for sha, _revid in revidmap.values()}
+                    shallow = {
+                        sha
+                        for sha in fetched
+                        if any(p not in store for p in store[sha].parents)
+                    }
+                    unshallow = {
+                        sha
+                        for sha in old_shallow
+                        if sha in store
+                        and not fetched.isdisjoint(store[sha].parents)
+                        and all(p in store for p in store[sha].parents)
+                    }
+                    if shallow or unshallow:
+                        self.target._git.update_shallow(shallow, unshallow)
                 return revidmap
 
     def fetch(
@@ -495,6 +526,13 @@ class InterFromGitRepository(InterRepository):
         """Return the set of SHA1s that form the target's shallow boundary."""
         return set()
 
+    def _missing_wants(self, potential, depth):
+        """Reduce potential wants to those the target still needs."""
+        if depth is not None and self._target_shallow():
+            # Like git fetch-pack, leave it to the source to send what is missing.
+            return list(potential)
+        return list(potential - self._target_has_shas(potential))
+
     def get_determine_wants_heads(self, wants, include_tags=False, tag_selector=None):
         """Get a determine_wants function for specific heads.
 
@@ -527,12 +565,7 @@ class InterFromGitRepository(InterRepository):
                     if sha == ZERO_SHA:
                         continue
                     potential.add(sha)
-            have = self._target_has_shas(potential)
-            if depth is not None:
-                # Commits present only as a shallow boundary must stay in the
-                # wants so the fetch can deepen past them.
-                have -= self._target_shallow()
-            return list(potential - have)
+            return self._missing_wants(potential, depth)
 
         return determine_wants
 
@@ -628,7 +661,7 @@ class InterGitNonGitRepository(InterFromGitRepository):
             if v == ZERO_SHA:
                 continue
             potential.add(self.source.controldir.get_peeled(k) or v)
-        return list(potential - self._target_has_shas(potential))
+        return self._missing_wants(potential, depth)
 
     def _warn_slow(self):
         if not config.GlobalConfig().suppress_warning("slow_intervcs_push"):
@@ -748,6 +781,8 @@ class InterRemoteGitNonGitRepository(InterGitNonGitRepository):
         self, determine_wants, mapping, limit=None, lossy=False, depth=None
     ):
         """See `InterGitNonGitRepository`."""
+        if depth is not None:
+            raise FetchDepthUnsupported(self)
         self._warn_slow()
         store = get_object_store(self.target, mapping)
         with store.lock_write():
@@ -1025,7 +1060,7 @@ class InterGitGitRepository(InterFromGitRepository):
             for k, v in refs.items()
             if v != ZERO_SHA and not k.endswith(PEELED_TAG_SUFFIX)
         }
-        return list(potential - self._target_has_shas(potential))
+        return self._missing_wants(potential, depth)
 
 
 class InterLocalGitLocalGitRepository(InterGitGitRepository):
