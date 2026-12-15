@@ -87,6 +87,18 @@ class NotMergeRequestUrl(errors.BzrError):
         self.url = url
 
 
+class UnknownLabels(errors.BzrError):
+    """Raised when a repository has no labels with the given names."""
+
+    _fmt = "No such labels in %(full_name)s: %(labels)s"
+
+    def __init__(self, full_name, labels):
+        """Initialize with the repository and the missing label names."""
+        errors.BzrError.__init__(self)
+        self.full_name = full_name
+        self.labels = ", ".join(labels)
+
+
 class DifferentGiteaInstances(errors.BzrError):
     """Raised when source and target branches live on different Gitea instances."""
 
@@ -534,6 +546,22 @@ class Gitea(Forge):
             "base": base,
             "body": body,
         }
+        if labels:
+            repo_labels = list(self._list_paged(f"repos/{base_full_name}/labels"))
+            org_labels = []
+            if not set(labels) <= {label["name"] for label in repo_labels}:
+                owner = base_full_name.split("/")[0]
+                try:
+                    org_labels = list(self._list_paged(f"orgs/{owner}/labels"))
+                except transport_errors.UnexpectedHttpStatus as e:
+                    # The owner is a user, not an organization.
+                    if e.code != 404:
+                        raise
+            ids = {label["name"]: label["id"] for label in org_labels + repo_labels}
+            missing = [name for name in labels if name not in ids]
+            if missing:
+                raise UnknownLabels(base_full_name, missing)
+            data["labels"] = [ids[name] for name in labels]
         if assignees:
             data["assignees"] = assignees
         response = self._api_json_request("POST", path, data)
@@ -948,6 +976,7 @@ class GiteaMergeProposalBuilder(MergeProposalBuilder):
             head=head,
             base=self.target_branch_name,
             body=description,
+            labels=labels,
             assignees=reviewers,
         )
         return GiteaMergeProposal(self.gitea, pr)
