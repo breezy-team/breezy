@@ -147,17 +147,24 @@ class CommandRegistry(registry.Registry):
             self._alias_dict[a] = k_unsquished
         return previous
 
-    def register_lazy(self, command_name, aliases, module_name):
+    def register_lazy(self, command_name, aliases, module_name, override=False):
         """Register a command without loading its module.
 
         Args:
           command_name: The primary name of the command.
           aliases: A list of aliases for the command.
           module_name: The module that the command lives in.
+          override: If true, replace an existing registration for a command
+            of the same name.
         """
         key = self._get_name(command_name)
         registry.Registry.register_lazy(
-            self, key, module_name, command_name, info=CommandInfo(aliases)
+            self,
+            key,
+            module_name,
+            command_name,
+            info=CommandInfo(aliases),
+            override_existing=override,
         )
         for a in aliases:
             self._alias_dict[a] = key
