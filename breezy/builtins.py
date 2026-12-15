@@ -4189,6 +4189,27 @@ class cmd_local_time_offset(Command):
         self.outf.write("{}\n".format(osutils.local_time_offset()))
 
 
+def _expand_bug_braces(bugs):
+    """Yield one bug identifier per element, expanding ``tag:{a,b,c}`` forms.
+
+    ``brz commit --fixes lp:{1,2,3}`` expands to three ``lp:N`` entries so
+    the caller doesn't have to repeat ``--fixes`` for each bug.
+    Entries without braces are yielded unchanged.
+    """
+    import re as _re
+
+    pattern = _re.compile(r"^(?P<prefix>[^{}]*)\{(?P<body>[^{}]+)\}(?P<suffix>[^{}]*)$")
+    for bug in bugs:
+        m = pattern.match(bug)
+        if m is None:
+            yield bug
+            continue
+        prefix = m.group("prefix")
+        suffix = m.group("suffix")
+        for item in m.group("body").split(","):
+            yield prefix + item.strip() + suffix
+
+
 class cmd_commit(Command):
     __doc__ = """Commit changes into a new revision.
 
@@ -4332,7 +4353,7 @@ class cmd_commit(Command):
     def _iter_bug_urls(self, bugs, branch, status):
         default_bugtracker = None
         # Configure the properties for bug fixing attributes.
-        for bug in bugs:
+        for bug in _expand_bug_braces(bugs):
             tokens = bug.split(":")
             if len(tokens) == 1:
                 if default_bugtracker is None:
