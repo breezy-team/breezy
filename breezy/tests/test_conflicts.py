@@ -1331,7 +1331,7 @@ $ brz commit -m 'create file on trunk'
 # Create a debian branch based on trunk
 $ cd ..
 $ brz branch trunk -r 1 debian
-2>Branched 1 revision.
+2>Branched 1 mainline revision.
 $ cd debian
 $ mkdir dir
 $ brz add

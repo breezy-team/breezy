@@ -70,7 +70,7 @@ class TestBranch(tests.TestCaseWithTransport):
         self.assertEqual("", err)
         out, err = self.run_bzr("branch a file:b,branch=thiswasa")
         self.assertEqual("", out)
-        self.assertEqual("Branched 2 revisions.\n", err)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
         out, err = self.run_bzr("branches b")
         self.assertEqual("  orig\n  thiswasa\n", out)
         self.assertEqual("", err)
@@ -87,7 +87,7 @@ class TestBranch(tests.TestCaseWithTransport):
             "branch {},branch=somecolo".format(local_path_to_url("b/a"))
         )
         self.assertEqual("", out)
-        self.assertEqual("Branched 0 revisions.\n", err)
+        self.assertEqual("Branched 0 mainline revisions.\n", err)
         self.assertPathExists("a")
 
     def test_from_name(self):
@@ -99,7 +99,7 @@ class TestBranch(tests.TestCaseWithTransport):
             "branch -b somecolo {}".format(local_path_to_url("b/a"))
         )
         self.assertEqual("", out)
-        self.assertEqual("Branched 0 revisions.\n", err)
+        self.assertEqual("Branched 0 mainline revisions.\n", err)
         self.assertPathExists("a")
 
     def test_branch_broken_pack(self):
@@ -463,7 +463,7 @@ class TestBranchStacked(tests.TestCaseWithTransport):
         # mainline.
         out, err = self.run_bzr(["branch", "branch", "newbranch"])
         self.assertEqual("", out)
-        self.assertEqual("Branched 2 revisions.\n", err)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
         # it should have preserved the branch format, and so it should be
         # capable of supporting stacking, but not actually have a stacked_on
         # branch configured
@@ -597,7 +597,7 @@ class TestBranchParentLocation(test_switch.TestSwitchParentLocationBase):
                 $ brz checkout {option} repo/trunk checkout
                 $ cd checkout
                 $ brz branch --switch ../repo/trunk ../repo/branched
-                2>Branched 0 revisions.
+                2>Branched 0 mainline revisions.
                 2>Tree is up to date at revision 0.
                 2>Switched to branch:...branched...
                 $ cd ..

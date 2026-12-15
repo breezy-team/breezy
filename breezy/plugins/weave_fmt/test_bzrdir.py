@@ -484,7 +484,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -521,7 +521,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions

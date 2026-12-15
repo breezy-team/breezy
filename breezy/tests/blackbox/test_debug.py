@@ -49,5 +49,5 @@ class TestDebugBytes(tests.TestCaseWithTransport):
                 remote_trans.base
             )
         )
-        self.assertContainsRe(err, b"Branched 1 revision")
+        self.assertContainsRe(err, b"Branched 1 mainline revision")
         self.assertContainsRe(err, b"Transferred:.*kB")

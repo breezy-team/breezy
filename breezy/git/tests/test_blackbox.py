@@ -106,10 +106,7 @@ class TestGitBlackBox(ExternalBase):
 
         _output, error = self.run_bzr(["branch", "gitbranch", "bzrbranch"])
         errlines = error.splitlines(False)
-        self.assertTrue(
-            "Branched 1 revision(s)." in errlines or "Branched 1 revision." in errlines,
-            errlines,
-        )
+        self.assertIn("Branched 1 mainline revision.", errlines)
 
     def test_checkout(self):
         os.mkdir("gitbranch")
