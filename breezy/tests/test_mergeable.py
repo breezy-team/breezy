@@ -31,7 +31,7 @@ class TestReadMergeableFromUrl(tests.TestCaseWithTransport):
         class FooService:
             """A directory service that always returns source."""
 
-            def look_up(self, name, url):
+            def look_up(self, name, url, purpose=None):
                 return "source"
 
         directories.register("foo:", FooService, "Testing directory service")

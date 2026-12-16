@@ -127,7 +127,7 @@ def cvs_to_url(location):
     )
 
 
-def location_to_url(location, purpose=None):
+def location_to_url(location, purpose=None, base=None):
     """Determine a fully qualified URL from a location string.
 
     This will try to interpret location as both a URL and a directory path. It
@@ -135,6 +135,9 @@ def location_to_url(location, purpose=None):
 
     :param location: Unicode or byte string object with a location
     :param purpose: Intended method of access (None, 'read' or 'write')
+    :param base: Base directory used when resolving branch-relative aliases
+        (``:parent``, ``:push``, etc.).  Defaults to the current working
+        directory.
     :raise InvalidURL: If the location is already a URL, but not valid.
     :return: Byte string with resulting URL
     """
@@ -149,7 +152,7 @@ def location_to_url(location, purpose=None):
 
     from .directory_service import directories
 
-    location = directories.dereference(location, purpose)
+    location = directories.dereference(location, purpose, base=base)
 
     # Catch any URLs which are passing Unicode rather than ASCII
     try:

@@ -63,7 +63,7 @@ class DirectoryServiceRegistry(registry.Registry):
 
     Each item registered should be a factory of objects that provide a look_up
     method, as invoked by dereference.  Specifically, look_up should accept a
-    name and URL, and return a URL.
+    name, URL, and a purpose keyword argument, and return a URL.
     """
 
     def help_text(self, topic=None):
@@ -89,7 +89,7 @@ class DirectoryServiceRegistry(registry.Registry):
         lines.append("See also ``brz help urlspec`` and ``brz help location-alias``.")
         return "\n".join(lines) + "\n"
 
-    def dereference(self, url, purpose=None):
+    def dereference(self, url, purpose=None, base=None):
         """Dereference a supplied URL if possible.
 
         URLs that match a registered directory service prefix are looked up in
@@ -100,6 +100,8 @@ class DirectoryServiceRegistry(registry.Registry):
 
         :param url: The URL to dereference
         :param purpose: Purpose of the URL ('read', 'write' or None - if not declared)
+        :param base: Base directory used to resolve branch-relative aliases
+            (e.g. ``:parent``).  Defaults to the current working directory.
         :return: The dereferenced URL if applicable, the input URL otherwise.
         """
         match = self.get_prefix(url)
@@ -108,10 +110,10 @@ class DirectoryServiceRegistry(registry.Registry):
         service, name = match
         directory = service()
         try:
-            return directory.look_up(name, url, purpose=purpose)
+            return directory.look_up(name, url, purpose=purpose, base=base)
         except TypeError:
-            # Compatibility for plugins written for Breezy < 3.0.0
-            return directory.look_up(name, url)
+            # Compatibility for plugins that do not accept `base`.
+            return directory.look_up(name, url, purpose=purpose)
 
 
 directories = DirectoryServiceRegistry()
@@ -120,12 +122,14 @@ directories = DirectoryServiceRegistry()
 class Directory:
     """Abstract directory lookup class."""
 
-    def look_up(self, name, url, purpose=None):
+    def look_up(self, name, url, purpose=None, base=None):
         """Look up an entry in a directory.
 
         :param name: Directory name
         :param url: The URL to dereference
         :param purpose: Purpose of the URL ('read', 'write' or None - if not declared)
+        :param base: Base directory used to resolve branch-relative aliases.
+            If ``None``, the current working directory is used.
         :return: The dereferenced URL if applicable, the input URL otherwise.
         """
         raise NotImplementedError(self.look_up)
@@ -166,8 +170,10 @@ class AliasDirectory(Directory):
     )
     branch_aliases.register("this", lambda b: b.base, help="This branch.")
 
-    def look_up(self, name, url, purpose=None):
-        branch = _mod_branch.Branch.open_containing(".")[0]
+    def look_up(self, name, url, purpose=None, base=None):
+        if base is None:
+            base = "."
+        branch = _mod_branch.Branch.open_containing(base)[0]
         parts = url.split("/", 1)
         if len(parts) == 2:
             name, extra = parts
