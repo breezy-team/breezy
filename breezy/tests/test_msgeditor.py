@@ -69,7 +69,9 @@ class MsgEditorTest(TestCaseWithTransport):
         template = msgeditor.make_commit_message_template(working_tree, None)
         self.assertEqualDiff(
             template,
-            """\
+            msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER
+            + """\
+
 added:
   hell\u00d8
 """,
@@ -100,7 +102,9 @@ added:
         template = msgeditor.make_commit_message_template(working_tree, None)
         self.assertEqualDiff(
             template,
-            """\
+            msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER
+            + """\
+
 pending merges:
   Bilbo Baggins 2009-01-29 Feature X finished.
     Bilbo Baggins 2009-01-28 Feature X work.
@@ -116,10 +120,14 @@ pending merges:
         )
         self.assertEqualDiff(
             template,
-            """\
+            (
+                msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER
+                + """\
+
 added:
   hell\u00d8
-""".encode(),
+"""
+            ).encode(),
         )
 
     def test_commit_template_and_diff(self):
