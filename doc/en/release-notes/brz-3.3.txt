@@ -379,6 +379,11 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * ``brz unbind`` on a branch whose format does not support binding
+   now says so instead of telling the user to upgrade.  The real
+   command for e.g. a lightweight checkout is ``brz reconfigure``.
+   (#716006, Jelmer Vernooĳ)
+
 brz 3.3.26
 ##########
 
