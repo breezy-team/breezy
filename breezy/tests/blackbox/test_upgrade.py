@@ -86,8 +86,6 @@ class TestWithUpgradableBranches(TestCaseWithTransport):
         """``brz upgrade`` run from a subdirectory finds the enclosing branch."""
         self.make_current_format_branch_and_checkout()
         burl = self.get_transport("current_format_branch").local_abspath(".")
-        import os
-
         os.mkdir(burl + "/sub")
         (out, _err) = self.run_bzr(
             "upgrade", working_dir="current_format_branch/sub", retcode=0
