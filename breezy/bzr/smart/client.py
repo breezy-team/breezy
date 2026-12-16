@@ -24,7 +24,6 @@ from breezy.bzr.smart import request as _mod_request
 )
 
 from dataclasses import dataclass
-from typing import Optional
 
 import breezy
 
@@ -36,8 +35,8 @@ from . import message, protocol
 class ServerInfo:
     """Information reported by a remote smart server's ``hello`` response."""
 
-    protocol_version: Optional[str]
-    software_version: Optional[str]
+    protocol_version: str | None
+    software_version: str | None
 
 
 class _SmartClient:
