@@ -498,6 +498,22 @@ class ControlDir(ControlComponent):
         if br_to is None:
             # We have a repository but no branch, copy the revisions, and then
             # create a branch.
+            if (
+                repository_to.controldir.user_url == self.user_url
+                and repository_to.is_shared()
+            ):
+                location = urlutils.unescape_for_display(self.user_url, "utf-8")
+                trace.warning(
+                    gettext(
+                        "Pushing a branch into the root of a shared "
+                        "repository at %s. This hides existing branches "
+                        "in that repository; push into a subdirectory "
+                        "instead, e.g. '%s/%s', to avoid this."
+                    ),
+                    location,
+                    location.rstrip("/"),
+                    source.nick or "branch",
+                )
             if revision_id is None:
                 # No revision supplied by the user, default to the branch
                 # revision
