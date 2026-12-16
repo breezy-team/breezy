@@ -21,7 +21,6 @@ from breezy.tests.per_branch import TestCaseWithBranch
 
 
 class TestHasRevision(TestCaseWithBranch):
-
     def test_null_revision(self):
         branch = self.make_branch("branch")
         self.assertTrue(branch.has_revision(NULL_REVISION))
