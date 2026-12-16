@@ -1485,6 +1485,7 @@ class TestSmartTCPServer(tests.TestCase):
             log,
             DocTestMatches(
                 """\
+    INFO  accepted connection from 127.0.0.1:...
     INFO  Requested to stop gracefully
 ... Stopping SmartServerSocketStreamMedium(client=('127.0.0.1', ...
 """,
