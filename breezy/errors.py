@@ -33,9 +33,14 @@ The module includes exceptions for:
 - User interface errors (CommandError)
 """
 
+from builtins import ConnectionError
+
+# Moved to dromedary and vcsgraph, still importable from here
+from dromedary.errors import NotADirectory, NotLocalUrl, PermissionDenied  # noqa: F401
 from vcsgraph.errors import (  # noqa: F401
     GraphCycleError,
     NoCommonAncestor,
+    RevisionNotPresent,
 )
 
 # TODO: is there any value in providing the .args field used by standard
