@@ -429,11 +429,7 @@ class cmd_status(Command):
             no_pending = True
         if tree is None:
             # No working tree: only a two-revision comparison is meaningful.
-            if (
-                revision is None
-                or len(revision) != 2
-                or revision[1].spec is None
-            ):
+            if revision is None or len(revision) != 2 or revision[1].spec is None:
                 raise errors.NoWorkingTree(branch.user_url)
             self._show_branch_status(
                 branch=branch,
