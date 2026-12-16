@@ -818,6 +818,11 @@ brz 3.3.26
    the full history rather than walking directly between the two
    tips. (#557307, Jelmer Vernooĳ)
 
+ * ``brz modified`` and ``brz added`` no longer quote filenames
+   containing spaces or special characters. Use ``--null`` with
+   ``xargs -0`` to pass filenames containing spaces safely.
+   (#544297, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 
