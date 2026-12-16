@@ -411,7 +411,7 @@ class TestNonAscii(tests.TestCaseWithTransport):
 
         txt = self.run_bzr_decode("modified")
         self._check_OSX_can_roundtrip(self.info["filename"])
-        self.assertEqual('"' + fname + '"' + "\n", txt)
+        self.assertEqual(fname + "\n", txt)
 
         self.run_bzr_decode("modified", encoding="ascii", fail=True)
 
@@ -421,7 +421,7 @@ class TestNonAscii(tests.TestCaseWithTransport):
         self.wt.add(fname)
 
         txt = self.run_bzr_decode("added")
-        self.assertEqual('"' + fname + '"' + "\n", txt)
+        self.assertEqual(fname + "\n", txt)
 
         self.run_bzr_decode("added", encoding="ascii", fail=True)
 
