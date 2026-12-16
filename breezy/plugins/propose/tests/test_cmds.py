@@ -20,8 +20,8 @@ from io import StringIO
 
 from dromedary import errors as transport_errors
 
+from .... import errors, registry
 from .... import forge as _mod_forge
-from .... import registry
 from ....forge import Forge, ForgeLoginRequired, MergeProposal
 from ....tests import TestCase
 from ..cmds import cmd_forges, cmd_my_merge_proposals
@@ -130,15 +130,15 @@ class BrokenUserUrlForge(SampleForge):
 
 
 class BuggyForge(SampleForge):
-    """Forge with a plain bug in it."""
+    """Forge that hits an internal breezy error."""
 
     forge_name = "buggy"
 
     def get_current_user(self):
-        raise ValueError("this is a bug, not a forge error")
+        raise errors.InternalBzrError("this is a bug, not a forge error")
 
     def iter_my_proposals(self, status="open", author=None):
-        raise ValueError("this is a bug, not a forge error")
+        raise errors.InternalBzrError("this is a bug, not a forge error")
 
 
 class ForgeWalkTestCase(TestCase):
@@ -157,9 +157,9 @@ class ForgeWalkTestCase(TestCase):
         for forge_cls in forge_clses:
             _mod_forge.forges.register(forge_cls.forge_name, forge_cls)
 
-    def run_command(self, command, **kwargs):
+    def run_command(self, command, retcode=None, **kwargs):
         command.outf = StringIO()
-        command.run(**kwargs)
+        self.assertEqual(retcode, command.run(**kwargs))
         return command.outf.getvalue()
 
 
@@ -198,20 +198,20 @@ class CmdForgesTests(ForgeWalkTestCase):
     def test_skips_a_forge_with_broken_credentials(self):
         self.register(BrokenCredentialsForge, SampleForge)
         self.assertContainsRe(
-            self.run_command(cmd_forges()), "^sample .* user: sampleuser"
+            self.run_command(cmd_forges(), retcode=1), "^sample .* user: sampleuser"
         )
         self.assertContainsRe(self.get_log(), "Skipping brokencredentials")
 
     def test_skips_a_forge_that_cannot_look_up_the_user_url(self):
         self.register(BrokenUserUrlForge, SampleForge)
         self.assertContainsRe(
-            self.run_command(cmd_forges()), "^sample .* user: sampleuser"
+            self.run_command(cmd_forges(), retcode=1), "^sample .* user: sampleuser"
         )
         self.assertContainsRe(self.get_log(), "Skipping brokenuserurl")
 
     def test_does_not_hide_a_bug(self):
         self.register(BuggyForge, SampleForge)
-        self.assertRaises(ValueError, self.run_command, cmd_forges())
+        self.assertRaises(errors.InternalBzrError, self.run_command, cmd_forges())
 
 
 class CmdMyMergeProposalsTests(ForgeWalkTestCase):
@@ -235,10 +235,12 @@ class CmdMyMergeProposalsTests(ForgeWalkTestCase):
         self.register(BrokenCredentialsForge, SampleForge)
         self.assertEqual(
             "https://sample.example.com/proposal/1\n",
-            self.run_command(cmd_my_merge_proposals()),
+            self.run_command(cmd_my_merge_proposals(), retcode=1),
         )
         self.assertContainsRe(self.get_log(), "Skipping brokencredentials")
 
     def test_does_not_hide_a_bug(self):
         self.register(BuggyForge, SampleForge)
-        self.assertRaises(ValueError, self.run_command, cmd_my_merge_proposals())
+        self.assertRaises(
+            errors.InternalBzrError, self.run_command, cmd_my_merge_proposals()
+        )
