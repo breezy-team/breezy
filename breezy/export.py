@@ -34,6 +34,7 @@ def export(
     fileobj=None,
     recurse_nested=False,
     exclude=None,
+    force=False,
 ):
     """Export the given Tree to the specific destination.
 
@@ -93,6 +94,7 @@ def export(
                 force_mtime,
                 recurse_nested=recurse_nested,
                 exclude=exclude,
+                force=force,
             ):
                 pass
         return
@@ -198,11 +200,15 @@ def dir_exporter_generator(
     fileobj=None,
     recurse_nested=False,
     exclude=None,
+    force=False,
 ):
     """Return a generator that exports this tree to a new directory.
 
     `dest` should either not exist or should be empty. If it does not exist it
     will be created holding the contents of this tree.
+
+    :param force: If True, allow exporting into a non-empty directory
+        (files will be overwritten).
 
     :note: If the export fails, the destination directory will be
            left in an incompletely exported state: export is not transactional.
@@ -212,8 +218,11 @@ def dir_exporter_generator(
     except OSError as e:
         if e.errno == errno.EEXIST:
             # check if directory empty
-            if os.listdir(dest) != []:
-                raise errors.BzrError("Can't export tree to non-empty directory.")
+            if not force and os.listdir(dest) != []:
+                raise errors.BzrError(
+                    "Can't export tree to non-empty directory. "
+                    "Pass --force to overwrite."
+                )
         else:
             raise
     # Iterate everything, building up the files we will want to export, and

@@ -543,6 +543,10 @@ brz 3.3.26
    email, so blame output survives email-address changes.
    (#240633, Jelmer Vernooĳ)
 
+ * ``brz export`` to a ``dir`` destination learned ``--force``, which
+   allows exporting into an existing non-empty directory (overwriting
+   existing files). (#280124, Jelmer Vernooĳ)
+
  * ``brz init`` grows a ``--standalone`` flag, matching ``brz branch``,
    to create a branch with its own repository even when a shared
    repository is available in a parent directory.

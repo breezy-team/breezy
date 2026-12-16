@@ -272,6 +272,29 @@ class TestExport(TestCaseWithTransport):
         # '.bzrignore'.
         self.assertEqual(["a"], files)
 
+    def test_dir_export_rejects_nonempty_destination(self):
+        self.make_basic_tree()
+        self.build_tree(["direxport/"])
+        self.build_tree_contents([("direxport/a", b"existing contents")])
+
+        self.run_bzr_error(
+            [r"Can't export tree to non-empty directory\. Pass --force to overwrite\."],
+            "export -d tree direxport",
+        )
+        self.check_file_contents("direxport/a", b"existing contents")
+
+    def test_dir_export_force_overwrites_existing_file(self):
+        self.make_basic_tree()
+        self.build_tree(["direxport/"])
+        self.build_tree_contents(
+            [("direxport/a", b"existing contents"), ("direxport/extra", b"keep me")]
+        )
+
+        self.run_bzr("export --force -d tree direxport")
+
+        self.check_file_contents("direxport/a", self._file_content)
+        self.check_file_contents("direxport/extra", b"keep me")
+
     def example_branch(self):
         """Create a branch a 'branch' containing hello and goodbye."""
         tree = self.make_branch_and_tree("branch")
