@@ -38,3 +38,32 @@ class TestSmartServerPing(tests.TestCaseWithTransport):
             ),
         )
         self.assertEqual(err, "")
+
+
+class TestSmartServerVersion(tests.TestCaseWithTransport):
+    def test_server_version(self):
+        self.setup_smart_server_with_call_log()
+        self.make_branch_and_tree("branch")
+        out, err = self.run_bzr(["server-version", self.get_url("branch")])
+        self.assertEqual("", err)
+        self.assertEqualDiff(
+            "Smart protocol version: 2\n"
+            "Server software version: " + breezy.version_string + "\n",
+            out,
+        )
+
+    def test_server_version_local_url(self):
+        """A local filesystem URL has no smart medium."""
+        self.make_branch_and_tree("branch")
+        self.run_bzr_error(
+            ["cannot tunnel the smart protocol"],
+            ["server-version", "branch"],
+        )
+
+    def test_server_version_not_a_smart_server(self):
+        """A URL whose transport cannot tunnel smart requests is rejected."""
+        self.make_branch_and_tree("branch")
+        self.run_bzr_error(
+            ["cannot tunnel the smart protocol"],
+            ["server-version", "nosmart+" + self.get_url("branch")],
+        )

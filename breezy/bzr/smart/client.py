@@ -23,10 +23,21 @@ from breezy.bzr.smart import request as _mod_request
 """,
 )
 
+from dataclasses import dataclass
+from typing import Optional
+
 import breezy
 
 from ... import debug, errors, hooks, trace
 from . import message, protocol
+
+
+@dataclass
+class ServerInfo:
+    """Information reported by a remote smart server's ``hello`` response."""
+
+    protocol_version: Optional[str]
+    software_version: Optional[str]
 
 
 class _SmartClient:
@@ -79,6 +90,26 @@ class _SmartClient:
             body = smart_protocol.read_body_bytes()
         """
         return self._call_and_read_response(method, args, expect_response_body=True)
+
+    def hello(self):
+        """Send a ``hello`` request and return the server's info."""
+        response, handler = self.call_expecting_body(b"hello")
+        handler.cancel_read_body()
+        protocol_version = None
+        if response and len(response) > 1:
+            protocol_version = response[1].decode("utf-8", "replace")
+        software_version = None
+        headers = getattr(handler, "headers", None) or {}
+        for key, raw in headers.items():
+            key_text = key.decode("utf-8") if isinstance(key, bytes) else key
+            if key_text == "Software version":
+                software_version = (
+                    raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+                )
+                break
+        return ServerInfo(
+            protocol_version=protocol_version, software_version=software_version
+        )
 
     def call_with_body_bytes(self, method, args, body):
         """Call a method on the remote server with body bytes."""
