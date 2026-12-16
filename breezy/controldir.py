@@ -1019,7 +1019,8 @@ class ControlDir(ControlComponent):
                     file_list = view_files
                     view_str = views.view_display_str(view_files)
                     trace.note(
-                        gettext("Ignoring files outside view. View is %s") % view_str
+                        gettext("Operating on view %s; files outside it are ignored")
+                        % view_str
                     )
             return tree, branch, file_list
         if default_directory == ".":
