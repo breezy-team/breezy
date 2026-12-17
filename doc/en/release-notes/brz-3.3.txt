@@ -24,6 +24,12 @@ brz 3.3.27
    far side of this bzr+ssh connection" without wrapping ``brz
    ping`` output.  (#420408, Jelmer Vernooĳ)
 
+ * user guide: new "Removing a branch" section in
+   "Organizing branches" covers deleting local branches with
+   ``brz remove-branch``, using ``brz remove-tree`` to drop a
+   working tree, and removing remote branches on bzr+ssh://
+   hosts.  (#508758, Jelmer Vernooĳ)
+
  * doc: drop dangling absolute links to ``doc.bazaar-vcs.org`` /
    ``doc.bazaar.canonical.com`` in the user guide and developer
    docs; those domains are gone.  (#1045415, Jelmer Vernooĳ)

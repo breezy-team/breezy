@@ -98,3 +98,43 @@ it is a good idea to publish your work to a central location
 (but not necessarily a shared location) that will be backed up.
 You may even wish to bind local task branches to remote ones
 established on a backup server just for this purpose.
+
+Removing a branch
+-----------------
+
+Once a task branch has served its purpose -- typically after the
+feature has been merged into trunk -- you can delete it to keep
+the workspace tidy.
+
+To remove just the branch pointer while keeping the working tree
+and any shared history in place, use ``brz remove-branch`` (also
+available as ``brz rmbranch``)::
+
+  brz remove-branch fix-123
+
+To remove everything, including the working tree, delete the
+directory from disk::
+
+  rm -rf fix-123
+
+Either way, if the branch lives inside a shared repository, this
+reclaims only the working tree and the branch metadata; the
+revisions remain in the shared repository so they are still
+available in whichever other branches reference them.
+
+To remove the working tree from a branch while keeping its
+history available for ``brz log``, ``brz pull`` and ``brz push``,
+use ``brz remove-tree``::
+
+  brz remove-tree trunk
+
+A removed tree can be restored later with ``brz checkout .``.
+
+``brz remove-branch`` also accepts a remote URL, so you can remove
+a branch you published over ``bzr+ssh://`` without logging into the
+server::
+
+  brz remove-branch bzr+ssh://example.com/srv/branches/fix-123
+
+For branches hosted on Launchpad, GitLab, GitHub and similar
+forges, use the host's branch-management UI instead.
