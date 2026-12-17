@@ -1,0 +1,42 @@
+Merge Types
+===========
+
+``brz merge`` and ``brz remerge`` accept ``--merge-type NAME`` to pick the
+three-way merge algorithm to use.  The native Breezy merge is usually the
+right choice; the others exist for specific cases where it produces
+unsatisfactory output.
+
+merge3
+    The native diff3-style merge Breezy uses by default.  It compares
+    two trees against their common ancestor and interleaves hunks
+    that only one side changed.  Where both sides changed the same
+    region, it emits text conflict markers.
+
+weave
+    A line-history-aware merge.  ``weave`` consults the full history
+    of each conflicting line to tell apart "both sides re-introduced
+    the same addition" from "one side added, the other removed".
+    Use ``weave`` after a criss-cross merge, when ``merge3`` would
+    show spurious conflicts.  Slower than ``merge3``.
+
+lca
+    Lowest-common-ancestor merge.  Where ``merge3`` picks a single
+    base revision, ``lca`` considers every least-common ancestor and
+    prefers the version that at least one ancestor already contains.
+    Useful when the ancestry contains multiple merges and a plain
+    ``merge3`` picks a surprising base.
+
+diff3
+    Uses the external ``diff3`` program (from GNU diffutils) to do
+    the three-way merge.  Only useful if you specifically want
+    ``diff3``'s conflict markers or its behaviour on corner cases;
+    otherwise ``merge3`` is faster and more predictable.
+
+If you don't specify ``--merge-type``, Breezy uses ``merge3``.  When a
+merge produces unsatisfactory conflicts you can usually rerun with a
+different algorithm using::
+
+    brz remerge --merge-type weave <file>
+
+See also: ``brz help merge``, ``brz help remerge``, ``brz help
+conflict-types``.

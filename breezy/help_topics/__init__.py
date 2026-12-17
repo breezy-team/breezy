@@ -819,6 +819,11 @@ topic_registry.register(
     "log-formats", _load_from_file, "Details on the logging formats available"
 )
 topic_registry.register(
+    "merge-types",
+    _load_from_file,
+    "Merge algorithms accepted by --merge-type",
+)
+topic_registry.register(
     "missing-extensions",
     _load_from_file,
     "What to do when compiled extensions are missing",
