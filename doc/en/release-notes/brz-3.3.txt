@@ -16,6 +16,10 @@ brz 3.3.27
    far side of this bzr+ssh connection" without wrapping ``brz
    ping`` output.  (#420408, Jelmer Vernooĳ)
 
+ * doc: drop dangling absolute links to ``doc.bazaar-vcs.org`` /
+   ``doc.bazaar.canonical.com`` in the user guide and developer
+   docs; those domains are gone.  (#1045415, Jelmer Vernooĳ)
+
  * ``breezy.ui`` module docstring now explains the ``ui_factory``
    module-level attribute and how to replace it from an embedding
    program.  (#529760, Jelmer Vernooĳ)
