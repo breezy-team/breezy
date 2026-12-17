@@ -24,6 +24,17 @@ messages or progress to the user, and with gathering different types of input.
 Several levels are supported, and you can also register new factories such as
 for a GUI.
 
+The active UI factory is the module-level attribute ``breezy.ui.ui_factory``.
+Embedding programs typically want to replace it before running any Breezy
+code that might prompt the user or report progress; for example::
+
+    from breezy import ui
+    ui.ui_factory = MyGuiUIFactory(...)
+
+Always access it as ``breezy.ui.ui_factory`` (never import the name
+directly), because the attribute itself is reassigned by ``brz`` when the
+command line starts up.
+
 breezy.ui.UIFactory
 
     Semi-abstract base class
