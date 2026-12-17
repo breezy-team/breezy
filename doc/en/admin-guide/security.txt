@@ -14,9 +14,13 @@ Using SSH
 
 SSH is a very well tested and featureful technology for authenticating users.
 For situations where all of the developers have local accounts on the server,
-it is trivial to provide secure, authenticated ``bzr+ssh://`` access.  One
-concern with this method is that it may not be desirable to grant shell access
-to developers on the server machine.  In this case, Bazaar provides
+it is trivial to provide secure, authenticated ``bzr+ssh://`` access.  See
+`Simple Setups <simple-setups.html>`_ for a worked example of the SSH-based
+smart-server setup; the rest of this section covers how to narrow the SSH
+account's permissions so users cannot obtain a general shell.
+
+One concern is that it may not be desirable to grant shell access to
+developers on the server machine.  In this case, Bazaar provides
 ``bzr_ssh_path_limiter``, a script that runs the Bazaar smart server on the
 server machine at a specified path, and allows no other access.
 
