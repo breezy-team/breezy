@@ -10,6 +10,12 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * New ``brz server-version LOCATION`` command reports the smart
+   protocol version and, when the server supplies it, the remote
+   ``breezy`` version, so users can answer "what is running on the
+   far side of this bzr+ssh connection" without wrapping ``brz
+   ping`` output.  (#420408, Jelmer Vernooĳ)
+
  * ``Branch.has_revision(revid)`` returns whether a revision id is
    in the branch's ancestry (including merged revisions).  Previously
    plugins had to climb the graph themselves.

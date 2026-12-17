@@ -17,6 +17,7 @@
 """Ping plugin for brz."""
 
 from ...commands import Command
+from ...i18n import gettext
 from ...lazy_import import lazy_import
 
 lazy_import(
@@ -30,6 +31,15 @@ from breezy.transport import get_transport
 from breezy import errors
 
 
+def _smart_client_for(location):
+    transport = get_transport(location)
+    try:
+        medium = transport.get_smart_medium()
+    except errors.NoSmartMedium as e:
+        raise errors.CommandError(str(e)) from e
+    return _SmartClient(medium)
+
+
 class cmd_ping(Command):
     """Pings a Bazaar smart server.
 
@@ -40,12 +50,7 @@ class cmd_ping(Command):
     takes_args = ["location"]
 
     def run(self, location):
-        transport = get_transport(location)
-        try:
-            medium = transport.get_smart_medium()
-        except errors.NoSmartMedium as e:
-            raise errors.CommandError(str(e)) from e
-        client = _SmartClient(medium)
+        client = _smart_client_for(location)
         # Use call_expecting_body (even though we don't expect a body) so that
         # we can see the response headers (if any) via the handler object.
         response, handler = client.call_expecting_body(b"hello")
@@ -57,3 +62,28 @@ class cmd_ping(Command):
                 for (k, v) in handler.headers.items()
             }
             self.outf.write("Headers: {!r}\n".format(headers))
+
+
+class cmd_server_version(Command):
+    """Show the version reported by a Bazaar smart server.
+
+    This reports the smart protocol version and, when the server
+    supplies it, the remote ``breezy`` version.
+    """
+
+    takes_args = ["location"]
+
+    def run(self, location):
+        info = _smart_client_for(location).hello()
+        if info.protocol_version is not None:
+            self.outf.write(
+                gettext("Smart protocol version: %s\n") % info.protocol_version
+            )
+        else:
+            self.outf.write(gettext("Server did not report a protocol version.\n"))
+        if info.software_version is not None:
+            self.outf.write(
+                gettext("Server software version: %s\n") % info.software_version
+            )
+        else:
+            self.outf.write(gettext("Server did not report a software version.\n"))
