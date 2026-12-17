@@ -827,6 +827,47 @@ class TestStatus(TestCaseWithTransport):
         out, _err = self.run_bzr("status tree/a")
         self.assertNotContainsRe(out, "pending merge")
 
+    def test_status_no_working_tree(self):
+        tree = self.make_branch_and_tree("src")
+        self.build_tree(["src/a", "src/b"])
+        tree.add(["a", "b"])
+        tree.commit("first")
+        self.build_tree_contents([("src/a", b"changed a\n"), ("src/b", b"changed b\n")])
+        tree.commit("second")
+
+        bare = self.make_branch("bare")
+        bare.pull(tree.branch)
+
+        out, _err = self.run_bzr("status -r 1..2", working_dir="bare")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr("status -c 2", working_dir="bare")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr("status -r 1..2 bare")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr("status -r 1..2 bare/a")
+        self.assertEqual(out, "modified:\n  a\n")
+
+        out, _err = self.run_bzr("status -r 1..2 bare/a bare/b")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr(
+            ["status", "-r", "1..2", self.get_readonly_url("bare")]
+        )
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        expected_err = f'brz: ERROR: No WorkingTree exists for "{bare.user_url}".\n'
+        _out, err = self.run_bzr("status", working_dir="bare", retcode=3)
+        self.assertEqual(err, expected_err)
+
+        _out, err = self.run_bzr("status -r 1", working_dir="bare", retcode=3)
+        self.assertEqual(err, expected_err)
+
+        _out, err = self.run_bzr("status -r 1..", working_dir="bare", retcode=3)
+        self.assertEqual(err, expected_err)
+
 
 class TestStatusEncodings(TestCaseWithTransport):
     def make_uncommitted_tree(self):
