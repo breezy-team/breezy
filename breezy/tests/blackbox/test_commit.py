@@ -696,6 +696,49 @@ altered in u2
             properties,
         )
 
+    def test_commit_property_sets_revision_property(self):
+        """``--commit-property name=value`` records custom metadata."""
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/hello.txt"])
+        tree.add("hello.txt")
+        self.run_bzr(
+            [
+                "commit",
+                "-m",
+                "hello",
+                "--commit-property",
+                "reviewer=alice",
+                "--commit-property",
+                "ticket=T-42",
+                "tree/hello.txt",
+            ]
+        )
+        last_rev = tree.branch.repository.get_revision(tree.last_revision())
+        props = dict(last_rev.properties)
+        self.assertEqual("alice", props.get("reviewer"))
+        self.assertEqual("T-42", props.get("ticket"))
+
+    def test_commit_property_rejects_reserved_names(self):
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/hello.txt"])
+        tree.add("hello.txt")
+        _out, err = self.run_bzr(
+            [
+                "commit",
+                "-m",
+                "x",
+                "--commit-property",
+                "branch-nick=mine",
+                "tree/hello.txt",
+            ],
+            retcode=3,
+        )
+        self.assertEqual(
+            "brz: ERROR: revision property 'branch-nick' is set by brz;"
+            " cannot override via --commit-property\n",
+            err,
+        )
+
     def test_fixes_bug_with_alternate_trackers(self):
         """--fixes can be used on a properly configured branch to mark bug
         fixes on multiple trackers.

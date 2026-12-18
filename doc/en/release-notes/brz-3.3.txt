@@ -416,6 +416,12 @@ brz 3.3.27
    raise ``UnsupportedForge``.
    (Zainab Mehmut)
 
+ * ``brz commit`` now accepts ``--commit-property name=value`` to
+   attach custom revision properties, e.g. ``--commit-property
+   reviewer=alice``.  Reserved names (``branch-nick``, ``authors``,
+   ``bugs``) remain managed by brz.
+   (#86652, Jelmer Vernooĳ)
+
  * Resolving an ``lp:`` URL when all candidate URLs require a
    Launchpad login and none is configured now suggests
    ``brz launchpad-login`` instead of raising the opaque
