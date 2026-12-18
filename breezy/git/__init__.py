@@ -494,6 +494,19 @@ This enables support for fetching Git packs over HTTP in Loggerhead.
 """,
     )
 )
+option_registry.register(
+    Option(
+        "git.signature_format",
+        default="openpgp",
+        help="""\
+Signature format to use when signing commits in Git repositories.
+
+Possible values: openpgp (default), ssh, x509
+
+Defaults to the ``gpg.format`` setting in the Git configuration.
+""",
+    )
+)
 
 
 def test_suite():
