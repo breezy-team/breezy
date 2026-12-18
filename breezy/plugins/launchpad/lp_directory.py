@@ -104,9 +104,11 @@ def _resolve(url, _lp_login=None):
 
     _warned_login = False
     chosen_scheme = None
+    saw_login_required = False
     for url in result["urls"]:
         scheme, netloc, path, query, fragment = urlsplit(url)
         if _requires_launchpad_login(scheme, netloc, path, query, fragment):
+            saw_login_required = True
             # Only accept launchpad.net bzr+ssh URLs if we know
             # the user's Launchpad login:
             if _lp_login is not None:
@@ -123,6 +125,17 @@ def _resolve(url, _lp_login=None):
             chosen_scheme = scheme
             break
     else:
+        # If all returned URLs needed a login, be explicit so the user knows
+        # the fix is ``brz launchpad-login`` rather than some transport
+        # misconfiguration.
+        if saw_login_required and _lp_login is None:
+            raise InvalidURL(
+                path=url,
+                extra=(
+                    "all URLs for this Launchpad resource require a login; "
+                    'run "brz launchpad-login" to set your Launchpad ID'
+                ),
+            )
         raise InvalidURL(path=url, extra="no supported schemes")
     # An HTTP(S) Git URL provides anonymous access. If the repository
     # is private, the user may need to configure a login to use SSH.
