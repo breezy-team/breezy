@@ -28,6 +28,10 @@ brz 3.3.27
    ``.txt`` source on GitHub for people who want to send a patch.
    (#526152, Jelmer Vernooĳ)
 
+ * admin guide: cross-reference between "Simple Setups" and
+   "Security" so readers finding one of them discover the other.
+   (#787337, Jelmer Vernooĳ)
+
  * ``Branch.has_revision(revid)`` returns whether a revision id is
    in the branch's ancestry (including merged revisions).  Previously
    plugins had to climb the graph themselves.
