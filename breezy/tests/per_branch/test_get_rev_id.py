@@ -19,6 +19,7 @@
 from breezy.errors import RevnoOutOfBounds
 from breezy.revision import NULL_REVISION
 from breezy.tests import TestCaseWithTransport
+from breezy.tests.per_branch import TestCaseWithBranch
 
 
 class TestGetRevid(TestCaseWithTransport):
@@ -37,3 +38,14 @@ class TestGetRevid(TestCaseWithTransport):
         self.assertEqual(revid2, tree.branch.get_rev_id(2))
         self.assertEqual(revid1, tree.branch.get_rev_id(1))
         self.assertRaises(RevnoOutOfBounds, tree.branch.get_rev_id, 3)
+
+
+class TestGetRevIdFromTip(TestCaseWithBranch):
+    def test_get_rev_id_from_tip(self):
+        tree = self.make_branch_and_tree("branch")
+        revid1 = tree.commit("one")
+        revid2 = tree.commit("two")
+        self.assertEqual(
+            [revid2, revid1, None],
+            [tree.branch._get_rev_id_from_tip(distance) for distance in range(3)],
+        )
