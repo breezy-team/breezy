@@ -1397,12 +1397,25 @@ class cmd_pull(Command):
         if directory is None:
             directory = "."
         try:
-            tree_to = WorkingTree.open_containing(directory)[0]
-            branch_to = tree_to.branch
+            tree_to, branch_to, _ = controldir.ControlDir.open_containing_tree_or_branch(
+                directory
+            )
+        except errors.NotBranchError as exc:
+            # ``pull`` requires a local branch to pull into; suggest
+            # ``brz branch`` or ``brz init`` when the user is pulling at
+            # a location without one, which is a common mix-up.
+            raise errors.CommandError(
+                gettext(
+                    "%s is not a branch.  "
+                    "Use ``brz branch`` to create one from a remote location, "
+                    "or ``brz init`` to initialize an empty one."
+                )
+                % directory
+            ) from exc
+
+        if tree_to is not None:
             self.enter_context(tree_to.lock_write())
-        except errors.NoWorkingTree:
-            tree_to = None
-            branch_to = Branch.open_containing(directory)[0]
+        else:
             self.enter_context(branch_to.lock_write())
             if show_base:
                 warning(gettext("No working tree, ignoring --show-base"))

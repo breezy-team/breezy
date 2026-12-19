@@ -294,6 +294,11 @@ brz 3.3.27
    quietly skipped so the rest of the listing still renders.
    (#599567, Jelmer Vernooĳ)
 
+ * ``brz pull`` run in a directory with no local branch now suggests
+   ``brz branch`` or ``brz init`` instead of reporting a bare
+   ``Not a branch`` error, which was confusing when users meant to
+   create a fresh checkout. (#509027, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
