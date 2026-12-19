@@ -16,7 +16,8 @@
 
 """brz upgrade logic."""
 
-from . import errors, trace, transport as _mod_transport, ui, urlutils
+from . import errors, trace, ui, urlutils
+from . import transport as _mod_transport
 from .bzr.remote import RemoteBzrDir
 from .controldir import ControlDir, format_registry
 from .i18n import gettext
