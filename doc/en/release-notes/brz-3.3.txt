@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Regression test: ``brz cat -r N PATH`` fetches the content from
+   revision N even if PATH was later removed and recreated with a
+   different file-id. (#164395, Jelmer Vernooĳ)
+
  * In a checkout, ``brz missing`` now falls back to the bound master
    branch as the peer location if no parent and no explicit location
    were given, instead of refusing to run. (#127918, Jelmer Vernooĳ)
