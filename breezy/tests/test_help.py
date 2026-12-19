@@ -779,7 +779,8 @@ class TestHelpIndices(tests.TestCase):
 
 class TestHelpCommandsSkipsFailingPlugin(tests.TestCase):
     """``brz help commands`` should not crash when a lazy plugin command
-    fails to import."""
+    fails to import.
+    """
 
     def test_import_error_is_skipped(self):
         commands.install_bzr_command_hooks()
