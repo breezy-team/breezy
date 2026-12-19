@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * In a checkout, ``brz missing`` now falls back to the bound master
+   branch as the peer location if no parent and no explicit location
+   were given, instead of refusing to run. (#127918, Jelmer Vernooĳ)
+
  * New ``brz server-version LOCATION`` command reports the smart
    protocol version and, when the server supplies it, the remote
    ``breezy`` version, so users can answer "what is running on the
