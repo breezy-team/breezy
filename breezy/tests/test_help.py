@@ -775,3 +775,33 @@ class TestHelpIndices(tests.TestCase):
             help_topics.HelpTopicIndex(),
         ]
         self.assertRaises(errors.DuplicateHelpPrefix, indices.search, None)
+
+
+class TestHelpCommandsSkipsFailingPlugin(tests.TestCase):
+    """``brz help commands`` should not crash when a lazy plugin command
+    fails to import.
+    """
+
+    def test_import_error_is_skipped(self):
+        commands.install_bzr_command_hooks()
+        real_get_cmd_object = commands.get_cmd_object
+        real_all_command_names = commands.all_command_names
+        # Baseline: the full help-commands output without any
+        # injected broken command.
+        baseline = help._help_commands_to_text("commands")
+
+        def fake_all_names():
+            names = set(real_all_command_names())
+            names.add("broken-lazy-cmd")
+            return names
+
+        def fake_get_cmd_object(name, *args, **kwargs):
+            if name == "broken-lazy-cmd":
+                raise ImportError("no such module 'wikkid.missing'")
+            return real_get_cmd_object(name, *args, **kwargs)
+
+        self.overrideAttr(commands, "all_command_names", fake_all_names)
+        self.overrideAttr(commands, "get_cmd_object", fake_get_cmd_object)
+        # The broken command is silently skipped: the output matches
+        # the baseline instead of erroring out.
+        self.assertEqual(baseline, help._help_commands_to_text("commands"))
