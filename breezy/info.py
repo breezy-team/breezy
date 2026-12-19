@@ -357,21 +357,28 @@ def _show_branch_stats(branch, verbose, outfile):
     outfile.write("\n")
     outfile.write("Branch history:\n")
     outfile.write("  {:8d} mainline revision{}\n".format(revno, plural(revno)))
-    stats = branch.repository.gather_stats(head, committers=verbose)
-    if verbose:
-        committers = stats["committers"]
-        outfile.write("  {:8d} committer{}\n".format(committers, plural(committers)))
-    if revno:
-        timestamp, timezone = stats["firstrev"]
-        age = int((time.time() - timestamp) / 3600 / 24)
-        outfile.write("  {:8d} day{} old\n".format(age, plural(age)))
-        outfile.write(
-            "   first revision: {}\n".format(osutils.format_date(timestamp, timezone))
-        )
-        timestamp, timezone = stats["latestrev"]
-        outfile.write(
-            "  latest revision: {}\n".format(osutils.format_date(timestamp, timezone))
-        )
+    try:
+        stats = branch.repository.gather_stats(head, committers=verbose)
+    except errors.NoSuchRevision:
+        outfile.write("  (branch tip not available in the repository)\n")
+        stats = {}
+    else:
+        if verbose:
+            committers = stats["committers"]
+            outfile.write(
+                "  {:8d} committer{}\n".format(committers, plural(committers))
+            )
+        if revno:
+            timestamp, timezone = stats["firstrev"]
+            age = int((time.time() - timestamp) / 3600 / 24)
+            outfile.write("  {:8d} day{} old\n".format(age, plural(age)))
+            outfile.write(
+                f"   first revision: {osutils.format_date(timestamp, timezone)}\n"
+            )
+            timestamp, timezone = stats["latestrev"]
+            outfile.write(
+                f"  latest revision: {osutils.format_date(timestamp, timezone)}\n"
+            )
     return stats
 
 

@@ -15,6 +15,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
 import sys
+from io import StringIO
 
 from .. import branch as _mod_branch
 from .. import controldir, errors, info, tests, workingtree
@@ -521,3 +522,17 @@ class TestInfo(tests.TestCaseWithTransport):
         branch = self.make_branch(".", format="knit")
         self.assertRaises(errors.UpgradeRequired, branch.get_old_bound_location)
         self.assertEqual([], info._gather_related_branches(branch).locs)
+
+    def test_show_branch_stats_tolerates_missing_tip(self):
+        branch = self.make_branch(".")
+        branch.set_last_revision_info(1, b"missing-revid")
+
+        out = StringIO()
+        result = info._show_branch_stats(branch, verbose=True, outfile=out)
+        self.assertEqual({}, result)
+        self.assertEqual(
+            "\nBranch history:\n"
+            "         1 mainline revision\n"
+            "  (branch tip not available in the repository)\n",
+            out.getvalue(),
+        )
