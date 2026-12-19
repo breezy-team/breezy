@@ -49,7 +49,7 @@ class TestMissing(tests.TestCaseWithTransport):
         master.add("a")
         master.commit("initial")
         self.run_bzr("checkout master wt")
-        out, err = self.run_bzr("missing", working_dir="wt", retcode=0)
+        out, _err = self.run_bzr("missing", working_dir="wt", retcode=0)
         self.assertContainsRe(out, "Using saved parent location: .*master")
 
     def test_missing(self):
