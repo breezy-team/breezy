@@ -125,8 +125,7 @@ def _resolve(url, _lp_login=None, *, purpose=None):
                 )
             elif skipped_login_required:
                 trace.note(
-                    'Using read-only %s access; set a Launchpad ID with "brz launchpad-login" to push.'
-                    % scheme
+                    f'Using read-only {scheme} access; set a Launchpad ID with "brz launchpad-login" to push.'
                 )
         return candidate
     if skipped_login_required and purpose == "write":
