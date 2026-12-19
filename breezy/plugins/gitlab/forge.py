@@ -191,10 +191,12 @@ def iter_tokens():
                 yield name, creds
 
 
-def _https_url(host):
+def _https_url(host, port=None):
     # A bare IPv6 address needs brackets in a URL.
     if host.count(":") > 1 and not host.startswith("["):
         host = "[{}]".format(host)
+    if port is not None:
+        host = "{}:{}".format(host, port)
     return "https://{}/".format(host)
 
 
@@ -266,7 +268,9 @@ class GitLabMergeProposal(MergeProposal):
             )
         except GitLabConflict as e:
             self.gl._handle_merge_request_conflict(
-                e.reason, self.get_source_branch_url(), self._mr["target_project_id"]
+                e.reason,
+                self.get_source_branch_url() or self.url,
+                self._mr["target_project_id"],
             )
 
     def __repr__(self):
@@ -543,7 +547,7 @@ class GitLab(Forge):
                 raise errors.AlreadyControlDirError(project_name)
             raise
         if response.status == 403:
-            raise errors.PermissionDenied(response.text)
+            raise errors.PermissionDenied(url, response.text)
         if response.status not in (200, 201):
             _unexpected_status(url, response)
         project = json.loads(response.data)
@@ -615,7 +619,7 @@ class GitLab(Forge):
                 + "&".join(["{}={}".format(*item) for item in parameters.items()]),
             )
             if response.status == 403:
-                raise errors.PermissionDenied(response.text)
+                raise errors.PermissionDenied(url, response.text)
             if response.status != 200:
                 _unexpected_status(url, response)
             page = response.getheader("X-Next-Page")
@@ -640,7 +644,7 @@ class GitLab(Forge):
         url = self._api_url(path)
         response = self._api_request("GET", url)
         if response.status == 403:
-            raise errors.PermissionDenied(response.text)
+            raise errors.PermissionDenied(url, response.text)
         if response.status != 200:
             _unexpected_status(url, response)
         return json.loads(response.data)
@@ -661,7 +665,7 @@ class GitLab(Forge):
         if response.status == 409:
             raise GitLabConflict(json.loads(response.data).get("message"))
         if response.status == 403:
-            raise errors.PermissionDenied(response.text)
+            raise errors.PermissionDenied(url, response.text)
         _unexpected_status(url, response)
 
     def _merge_mr(self, project_id, iid, kwargs):
@@ -673,7 +677,7 @@ class GitLab(Forge):
         if response.status == 200:
             return json.loads(response.data)
         if response.status == 403:
-            raise errors.PermissionDenied(response.text)
+            raise errors.PermissionDenied(url, response.text)
         _unexpected_status(url, response)
 
     def _post_merge_request_note(self, project_id, iid, kwargs):
@@ -686,7 +690,7 @@ class GitLab(Forge):
             json.loads(response.data)
             return
         if response.status == 403:
-            raise errors.PermissionDenied(response.text)
+            raise errors.PermissionDenied(url, response.text)
         _unexpected_status(url, response)
 
     def _create_mergerequest(
@@ -717,7 +721,7 @@ class GitLab(Forge):
             data = json.loads(response.data)
             raise GitLabError(data.get("message"), response)
         if response.status == 403:
-            raise errors.PermissionDenied(response.text)
+            raise errors.PermissionDenied(url, response.text)
         if response.status == 409:
             raise GitLabConflict(json.loads(response.data).get("message"))
         if response.status == 422:
@@ -863,8 +867,9 @@ class GitLab(Forge):
     def _retrieve_user(self):
         if self._current_user:
             return
+        url = self._api_url("user")
         try:
-            response = self._api_request("GET", "user")
+            response = self._api_request("GET", url)
         except errors.UnexpectedHttpStatus as e:
             if e.code == 401:
                 raise GitLabLoginMissing(self.base_url)
@@ -877,7 +882,7 @@ class GitLab(Forge):
                 raise GitLabLoginMissing(self.base_url)
             else:
                 raise GitlabLoginError(response.text)
-        raise UnsupportedForge(self.base_url)
+        _unexpected_status(url, response)
 
     @classmethod
     def probe_from_hostname(cls, hostname, possible_transports=None):
@@ -899,7 +904,9 @@ class GitLab(Forge):
             (host, project) = parse_gitlab_url(url)
         except NotGitLabUrl:
             raise UnsupportedForge(url)
-        base_url = _https_url(host)
+        (scheme, _user, _password, _host, port, _path) = urlutils.parse_url(url)
+        # Only an https URL carries the port of the web interface.
+        base_url = _https_url(host, port if scheme == "https" else None)
         transport = get_transport(base_url, possible_transports=possible_transports)
         credentials = get_credentials_by_url(transport.base)
         if credentials is not None:
