@@ -30,6 +30,7 @@ from ...forge import (
     MERGE_METHOD_SQUASH,
     Forge,
     ForgeLoginRequired,
+    HeadChanged,
     MergeProposal,
     MergeProposalBuilder,
     NoSuchProject,
@@ -363,20 +364,37 @@ class GiteaMergeProposal(MergeProposal):
         auto=False,
         method=None,
         remove_source_branch=False,
+        expected_revision=None,
     ):
         """Merge the pull request."""
         if method is not None and method not in self._MERGE_METHOD_DO:
             raise ValueError("unknown merge method %r" % method)
-        self.gitea._merge_pull(
-            self._pr["base"]["repo"]["full_name"],
-            self._pr["number"],
-            commit_message=commit_message,
-            do=self._MERGE_METHOD_DO[method] if method is not None else None,
-            delete_branch_after_merge=remove_source_branch,
-        )
-        self._pr = self.gitea._get_pull(
-            self._pr["base"]["repo"]["full_name"], self._pr["number"]
-        )
+        head_commit_id = None
+        if expected_revision is not None:
+            from ...git.mapping import default_mapping
+
+            head_commit_id = default_mapping.revision_id_bzr_to_foreign(
+                expected_revision
+            )[0].decode("ascii")
+        full_name = self._pr["base"]["repo"]["full_name"]
+        index = self._pr["number"]
+        try:
+            self.gitea._merge_pull(
+                full_name,
+                index,
+                commit_message=commit_message,
+                do=self._MERGE_METHOD_DO[method] if method is not None else None,
+                delete_branch_after_merge=remove_source_branch,
+                head_commit_id=head_commit_id,
+            )
+        except transport_errors.UnexpectedHttpStatus as e:
+            if e.code == 409 and expected_revision is not None:
+                self._pr = self.gitea._get_pull(full_name, index)
+                actual = self.get_source_revision()
+                if actual != expected_revision:
+                    raise HeadChanged(expected_revision, actual) from e
+            raise
+        self._pr = self.gitea._get_pull(full_name, index)
 
     def can_be_merged(self):
         """Return whether the pull request can currently be merged."""
@@ -508,6 +526,7 @@ class Gitea(Forge):
         commit_message=None,
         do=None,
         delete_branch_after_merge=False,
+        head_commit_id=None,
     ):
         path = f"repos/{full_name}/pulls/{index}/merge"
         data = {"Do": do or "merge"}
@@ -515,11 +534,16 @@ class Gitea(Forge):
             data["MergeMessageField"] = commit_message
         if delete_branch_after_merge:
             data["delete_branch_after_merge"] = True
+        if head_commit_id is not None:
+            data["head_commit_id"] = head_commit_id
         response = self._api_json_request("POST", path, data)
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
-        if response.status not in (200, 405):
-            _unexpected_status(self._api_url(path), response)
+        if response.status in (200, 201):
+            return
+        if response.status == 405 and head_commit_id is None:
+            return
+        _unexpected_status(self._api_url(path), response)
 
     def _post_issue_comment(self, full_name, index, body):
         path = f"repos/{full_name}/issues/{index}/comments"

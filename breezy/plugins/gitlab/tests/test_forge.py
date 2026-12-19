@@ -21,10 +21,12 @@ from dromedary.errors import NoSuchFile, RedirectRequested, UnexpectedHttpStatus
 from dromedary.tests import http_server
 
 from breezy.forge import (
+    AutoMergeStatus,
     DiffRefs,
     DiffSide,
     HeadChanged,
     InlineComment,
+    MergeStatus,
     NoSuchProject,
     ProposalComment,
     ProposalEvent,
@@ -311,7 +313,15 @@ NEW_REVISION = b"git-v1:" + NEW_SHA.encode("ascii")
 
 
 def mr_response(**mr):
-    data = {"project_id": 3, "iid": 7, "sha": HEAD_SHA}
+    data = {
+        "id": 23,
+        "project_id": 3,
+        "iid": 7,
+        "sha": HEAD_SHA,
+        "detailed_merge_status": "mergeable",
+        "merge_when_pipeline_succeeds": False,
+        "user": {"can_merge": True},
+    }
     data.update(mr)
     return FakeResponse(200, json.dumps(data).encode("utf-8"))
 
@@ -1189,3 +1199,120 @@ class HttpsUrlTests(TestCaseInTempDir):
         store_gitlab_token("local", "https://[::1]", "token")
         credentials = get_credentials_by_url(_https_url("::1"))
         self.assertEqual("token", credentials["private_token"])
+
+
+class GetMergeStatusTests(TestCase):
+    def get_status(self, strategies=(), graphql_sha=HEAD_SHA, **mr):
+        mp, _ = make_proposal(
+            {
+                MR_URL: mr_response(**mr),
+                "https://gitlab.example.com/api/graphql": json_response(
+                    {
+                        "data": {
+                            "mergeRequest": {
+                                "diffHeadSha": graphql_sha,
+                                "availableAutoMergeStrategies": strategies,
+                            }
+                        }
+                    }
+                ),
+            }
+        )
+        return mp.get_merge_status()
+
+    def test_mergeable(self):
+        self.assertEqual(
+            MergeStatus(
+                head_revision=HEAD_REVISION,
+                mergeable=True,
+                as_admin_only=False,
+                reason=None,
+                auto_merge=AutoMergeStatus.UNAVAILABLE,
+            ),
+            self.get_status(),
+        )
+
+    def test_auto_merge_available_pending_approval(self):
+        status = self.get_status(
+            ["merge_when_checks_pass"], detailed_merge_status="not_approved"
+        )
+        self.assertEqual(
+            (False, "not approved", AutoMergeStatus.AVAILABLE),
+            (status.mergeable, status.reason, status.auto_merge),
+        )
+
+    def test_auto_merge_unknown_when_head_changes_between_requests(self):
+        status = self.get_status(["merge_when_checks_pass"], graphql_sha=NEW_SHA)
+        self.assertEqual(HEAD_REVISION, status.head_revision)
+        self.assertEqual(AutoMergeStatus.UNKNOWN, status.auto_merge)
+
+    def test_no_permission(self):
+        status = self.get_status(
+            detailed_merge_status="ci_still_running", user={"can_merge": False}
+        )
+        self.assertEqual(
+            (False, "no permission to merge", AutoMergeStatus.UNAVAILABLE),
+            (status.mergeable, status.reason, status.auto_merge),
+        )
+
+    def test_auto_merge_enabled(self):
+        status = self.get_status(
+            detailed_merge_status="ci_still_running",
+            merge_when_pipeline_succeeds=True,
+        )
+        self.assertEqual(AutoMergeStatus.ENABLED, status.auto_merge)
+
+
+class MergeTests(TestCase):
+    def test_merge_expected_revision(self):
+        mp, transport = make_proposal({MR_URL + "/merge": mr_response(state="merged")})
+        mp.merge(expected_revision=HEAD_REVISION)
+        self.assertEqual(
+            [
+                {
+                    "merge_commit_message": None,
+                    "merge_when_pipeline_succeeds": False,
+                    "squash": False,
+                    "should_remove_source_branch": False,
+                    "sha": HEAD_SHA,
+                }
+            ],
+            transport.fields,
+        )
+
+    def test_auto_merge_expected_revision(self):
+        mp, transport = make_proposal({MR_URL + "/merge": mr_response(state="merged")})
+        mp.merge(auto=True, expected_revision=HEAD_REVISION)
+        self.assertEqual(
+            [
+                {
+                    "merge_commit_message": None,
+                    "merge_when_pipeline_succeeds": True,
+                    "squash": False,
+                    "should_remove_source_branch": False,
+                    "sha": HEAD_SHA,
+                }
+            ],
+            transport.fields,
+        )
+
+    def test_head_changed(self):
+        mp, _ = make_proposal(
+            {
+                MR_URL + "/merge": FakeResponse(
+                    409, b'{"message": "SHA does not match HEAD of source branch"}'
+                ),
+                MR_URL: mr_response(sha=NEW_SHA),
+            }
+        )
+        e = self.assertRaises(HeadChanged, mp.merge, expected_revision=HEAD_REVISION)
+        self.assertEqual((HEAD_REVISION, NEW_REVISION), (e.expected, e.actual))
+
+    def test_conflict_without_head_change(self):
+        mp, _ = make_proposal(
+            {
+                MR_URL + "/merge": FakeResponse(409, b'{"message": "conflict"}'),
+                MR_URL: mr_response(),
+            }
+        )
+        self.assertRaises(GitLabConflict, mp.merge, expected_revision=HEAD_REVISION)

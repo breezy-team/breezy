@@ -358,6 +358,37 @@ def check_review(body, comments, replies, outcome):
         )
 
 
+class AutoMergeStatus(Enum):
+    """Whether a merge proposal will be merged automatically."""
+
+    UNAVAILABLE = "unavailable"
+    AVAILABLE = "available"
+    ENABLED = "enabled"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class MergeStatus:
+    """Whether a merge proposal can be merged by the current user.
+
+    Attributes:
+        head_revision: Revision id of the head the status applies to.
+        mergeable: Whether the current user can merge the proposal now.
+        as_admin_only: Whether merging requires overriding branch
+            protection; mergeable is True in that case.
+        reason: A human-readable explanation when the proposal cannot be
+            merged. This forge-specific text may change and is untranslated.
+        auto_merge: Whether auto-merge is enabled or can be enabled.
+            UNKNOWN means the forge could not determine availability.
+    """
+
+    head_revision: bytes
+    mergeable: bool
+    as_admin_only: bool
+    reason: str | None
+    auto_merge: AutoMergeStatus
+
+
 class MergeProposal:
     """A merge proposal.
 
@@ -475,6 +506,7 @@ class MergeProposal:
         auto=False,
         method=None,
         remove_source_branch: bool = False,
+        expected_revision=None,
     ):
         """Merge this merge proposal.
 
@@ -484,6 +516,13 @@ class MergeProposal:
             method: One of the MERGE_METHOD_* constants, or None to let the
                 forge or repository default decide.
             remove_source_branch: If True, delete the source branch after merge.
+            expected_revision: If set, the revision id the head of the
+                proposal must be; the forge refuses to merge otherwise.
+                Support with auto-merge or source branch deletion depends on
+                the forge.
+
+        Raises:
+            HeadChanged: if the head is not expected_revision
         """
         raise NotImplementedError(self.merge)
 
@@ -505,6 +544,14 @@ class MergeProposal:
             HeadChanged: if the head is not expected_revision
         """
         raise NotImplementedError(self.rebase)
+
+    def get_merge_status(self):
+        """Return whether the current user can merge this proposal.
+
+        Returns:
+            A MergeStatus
+        """
+        raise NotImplementedError(self.get_merge_status)
 
     def can_be_merged(self):
         """Can this merge proposal be merged?

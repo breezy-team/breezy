@@ -21,7 +21,7 @@ from datetime import datetime
 from dromedary import errors as transport_errors
 
 from breezy import bedding
-from breezy.forge import NoSuchProject, UnsupportedForge
+from breezy.forge import HeadChanged, NoSuchProject, UnsupportedForge
 from breezy.tests import TestCase, TestCaseInTempDir
 
 from ..forge import (
@@ -369,6 +369,57 @@ class IterTokensTests(GiteaConfigTestCase):
             UnsupportedForge, Gitea.probe_from_hostname, "gitea.example.com"
         )
         self.assertEqual([], list(iter_tokens()))
+
+
+class MergeTests(TestCase):
+    pull_path = "repos/me/repo/pulls/1"
+    head_sha = "a" * 40
+    head_revision = b"git-v1:" + head_sha.encode("ascii")
+
+    def make_proposal(self, response, current_sha):
+        pr = {
+            "number": 1,
+            "base": {"repo": {"full_name": "me/repo"}},
+            "head": {"sha": self.head_sha},
+        }
+        transport = FakeTransport(
+            {
+                ("POST", self.pull_path + "/merge"): response,
+                ("GET", self.pull_path): FakeResponse(
+                    200, dict(pr, head={"sha": current_sha})
+                ),
+            }
+        )
+        return GiteaMergeProposal(Gitea(transport, "secret"), pr), transport
+
+    def test_merge_expected_revision(self):
+        mp, transport = self.make_proposal(FakeResponse(200), self.head_sha)
+        mp.merge(expected_revision=self.head_revision)
+        self.assertEqual(
+            {"Do": "merge", "head_commit_id": self.head_sha},
+            json.loads(transport.bodies[0]),
+        )
+
+    def test_head_changed(self):
+        current_sha = "b" * 40
+        mp, _ = self.make_proposal(
+            FakeResponse(409, {"message": "head out of date"}), current_sha
+        )
+        error = self.assertRaises(
+            HeadChanged, mp.merge, expected_revision=self.head_revision
+        )
+        self.assertEqual(self.head_revision, error.expected)
+        self.assertEqual(b"git-v1:" + current_sha.encode("ascii"), error.actual)
+
+    def test_conflict_without_head_change(self):
+        mp, _ = self.make_proposal(
+            FakeResponse(409, {"message": "conflict"}), self.head_sha
+        )
+        self.assertRaises(
+            transport_errors.UnexpectedHttpStatus,
+            mp.merge,
+            expected_revision=self.head_revision,
+        )
 
 
 class GetAuthorTests(TestCase):

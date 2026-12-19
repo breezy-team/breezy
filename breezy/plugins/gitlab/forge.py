@@ -29,6 +29,7 @@ from ... import branch as _mod_branch
 from ...forge import (
     MERGE_METHOD_MERGE,
     MERGE_METHOD_SQUASH,
+    AutoMergeStatus,
     DiffRefs,
     DiffSide,
     Forge,
@@ -37,6 +38,7 @@ from ...forge import (
     MergeProposal,
     MergeProposalBuilder,
     MergeProposalExists,
+    MergeStatus,
     NoSuchProject,
     PrerequisiteBranchUnsupported,
     ProposalComment,
@@ -845,12 +847,24 @@ class GitLabMergeProposal(MergeProposal):
         """
         self._update(state_event="close")
 
+    def _refresh(self):
+        """Fetch the current state of this merge request."""
+        self._mr = self.gl._get_merge_request(self._mr["project_id"], self._mr["iid"])
+
+    def _check_head(self, expected_revision):
+        """Raise HeadChanged if the head is no longer expected_revision."""
+        self._refresh()
+        actual = self.get_source_revision()
+        if actual != expected_revision:
+            raise HeadChanged(expected_revision, actual)
+
     def merge(
         self,
         commit_message=None,
         auto=False,
         method=None,
         remove_source_branch=False,
+        expected_revision=None,
     ):
         """Merge this merge request.
 
@@ -860,8 +874,11 @@ class GitLabMergeProposal(MergeProposal):
             method: The merge method to use (merge or squash); None uses the
                 project's default.
             remove_source_branch: If True, delete the source branch after merge
+            expected_revision: If set, the revision id the head of the merge
+                request must be
 
         Raises:
+            HeadChanged: If the head is not expected_revision
             PermissionDenied: If user lacks permission to merge
             UnexpectedHttpStatus: If the merge operation fails
 
@@ -878,16 +895,26 @@ class GitLabMergeProposal(MergeProposal):
                 "merge method %s not supported by GitLab accept-mr" % method
             )
         # https://docs.gitlab.com/ee/api/merge_requests.html#accept-mr
-        ret = self.gl._merge_mr(
-            self._mr["project_id"],
-            self._mr["iid"],
-            kwargs={
-                "merge_commit_message": commit_message,
-                "merge_when_pipeline_succeeds": auto,
-                "squash": squash,
-                "should_remove_source_branch": remove_source_branch,
-            },
-        )
+        kwargs = {
+            "merge_commit_message": commit_message,
+            "merge_when_pipeline_succeeds": auto,
+            "squash": squash,
+            "should_remove_source_branch": remove_source_branch,
+        }
+        if expected_revision is not None:
+            from ...git.mapping import default_mapping
+
+            kwargs["sha"] = default_mapping.revision_id_bzr_to_foreign(
+                expected_revision
+            )[0].decode("ascii")
+        try:
+            ret = self.gl._merge_mr(
+                self._mr["project_id"], self._mr["iid"], kwargs=kwargs
+            )
+        except GitLabConflict:
+            if expected_revision is not None:
+                self._check_head(expected_revision)
+            raise
         self._mr.update(ret)
 
     def rebase(self, expected_revision=None):
@@ -921,6 +948,59 @@ class GitLabMergeProposal(MergeProposal):
             return False
         self.gl._rebase_mr(self._mr["project_id"], self._mr["iid"])
         return True
+
+    def get_merge_status(self):
+        """Return whether the current user can merge this merge request.
+
+        Returns:
+            A MergeStatus. The reason is GitLab's detailed_merge_status,
+            e.g. "not approved" or "ci must pass".
+        """
+        from ...git.mapping import sha_to_revid
+
+        self._refresh()
+        status = self._mr["detailed_merge_status"]
+        can_merge = self._mr["user"]["can_merge"]
+        if not can_merge:
+            reason = "no permission to merge"
+        elif status == "mergeable":
+            reason = None
+        else:
+            reason = status.replace("_", " ")
+        if self._mr["merge_when_pipeline_succeeds"]:
+            auto_merge = AutoMergeStatus.ENABLED
+        elif not can_merge:
+            auto_merge = AutoMergeStatus.UNAVAILABLE
+        else:
+            query = """
+query ($id: MergeRequestID!) {
+  mergeRequest(id: $id) {
+    diffHeadSha
+    availableAutoMergeStrategies
+  }
+}
+"""
+            mr_id = self._mr["id"]
+            mr = self.gl._graphql_request(
+                query, id=f"gid://gitlab/MergeRequest/{mr_id}"
+            )["mergeRequest"]
+            if (
+                mr is None
+                or mr["diffHeadSha"] != self._mr["sha"]
+                or mr["availableAutoMergeStrategies"] is None
+            ):
+                auto_merge = AutoMergeStatus.UNKNOWN
+            elif mr["availableAutoMergeStrategies"]:
+                auto_merge = AutoMergeStatus.AVAILABLE
+            else:
+                auto_merge = AutoMergeStatus.UNAVAILABLE
+        return MergeStatus(
+            head_revision=sha_to_revid(self._mr["sha"]),
+            mergeable=reason is None,
+            as_admin_only=False,
+            reason=reason,
+            auto_merge=auto_merge,
+        )
 
     def can_be_merged(self):
         """Check if this merge request can be merged.
@@ -1948,6 +2028,7 @@ class GitLab(Forge):
             A dictionary containing the merged merge request information
 
         Raises:
+            GitLabConflict: If the head is not the sha given in kwargs
             PermissionDenied: If user lacks permission to merge the merge request
             UnexpectedHttpStatus: If the API request fails
         """
@@ -1960,6 +2041,8 @@ class GitLab(Forge):
             return json.loads(response.data)
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
+        if response.status == 409:
+            raise GitLabConflict(json.loads(response.data).get("message"))
         _unexpected_status(url, response)
 
     def _rebase_mr(self, project_id, iid):

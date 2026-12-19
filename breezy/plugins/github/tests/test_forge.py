@@ -24,10 +24,13 @@ from dromedary.tests import http_server
 
 from .... import urlutils
 from ....forge import (
+    AutoMergeStatus,
+    AutoMergeUnavailable,
     DiffRefs,
     DiffSide,
     HeadChanged,
     InlineComment,
+    MergeStatus,
     NoSuchProject,
     ProposalComment,
     ProposalEvent,
@@ -1048,3 +1051,219 @@ class UnexpectedStatusTests(TestCase):
         e = self.assertRaises(UnexpectedHttpStatus, gh._get_repo, "owner", "repo")
         self.assertEqual(server.get_url() + "repos/owner/repo", e.path)
         self.assertEqual(403, e.code)
+
+
+def merge_status_response(**pr):
+    node = {
+        "headRefOid": HEAD_SHA,
+        "isDraft": False,
+        "mergeable": "MERGEABLE",
+        "mergeStateStatus": "CLEAN",
+        "viewerCanMergeAsAdmin": False,
+        "viewerCanEnableAutoMerge": False,
+        "autoMergeRequest": None,
+        "repository": {"viewerPermission": "WRITE"},
+    }
+    node.update(pr)
+    return {("POST", GRAPHQL_URL): FakeResponse(200, {"data": {"node": node}})}
+
+
+class GetMergeStatusTests(TestCase):
+    def get_status(self, **pr):
+        mp, transport = make_proposal(merge_status_response(**pr))
+        status = mp.get_merge_status()
+        self.assertEqual(
+            {"id": "PR_1"}, json.loads(transport.requests[0][3])["variables"]
+        )
+        return status
+
+    def test_clean(self):
+        self.assertEqual(
+            MergeStatus(
+                head_revision=HEAD_REVISION,
+                mergeable=True,
+                as_admin_only=False,
+                reason=None,
+                auto_merge=AutoMergeStatus.UNAVAILABLE,
+            ),
+            self.get_status(),
+        )
+
+    def test_unstable(self):
+        self.assertTrue(self.get_status(mergeStateStatus="UNSTABLE").mergeable)
+
+    def test_blocked_as_admin(self):
+        status = self.get_status(
+            mergeStateStatus="BLOCKED",
+            viewerCanMergeAsAdmin=True,
+            viewerCanEnableAutoMerge=True,
+        )
+        self.assertEqual(
+            (True, True, None, AutoMergeStatus.AVAILABLE),
+            (
+                status.mergeable,
+                status.as_admin_only,
+                status.reason,
+                status.auto_merge,
+            ),
+        )
+
+    def test_blocked(self):
+        status = self.get_status(
+            mergeStateStatus="BLOCKED", viewerCanEnableAutoMerge=True
+        )
+        self.assertEqual(
+            (False, False, "blocked by branch protection", AutoMergeStatus.AVAILABLE),
+            (
+                status.mergeable,
+                status.as_admin_only,
+                status.reason,
+                status.auto_merge,
+            ),
+        )
+
+    def test_no_write_access(self):
+        status = self.get_status(repository={"viewerPermission": "READ"})
+        self.assertEqual(
+            ("no write access to the repository", AutoMergeStatus.UNAVAILABLE),
+            (status.reason, status.auto_merge),
+        )
+
+    def test_draft(self):
+        status = self.get_status(isDraft=True, mergeStateStatus="DRAFT")
+        self.assertEqual(
+            ("draft", AutoMergeStatus.UNAVAILABLE), (status.reason, status.auto_merge)
+        )
+
+    def test_conflicts(self):
+        status = self.get_status(mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+        self.assertEqual(
+            ("conflicts", AutoMergeStatus.UNAVAILABLE),
+            (status.reason, status.auto_merge),
+        )
+
+    def test_behind(self):
+        self.assertEqual(
+            "branch is behind its base",
+            self.get_status(mergeStateStatus="BEHIND").reason,
+        )
+
+    def test_unknown_state(self):
+        self.assertEqual(
+            "merge state is unknown",
+            self.get_status(mergeStateStatus="UNKNOWN").reason,
+        )
+
+    def test_unknown_mergeability(self):
+        status = self.get_status(
+            mergeable="UNKNOWN",
+            mergeStateStatus="UNKNOWN",
+            viewerCanEnableAutoMerge=True,
+        )
+        self.assertFalse(status.mergeable)
+        self.assertEqual(AutoMergeStatus.UNAVAILABLE, status.auto_merge)
+
+    def test_auto_merge_enabled(self):
+        status = self.get_status(
+            mergeStateStatus="BLOCKED",
+            autoMergeRequest={"enabledAt": "2026-01-01T00:00:00Z"},
+        )
+        self.assertEqual(AutoMergeStatus.ENABLED, status.auto_merge)
+
+    def test_auto_merge_not_allowed(self):
+        status = self.get_status(
+            mergeStateStatus="BLOCKED",
+            repository={"viewerPermission": "ADMIN"},
+        )
+        self.assertEqual(AutoMergeStatus.UNAVAILABLE, status.auto_merge)
+
+
+def request_bodies(transport):
+    return [(m, u, json.loads(b) if b else None) for (m, u, h, b) in transport.requests]
+
+
+def auto_merge_unprocessable():
+    return FakeResponse(
+        200,
+        {
+            "errors": [
+                {
+                    "type": "UNPROCESSABLE",
+                    "path": ["enablePullRequestAutoMerge"],
+                    "message": "Pull request is in clean status",
+                }
+            ]
+        },
+    )
+
+
+class MergeTests(TestCase):
+    def test_merge(self):
+        mp, transport = make_proposal(
+            {("PUT", PR_URL + "/merge"): FakeResponse(200, {"merged": True})}
+        )
+        mp.merge(commit_message="Merge it")
+        self.assertEqual(
+            [("PUT", PR_URL + "/merge", {"commit_message": "Merge it"})],
+            request_bodies(transport),
+        )
+
+    def test_merge_expected_revision(self):
+        mp, transport = make_proposal(
+            {("PUT", PR_URL + "/merge"): FakeResponse(200, {"merged": True})}
+        )
+        mp.merge(expected_revision=HEAD_REVISION)
+        self.assertEqual(
+            [("PUT", PR_URL + "/merge", {"sha": HEAD_SHA})], request_bodies(transport)
+        )
+
+    def test_merge_conflict_without_expected_revision(self):
+        mp, _ = make_proposal(
+            {("PUT", PR_URL + "/merge"): FakeResponse(409, {"message": "Conflict"})}
+        )
+        error = self.assertRaises(UnexpectedHttpStatus, mp.merge)
+        self.assertEqual(409, error.code)
+
+    def test_merge_head_changed(self):
+        mp, transport = make_proposal(
+            {
+                ("PUT", PR_URL + "/merge"): FakeResponse(
+                    409, {"message": "Head branch was modified."}
+                ),
+                ("GET", PR_URL): FakeResponse(
+                    200, {"url": PR_URL, "head": {"sha": NEW_SHA}}
+                ),
+            }
+        )
+        e = self.assertRaises(HeadChanged, mp.merge, expected_revision=HEAD_REVISION)
+        self.assertEqual((HEAD_REVISION, NEW_REVISION), (e.expected, e.actual))
+        self.assertEqual(
+            [("PUT", PR_URL + "/merge", {"sha": HEAD_SHA}), ("GET", PR_URL, None)],
+            request_bodies(transport),
+        )
+
+    def test_auto_merge(self):
+        mp, transport = make_proposal(
+            {("POST", GRAPHQL_URL): FakeResponse(200, {"data": {}})}
+        )
+        mp.merge(auto=True)
+        self.assertEqual(
+            {
+                "pullRequestId": "PR_1",
+                "mergeMethod": None,
+                "commitHeadline": None,
+                "commitBody": None,
+            },
+            json.loads(transport.requests[0][3])["variables"],
+        )
+
+    def test_auto_merge_rejects_expected_revision(self):
+        mp, transport = make_proposal({})
+        self.assertRaises(
+            AutoMergeUnavailable, mp.merge, auto=True, expected_revision=HEAD_REVISION
+        )
+        self.assertEqual([], transport.requests)
+
+    def test_auto_merge_unavailable(self):
+        mp, _ = make_proposal({("POST", GRAPHQL_URL): auto_merge_unprocessable()})
+        self.assertRaises(AutoMergeUnavailable, mp.merge, auto=True)

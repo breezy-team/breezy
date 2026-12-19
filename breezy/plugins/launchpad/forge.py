@@ -26,6 +26,7 @@ from ...forge import (
     MERGE_METHOD_MERGE,
     AutoMergeUnsupported,
     Forge,
+    HeadChanged,
     LabelsUnsupported,
     MergeProposal,
     MergeProposalBuilder,
@@ -376,6 +377,7 @@ class LaunchpadMergeProposal(MergeProposal):
         auto=False,
         method=None,
         remove_source_branch=False,
+        expected_revision=None,
     ):
         """Merge the source branch into the target branch.
 
@@ -386,26 +388,38 @@ class LaunchpadMergeProposal(MergeProposal):
             method: The merge method to use; only the default merge is supported.
             remove_source_branch: If True, delete the source branch after merge.
                 Only supported for Bazaar merge proposals.
+            expected_revision: If set, the revision id the source branch
+                tip must be. Incompatible with remove_source_branch.
 
         Raises:
             AutoMergeUnsupported: If auto=True, as Launchpad doesn't support auto-merge.
+            HeadChanged: If the source branch tip is not expected_revision.
         """
         if auto:
             raise AutoMergeUnsupported(self)
         if method is not None and method != MERGE_METHOD_MERGE:
             raise NotImplementedError("merge method %s unsupported" % method)
+        if remove_source_branch and expected_revision is not None:
+            raise NotImplementedError(
+                "Launchpad cannot delete the source branch conditionally on its tip"
+            )
         if remove_source_branch and not self._mp.source_branch:
             raise NotImplementedError(
                 "removing source branch of a Git merge proposal is not supported"
             )
         target_branch = _mod_branch.Branch.open(self.get_target_branch_url())
         source_branch = _mod_branch.Branch.open(self.get_source_branch_url())
+        if expected_revision is not None:
+            actual = source_branch.last_revision()
+            if actual != expected_revision:
+                raise HeadChanged(expected_revision, actual)
         # TODO(jelmer): Ideally this would use a memorytree, but merge doesn't
         # support that yet.
         # tree = target_branch.create_memorytree()
         with tempfile.TemporaryDirectory() as tmpdir:
             tree = target_branch.create_checkout(to_location=tmpdir, lightweight=True)
-            tree.merge_from_branch(source_branch)
+            # Pin the merge even if the source advances after the tip check.
+            tree.merge_from_branch(source_branch, to_revision=expected_revision)
             tree.commit(commit_message or self._mp.commit_message)
         if remove_source_branch:
             self._mp.source_branch.lp_delete()

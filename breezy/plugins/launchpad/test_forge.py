@@ -16,9 +16,12 @@
 
 """Tests for the Launchpad forge."""
 
-from ...forge import UnsupportedForge
-from ...tests import TestCase
-from .forge import Launchpad
+from types import SimpleNamespace
+
+from ...branch import Branch
+from ...forge import HeadChanged, UnsupportedForge
+from ...tests import TestCase, TestCaseInTempDir
+from .forge import Launchpad, LaunchpadMergeProposal
 
 
 class TestProbeFromHostname(TestCase):
@@ -49,3 +52,58 @@ class TestProbeFromHostname(TestCase):
 
     def test_hostname_is_not_a_pattern(self):
         self.assertRaises(UnsupportedForge, Launchpad.probe_from_hostname, ".*")
+
+
+class TestMerge(TestCaseInTempDir):
+    def setUp(self):
+        super().setUp()
+        self.source = self.make_branch_and_memory_tree("source")
+        with self.source.lock_write():
+            self.source.add(["", "file"], kinds=["directory", "file"])
+            self.source.put_file_bytes_non_atomic("file", b"base\n")
+            self.source.commit("Base")
+        self.target = self.make_branch("target")
+        self.target.pull(self.source.branch)
+        self.target_tip = self.target.create_memorytree().commit("Target change")
+        self.reviewed_tip = self.source.commit("Reviewed change")
+        self.proposal = LaunchpadMergeProposal(
+            SimpleNamespace(
+                source_branch=SimpleNamespace(bzr_identity=self.source.branch.base),
+                target_branch=SimpleNamespace(bzr_identity=self.target.base),
+                commit_message="Merge reviewed change",
+            )
+        )
+
+    def test_head_changed(self):
+        actual = self.source.commit("New source tip")
+        error = self.assertRaises(
+            HeadChanged, self.proposal.merge, expected_revision=self.reviewed_tip
+        )
+        self.assertEqual((self.reviewed_tip, actual), (error.expected, error.actual))
+        self.assertEqual(self.target_tip, self.target.last_revision())
+
+    def test_merge_pins_revision_after_tip_check(self):
+        create_checkout = Branch.create_checkout
+
+        def create_checkout_after_source_advances(branch, **kwargs):
+            self.source.commit("New source tip")
+            return create_checkout(branch, **kwargs)
+
+        self.overrideAttr(
+            Branch, "create_checkout", create_checkout_after_source_advances
+        )
+        self.proposal.merge(expected_revision=self.reviewed_tip)
+
+        target = Branch.open(self.target.base)
+        merged = target.repository.get_revision(target.last_revision())
+        self.assertEqual([self.target_tip, self.reviewed_tip], list(merged.parent_ids))
+
+    def test_pinned_merge_rejects_source_branch_deletion(self):
+        self.assertRaises(
+            NotImplementedError,
+            self.proposal.merge,
+            remove_source_branch=True,
+            expected_revision=self.reviewed_tip,
+        )
+        target = Branch.open(self.target.base)
+        self.assertEqual(self.target_tip, target.last_revision())
