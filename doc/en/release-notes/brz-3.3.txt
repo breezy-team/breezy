@@ -481,6 +481,11 @@ brz 3.3.27
    to get this was a Python one-liner.
    (#83874, Jelmer Vernooĳ)
 
+ * ``brz merge --uncommitted URL`` now refuses up front instead of
+   connecting to the remote end and failing after probing, since
+   ``--uncommitted`` requires a local working tree.
+   (#235943, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########
