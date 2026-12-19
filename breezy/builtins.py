@@ -1468,18 +1468,34 @@ class cmd_pull(Command):
             change_reporter = delta._ChangeReporter(
                 unversioned_filter=tree_to.is_ignored, view_info=view_info
             )
-            result = tree_to.pull(
-                branch_from,
-                overwrite=overwrite,
-                stop_revision=revision_id,
-                change_reporter=change_reporter,
-                local=local,
-                show_base=show_base,
-            )
-        else:
-            result = branch_to.pull(
-                branch_from, overwrite=overwrite, stop_revision=revision_id, local=local
-            )
+
+        try:
+            if tree_to is not None:
+                result = tree_to.pull(
+                    branch_from,
+                    overwrite=overwrite,
+                    stop_revision=revision_id,
+                    change_reporter=change_reporter,
+                    local=local,
+                    show_base=show_base,
+                )
+            else:
+                result = branch_to.pull(
+                    branch_from,
+                    overwrite=overwrite,
+                    stop_revision=revision_id,
+                    local=local,
+                )
+        except errors.ReadOnlyMaster as exc:
+            raise errors.CommandError(
+                gettext(
+                    "Cannot pull into a checkout whose master branch is "
+                    "read-only (%s): use 'brz update' to refresh the "
+                    "checkout, or 'brz pull --local' to pull into just "
+                    "this checkout."
+                )
+                % exc.location
+            ) from exc
 
         result.report(self.outf)
         if verbose and result.old_revid != result.new_revid:

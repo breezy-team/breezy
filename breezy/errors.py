@@ -1018,6 +1018,15 @@ class OverwriteBoundBranch(BzrError):
         self.branch = branch
 
 
+class ReadOnlyMaster(ReadOnlyError):
+    internal_error = False
+    _fmt = "The master branch at %(location)s is read-only."
+
+    def __init__(self, location):
+        super().__init__(location)
+        self.location = location
+
+
 class BoundBranchConnectionFailure(BzrError):
     _fmt = (
         "Unable to connect to target of bound branch %(branch)s"
