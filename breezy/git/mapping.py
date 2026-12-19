@@ -25,7 +25,16 @@ import stat
 import fastbencode as bencode
 
 from .. import errors, foreign, trace
+from .._git_rs import (
+    escape_file_id,
+    fix_person_identifier,
+    mode_kind,  # noqa: F401
+    object_mode,
+    parse_git_svn_id,
+    unescape_file_id,
+)
 from ..foreign import ForeignRevision, ForeignVcs, VcsMappingRegistry
+from ..osutils import mode_is_executable as mode_is_executable
 from ..revision import NULL_REVISION
 from .errors import NoPushSupport
 from .hg import extract_hg_metadata, format_hg_metadata
@@ -97,73 +106,6 @@ class UnknownCommitEncoding(errors.BzrError):
         """
         errors.BzrError.__init__(self)
         self.encoding = encoding
-
-
-def escape_file_id(file_id):
-    """Escape special characters in a file ID for Git storage.
-
-    Args:
-        file_id: The file ID bytes to escape.
-
-    Returns:
-        Escaped file ID bytes.
-    """
-    file_id = file_id.replace(b"_", b"__")
-    file_id = file_id.replace(b" ", b"_s")
-    file_id = file_id.replace(b"\x0c", b"_c")
-    return file_id
-
-
-def unescape_file_id(file_id):
-    """Unescape special characters in a file ID from Git storage.
-
-    Args:
-        file_id: The escaped file ID bytes to unescape.
-
-    Returns:
-        Unescaped file ID bytes.
-    """
-    ret = bytearray()
-    i = 0
-    while i < len(file_id):
-        if file_id[i : i + 1] != b"_":
-            ret.append(file_id[i])
-        else:
-            if file_id[i + 1 : i + 2] == b"_":
-                ret.append(b"_"[0])
-            elif file_id[i + 1 : i + 2] == b"s":
-                ret.append(b" "[0])
-            elif file_id[i + 1 : i + 2] == b"c":
-                ret.append(b"\x0c"[0])
-            else:
-                raise ValueError(f"unknown escape character {file_id[i + 1 : i + 2]}")
-            i += 1
-        i += 1
-    return bytes(ret)
-
-
-def fix_person_identifier(text):
-    """Fix person identifier format for Git compatibility.
-
-    Args:
-        text: Person identifier bytes to fix.
-
-    Returns:
-        Fixed person identifier in format 'name <email>'.
-    """
-    if b"<" not in text and b">" not in text:
-        username = text
-        email = text
-    elif b">" not in text:
-        return text + b">"
-    else:
-        if text.rindex(b">") < text.rindex(b"<"):
-            raise ValueError(text)
-        username, email = text.split(b"<", 2)[-2:]
-        email = email.split(b">", 1)[0]
-        if username.endswith(b" "):
-            username = username[:-1]
-    return b"%s <%s>" % (username, email)
 
 
 def decode_git_path(path):
@@ -847,68 +789,6 @@ def symlink_to_blob(symlink_target):
     return blob
 
 
-def mode_is_executable(mode):
-    """Check if mode should be considered executable."""
-    return bool(mode & 0o111)
-
-
-def mode_kind(mode):
-    """Determine the Bazaar inventory kind based on Unix file mode."""
-    if mode is None:
-        return None
-    entry_kind = (mode & 0o700000) / 0o100000
-    if entry_kind == 0:
-        return "directory"
-    elif entry_kind == 1:
-        file_kind = (mode & 0o70000) / 0o10000
-        if file_kind == 0:
-            return "file"
-        elif file_kind == 2:
-            return "symlink"
-        elif file_kind == 6:
-            return "tree-reference"
-        else:
-            raise AssertionError(
-                "Unknown file kind %d, perms=%o."
-                % (
-                    file_kind,
-                    mode,
-                )
-            )
-    else:
-        raise AssertionError(f"Unknown kind, perms={mode!r}.")
-
-
-def object_mode(kind, executable):
-    """Determine Git object mode for a file kind and executable flag.
-
-    Args:
-        kind: The file kind ('file', 'directory', 'symlink', 'tree-reference').
-        executable: Whether the file is executable.
-
-    Returns:
-        The Git object mode.
-    """
-    if kind == "directory":
-        return stat.S_IFDIR
-    elif kind == "symlink":
-        mode = stat.S_IFLNK
-        if executable:
-            mode |= 0o111
-        return mode
-    elif kind == "file":
-        mode = stat.S_IFREG | 0o644
-        if executable:
-            mode |= 0o111
-        return mode
-    elif kind == "tree-reference":
-        from dulwich.objects import S_IFGITLINK
-
-        return S_IFGITLINK
-    else:
-        raise AssertionError
-
-
 def entry_mode(entry):
     """Determine the git file mode for an inventory entry."""
     return object_mode(entry.kind, getattr(entry, "executable", False))
@@ -929,20 +809,6 @@ def extract_unusual_modes(rev):
         return {}
     else:
         return mapping.export_unusual_file_modes(rev)
-
-
-def parse_git_svn_id(text):
-    """Parse a git-svn ID string.
-
-    Args:
-        text: The git-svn ID string to parse.
-
-    Returns:
-        Tuple of (url, revision, uuid).
-    """
-    (head, uuid) = text.rsplit(" ", 1)
-    (full_url, rev) = head.rsplit("@", 1)
-    return (full_url, int(rev), uuid)
 
 
 def needs_roundtripping(repo, revid):

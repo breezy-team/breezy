@@ -161,6 +161,7 @@ from ._osutils_rs import (
     make_readonly,
     make_writable,
     minimum_path_selection,
+    mode_is_executable,
     normalized_filename,
     normalizepath,
     normalizes_filenames,
