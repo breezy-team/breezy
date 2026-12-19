@@ -4975,6 +4975,11 @@ class TestRepositoryPack(TestRemoteRepository):
         )
         repo.pack(["hinta", "hintb"])
 
+    def test_count_obsolete_pack_files(self):
+        repo, client = self.setup_fake_client_and_repository("quack")
+        self.assertEqual(0, repo.count_obsolete_pack_files())
+        self.assertFinished(client)
+
 
 class TestRepositoryIterInventories(TestRemoteRepository):
     """Test Repository.iter_inventories."""

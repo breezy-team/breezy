@@ -1115,6 +1115,10 @@ class Repository(controldir.ControlComponent, _RelockDebugMixin):
             the pack operation.
         """
 
+    def count_obsolete_pack_files(self):
+        """Return the number of obsolete pack files, or zero if unavailable."""
+        return 0
+
     def get_transaction(self):
         return self.control_files.get_transaction()
 

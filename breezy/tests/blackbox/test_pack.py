@@ -64,6 +64,20 @@ class TestPack(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertEqual("", err)
 
+    def test_pack_reports_obsolete_pack_files(self):
+        tree = self.make_branch_and_tree(".")
+        tree.commit("first", allow_pointless=True)
+        tree.commit("second", allow_pointless=True)
+
+        out, err = self.run_bzr("pack")
+
+        self.assertEqual("", out)
+        transport = tree.branch.repository.control_transport
+        count = len(transport.list_dir("obsolete_packs"))
+        self.assertGreater(count, 1)
+        self.assertIn(f"{count} obsolete pack files remain.", err)
+        self.assertIn("--clean-obsolete-packs", err)
+
     def test_pack_clean_obsolete_packs(self):
         """Ensure --clean-obsolete-packs removes obsolete pack files."""
         wt = self.make_branch_and_tree(".")
