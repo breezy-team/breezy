@@ -981,9 +981,9 @@ query ($id: MergeRequestID!) {
 }
 """
             mr_id = self._mr["id"]
-            mr = self.gl._graphql_request(query, id=f"gid://gitlab/MergeRequest/{mr_id}")[
-                "mergeRequest"
-            ]
+            mr = self.gl._graphql_request(
+                query, id=f"gid://gitlab/MergeRequest/{mr_id}"
+            )["mergeRequest"]
             if (
                 mr is None
                 or mr["diffHeadSha"] != self._mr["sha"]

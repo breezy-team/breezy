@@ -1123,9 +1123,7 @@ class GetMergeStatusTests(TestCase):
         )
 
     def test_no_write_access(self):
-        status = self.get_status(
-            repository={"viewerPermission": "READ"}
-        )
+        status = self.get_status(repository={"viewerPermission": "READ"})
         self.assertEqual(
             ("no write access to the repository", AutoMergeStatus.UNAVAILABLE),
             (status.reason, status.auto_merge),
@@ -1267,9 +1265,5 @@ class MergeTests(TestCase):
         self.assertEqual([], transport.requests)
 
     def test_auto_merge_unavailable(self):
-        mp, _ = make_proposal(
-            {("POST", GRAPHQL_URL): auto_merge_unprocessable()}
-        )
-        self.assertRaises(
-            AutoMergeUnavailable, mp.merge, auto=True
-        )
+        mp, _ = make_proposal({("POST", GRAPHQL_URL): auto_merge_unprocessable()})
+        self.assertRaises(AutoMergeUnavailable, mp.merge, auto=True)
