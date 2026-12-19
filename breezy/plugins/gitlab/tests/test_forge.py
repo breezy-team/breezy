@@ -16,7 +16,7 @@
 
 from datetime import datetime
 
-from breezy.errors import RedirectRequested, UnexpectedHttpStatus
+from breezy.errors import PermissionDenied, RedirectRequested, UnexpectedHttpStatus
 from breezy.forge import NoSuchProject
 from breezy.plugins.gitlab.forge import (
     GitLab,
@@ -204,6 +204,13 @@ class UnexpectedStatusTests(TestCase):
         self.assertEqual(url + "api/v4/projects/foo%2Fbar", e.path)
         self.assertEqual(403, e.code)
 
+    def test_current_user(self):
+        url = self._start_server({"/api/v4/user": 403})
+        gl = GitLab(get_transport(url), "token")
+        e = self.assertRaises(UnexpectedHttpStatus, gl.get_current_user)
+        self.assertEqual(url + "api/v4/user", e.path)
+        self.assertEqual(403, e.code)
+
     def test_full_url_on_redirect_check(self):
         url = self._start_server({"/api/v4/projects/foo%2Fbar": 404, "/foo/bar": 403})
         gl = GitLab(get_transport(url), "token")
@@ -228,3 +235,23 @@ class HttpsUrlTests(TestCaseInTempDir):
         store_gitlab_token("local", "https://[::1]", "token")
         credentials = get_credentials_by_url(_https_url("::1"))
         self.assertEqual("token", credentials["private_token"])
+
+
+class PermissionDeniedTests(TestCase):
+    def test_get_merge_request(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                body = b'{"message": "403 Forbidden"}'
+                self.send_response(403)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        gl = GitLab(get_transport(server.get_url()), "token")
+        e = self.assertRaises(PermissionDenied, gl._get_merge_request, "foo/bar", 1)
+        self.assertEqual(
+            server.get_url() + "api/v4/projects/foo%2Fbar/merge_requests/1", e.path
+        )
+        self.assertEqual(': {"message": "403 Forbidden"}', e.extra)
