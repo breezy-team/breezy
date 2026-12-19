@@ -154,6 +154,10 @@ Bug Fixes
    fails with a transport error, such as one that cannot be reached,
    and exit with 1. Other errors still stop the command. (Zainab Mehmut)
 
+ * Probe GitLab and Gitea at the scheme and port of an ``http`` or
+   ``https`` project URL, not HTTPS on the default port, so an instance
+   on plain ``http`` or another port is found. (Zainab Mehmut)
+
 Documentation
 *************
 

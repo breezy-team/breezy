@@ -19,6 +19,7 @@ import os
 from datetime import datetime
 
 from dromedary import errors as transport_errors
+from dromedary.tests import http_server
 
 from breezy import bedding
 from breezy.forge import HeadChanged, NoSuchProject, UnsupportedForge
@@ -27,6 +28,7 @@ from breezy.tests import TestCase, TestCaseInTempDir
 from ..forge import (
     DEFAULT_PAGE_SIZE,
     Gitea,
+    GiteaLoginMissing,
     GiteaMergeProposal,
     NotGiteaUrl,
     NotMergeRequestUrl,
@@ -35,6 +37,7 @@ from ..forge import (
     parse_gitea_merge_request_url,
     parse_gitea_url,
     parse_timestring,
+    store_gitea_token,
 )
 
 
@@ -443,3 +446,44 @@ class TimestampTests(TestCase):
         )
         self.assertEqual(datetime(2026, 1, 1, 10, 0, 0), mp.get_created_at())
         self.assertEqual(datetime(2026, 1, 2, 11, 30, 0), mp.get_updated_at())
+
+
+class ProbeFromUrlTests(TestCaseInTempDir):
+    def _start_server(self, status, body):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        return server.get_url()
+
+    def test_stored_login(self):
+        url = self._start_server(200, b'{"login": "jelmer"}')
+        store_gitea_token("local", url, "sekrit")
+        forge = Gitea.probe_from_url(url + "jelmer/example")
+        self.assertEqual(url, forge.base_url)
+        self.assertEqual("jelmer", forge.get_current_user())
+
+    def test_login_missing(self):
+        url = self._start_server(200, b'{"version": "1.22.0"}')
+        e = self.assertRaises(
+            GiteaLoginMissing, Gitea.probe_from_url, url + "jelmer/example"
+        )
+        self.assertEqual(url, e.forge)
+
+    def test_not_gitea(self):
+        for status, body in [(200, b"{}"), (200, b"<html>"), (301, b"")]:
+            with self.subTest(status=status, body=body):
+                url = self._start_server(status, body)
+                self.assertRaises(
+                    UnsupportedForge, Gitea.probe_from_url, url + "jelmer/example"
+                )
+
+    def test_unsupported_scheme(self):
+        self.assertRaises(
+            UnsupportedForge, Gitea.probe_from_url, "ftp://gitea.example.com/a/b"
+        )
