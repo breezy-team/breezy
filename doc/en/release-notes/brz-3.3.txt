@@ -28,6 +28,10 @@ brz 3.3.27
    ``.txt`` source on GitHub for people who want to send a patch.
    (#526152, Jelmer Vernooĳ)
 
+ * New ``brz help merge-types`` topic explains the algorithms
+   accepted by ``--merge-type`` (``merge3``, ``weave``, ``lca``,
+   ``diff3``) and when to reach for each.  (#636715, Jelmer Vernooĳ)
+
  * admin guide: cross-reference between "Simple Setups" and
    "Security" so readers finding one of them discover the other.
    (#787337, Jelmer Vernooĳ)
