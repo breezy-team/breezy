@@ -16,6 +16,8 @@
 
 """Tests for pushing revisions from Bazaar into Git."""
 
+from dulwich.repo import Repo
+
 from ...branch import InterBranch
 from ...controldir import format_registry
 from ...repository import InterRepository
@@ -72,6 +74,49 @@ class InterToGitRepositoryTests(TestCaseWithTransport):
         interrepo.source_store.lock_read()
         self.addCleanup(interrepo.source_store.unlock)
         self.assertEqual([], list(interrepo.missing_revisions([(None, b"unknown")])))
+
+    def test_fetch_depth(self):
+        tree = self.bzr_repo.controldir.create_branch().controldir.create_workingtree()
+        revids = [tree.commit(f"rev {i}") for i in range(3)]
+        interrepo = self._get_interrepo()
+        shas = {}
+        for depth in (1, 2, 3):
+            revidmap = interrepo.fetch_revs(
+                [(None, revids[-1])], lossy=True, depth=depth
+            )
+            self.assertEqual([revids[-depth]], list(revidmap))
+            shas.update((revid, sha) for revid, (sha, _new_revid) in revidmap.items())
+            expected = [shas[revid] for revid in reversed(revids[-depth:])]
+            # A fresh dulwich Repo reads .git/shallow, as git does.
+            with Repo("git") as git:
+                walker = git.get_walker([expected[0]])
+                self.assertEqual(expected, [e.commit.id for e in walker])
+                shallow = set(expected[-1:]) if depth < 3 else set()
+                self.assertEqual(shallow, git.get_shallow())
+
+    def test_fetch_without_depth_into_shallow(self):
+        tree = self.bzr_repo.controldir.create_branch().controldir.create_workingtree()
+        revids = [tree.commit(f"rev {i}") for i in range(2)]
+        interrepo = self._get_interrepo()
+        tip = interrepo.fetch_revs([(None, revids[1])], lossy=True, depth=1)
+        root = interrepo.fetch_revs([(None, revids[0])], lossy=True)
+        expected = [tip[revids[1]][0], root[revids[0]][0]]
+        with Repo("git") as git:
+            walker = git.get_walker([expected[0]])
+            self.assertEqual(expected, [e.commit.id for e in walker])
+            self.assertEqual(set(), git.get_shallow())
+
+    def test_fetch_depth_stale_shallow(self):
+        # A .git/shallow entry for a commit that is not in the store stays.
+        tree = self.bzr_repo.controldir.create_branch().controldir.create_workingtree()
+        revid = tree.commit("rev")
+        stale = b"1" * 40
+        self.git_repo._git.update_shallow([stale], [])
+        interrepo = self._get_interrepo()
+        revidmap = interrepo.fetch_revs([(None, revid)], lossy=True, depth=1)
+        with Repo("git") as git:
+            self.assertEqual({stale}, git.get_shallow())
+        self.assertIn(revid, revidmap)
 
     def test_odd_rename(self):
         # Add initial revision to bzr branch.
