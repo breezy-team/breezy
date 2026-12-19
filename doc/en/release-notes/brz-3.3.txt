@@ -481,6 +481,10 @@ brz 3.3.27
    to get this was a Python one-liner.
    (#83874, Jelmer Vernooĳ)
 
+ * ``brz conflicts`` now suggests ``brz resolve X`` for conflicts
+   encountered when adding a file or adding files to a missing directory.
+   (#677787, Jelmer Vernooĳ)
+
 
 brz 3.3.26
 ##########

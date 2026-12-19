@@ -949,6 +949,9 @@ $ brz merge ../trunk
 2>Conflict adding files to dir.  Created directory.
 2>Conflict because dir is not versioned, but has versioned children.  Versioned directory.
 2>2 conflicts encountered.
+$ brz conflicts
+Conflict adding files to dir.  Created directory.  Use 'brz resolve dir' once you have fixed it.
+Conflict because dir is not versioned, but has versioned children.  Versioned directory.
 """
 
     def test_take_this(self):
