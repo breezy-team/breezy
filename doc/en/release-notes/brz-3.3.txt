@@ -356,6 +356,13 @@ brz 3.3.27
    match the count, instead of the awkward "Path(s) are".
    (#197426, Jelmer Vernooĳ)
 
+ * launchpad: When the user has no Launchpad login, ``lp:`` falls back
+   quietly to a read-only URL for explicit reads and reports a login
+   error for explicit writes that need authentication. Lookups with
+   an unspecified purpose print a short note mentioning
+   ``launchpad-login`` when they fall back.
+   (#346677, Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
