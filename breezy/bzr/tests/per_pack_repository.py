@@ -21,7 +21,17 @@ These tests are repeated for all pack-based repository formats.
 
 from stat import S_ISDIR
 
-from ... import config, controldir, errors, gpg, osutils, repository, tests, transport, ui
+from ... import (
+    config,
+    controldir,
+    errors,
+    gpg,
+    osutils,
+    repository,
+    tests,
+    transport,
+    ui,
+)
 from ... import revision as _mod_revision
 from ...tests import TestCaseWithTransport, TestNotApplicable, test_server
 from ...transport import memory
