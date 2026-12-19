@@ -626,10 +626,13 @@ class HintingSSHTransport(transport.Transport):
     # other end is a git or bzr repository.
 
     def __init__(self, url):
+        sftp_url = "sftp://" + url[len("ssh://") :] if url.startswith("ssh://") else url
         raise transport.UnsupportedProtocol(
             url,
             'Use bzr+ssh for Bazaar operations over SSH, e.g. "bzr+{}". '
-            'Use git+ssh for Git operations over SSH, e.g. "git+{}".'.format(url, url),
+            'Use git+ssh for Git operations over SSH, e.g. "git+{}". '
+            "For raw file transfer over SSH use sftp:// instead, "
+            'e.g. "{}".'.format(url, url, sftp_url),
         )
 
 
