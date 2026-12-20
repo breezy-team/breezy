@@ -508,6 +508,10 @@ brz 3.3.27
    to get this was a Python one-liner.
    (#83874, Jelmer Vernooĳ)
 
+ * ``brz --profile-imports`` prints an error to stderr and exits with status
+   1 when the optional ``profile_imports`` module isn't installed.
+   (#588278, Jelmer Vernooĳ)
+
  * ``brz missing :parent`` (and the other ``:``-prefixed aliases)
    are now resolved through the directory service registry, matching
    ``brz pull`` and friends.  ``location_to_url`` also no longer
