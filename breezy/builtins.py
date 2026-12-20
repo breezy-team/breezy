@@ -6296,6 +6296,8 @@ class cmd_missing(Command):
         elif theirs_only:
             restrict = "remote"
 
+        from .location import location_to_url
+
         local_branch = Branch.open_containing(directory)[0]
         self.enter_context(local_branch.lock_read())
 
@@ -6317,6 +6319,8 @@ class cmd_missing(Command):
                 other_branch, self.outf.encoding
             )
             message(gettext("Using saved parent location: {0}\n").format(display_url))
+        else:
+            other_branch = location_to_url(other_branch, "read")
 
         remote_branch = Branch.open(other_branch)
         if remote_branch.base == local_branch.base:
