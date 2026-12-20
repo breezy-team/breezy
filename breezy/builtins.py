@@ -1786,8 +1786,7 @@ class cmd_branch(Command):
         Option(
             "create-prefix",
             help=(
-                "Create the path leading up to the branch if it does not "
-                "already exist."
+                "Create the path leading up to the branch if it does not already exist."
             ),
         ),
     ]
