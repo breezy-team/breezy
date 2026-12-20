@@ -66,7 +66,7 @@ class ExpectShelver(shelf_ui.Shelver):
             raise AssertionError("Unexpected prompt: {}".format(message))
         if message != expected_message:
             raise AssertionError("Wrong prompt: {}".format(message))
-        if choices != "&yes\n&No\n&edit manually\n&finish\n&quit":
+        if choices != "&yes\n&No\n&finish\n&quit":
             raise AssertionError("Wrong choices: {}".format(choices))
         return response
 
@@ -257,8 +257,7 @@ class TestShelver(ShelfTestCase):
         self.addCleanup(tree.unlock)
         shelver = ExpectShelver(tree, tree.basis_tree())
         self.addCleanup(shelver.finalize)
-        # Choices: 0=y, 1=n, 2=edit, 3=finish, 4=quit
-        shelver.expect("Shelve?", 3)
+        shelver.expect("Shelve?", 2)
         shelver.expect("Shelve the 2 selected change(s)?", 0)
         shelver.run()
         self.assertFileEqual(LINES_AJ, "tree/foo")
@@ -269,39 +268,87 @@ class TestShelver(ShelfTestCase):
         self.addCleanup(tree.unlock)
         shelver = ExpectShelver(tree, tree.basis_tree())
         self.addCleanup(shelver.finalize)
-        # Choices: 0=y, 1=n, 2=edit, 3=finish, 4=quit
-        shelver.expect("Shelve?", 4)
+        shelver.expect("Shelve?", 3)
         self.assertRaises(errors.UserAbort, shelver.run)
         self.assertFileEqual(LINES_ZY, "tree/foo")
 
-    def test_shelve_edit_without_change_editor_hints(self):
-        """Picking ``(e)dit`` without a change_editor configured gives a hint."""
+    def test_shelve_without_change_editor_warns_once(self):
+        """Interactive shelving without change_editor omits edit and warns once."""
         tree = self.create_shelvable_tree()
         tree.lock_tree_write()
         self.addCleanup(tree.unlock)
         shelver = ExpectShelver(tree, tree.basis_tree())
         self.addCleanup(shelver.finalize)
-        # No change_editor is configured in this test tree.
         self.assertIs(None, shelver.change_editor)
-        # Choices: 0=y, 1=n, 2=edit, 3=finish, 4=quit; select edit then quit.
-        shelver.expect("Shelve?", 2)
-        shelver.expect("Shelve?", 4)
+        shelver.expect("Shelve?", 1)
+        shelver.expect("Shelve?", 1)
 
-        notes = []
+        warnings = []
         self.overrideAttr(
             trace,
-            "note",
-            lambda msg, *args: notes.append(msg % args if args else msg),
+            "warning",
+            lambda msg, *args: warnings.append(msg % args if args else msg),
         )
-        self.assertRaises(errors.UserAbort, shelver.run)
+        shelver.run()
         self.assertEqual(
             [
-                "No ``change_editor`` is configured.  Set the "
-                "``change_editor`` option in your config (see "
-                "``brz help configuration``) to an editor command, "
-                "e.g. ``change_editor = meld {old_path} {new_path}``.",
+                "No change_editor is configured. Set the change_editor "
+                "option in your config (see 'brz help configuration') to "
+                "edit changes manually in an external editor.",
+                "No changes to shelve.",
             ],
-            notes,
+            warnings,
+        )
+
+    def test_shelve_all_without_change_editor_no_warning(self):
+        """Non-interactive shelving does not warn about missing change_editor."""
+        self.create_shelvable_tree()
+        warnings = []
+        self.overrideAttr(
+            trace,
+            "warning",
+            lambda msg, *args: warnings.append(msg % args if args else msg),
+        )
+        shelver = ExpectShelver.from_args(sys.stdout, all=True, directory="tree")
+        self.addCleanup(shelver.finalize)
+        shelver.run()
+        self.assertEqual([], warnings)
+
+    def test_shelve_with_change_editor_offers_edit_and_no_warning(self):
+        """Configured change_editor offers edit on hunk prompts without warning."""
+        tree = self.create_shelvable_tree()
+        tree.branch.get_config().set_user_option(
+            "change_editor", "meld {old_path} {new_path}"
+        )
+        tree.lock_tree_write()
+        self.addCleanup(tree.unlock)
+
+        seen_choices = []
+
+        class RecordingShelver(shelf_ui.Shelver):
+            def prompt(self, message, choices, default):
+                seen_choices.append((message, choices))
+                return 0
+
+        shelver = RecordingShelver(tree, tree.basis_tree(), diff_writer=BytesIO())
+        self.addCleanup(shelver.finalize)
+        self.assertIsNot(None, shelver.change_editor)
+
+        warnings = []
+        self.overrideAttr(
+            trace,
+            "warning",
+            lambda msg, *args: warnings.append(msg % args if args else msg),
+        )
+        shelver.run()
+        self.assertEqual([], warnings)
+        self.assertEqual(
+            [
+                ("Shelve?", "&yes\n&No\n&edit manually\n&finish\n&quit"),
+                ("Shelve?", "&yes\n&No\n&edit manually\n&finish\n&quit"),
+                ("Shelve the 2 selected change(s)?", "&yes\n&No\n&finish\n&quit"),
+            ],
+            seen_choices,
         )
 
     def test_shelve_all(self):

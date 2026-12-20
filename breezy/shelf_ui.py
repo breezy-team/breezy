@@ -167,6 +167,7 @@ class Shelver:
         self.reporter = reporter
         config = self.work_tree.branch.get_config()
         self.change_editor = config.get_change_editor(target_tree, work_tree)
+        self._warned_no_editor = False
         self.work_tree.lock_tree_write()
 
     @classmethod
@@ -300,16 +301,19 @@ class Shelver:
         This may be overridden by self.auto.  It may also *set* self.auto.  It
         may also raise UserAbort.
         :param question: The question to ask the user.
-        :param allow_editor: Whether a change_editor is configured and can
-            be launched via '(e)dit manually'.  The option is always
-            offered; if no editor is configured, picking it prints a
-            hint about ``change_editor``.
+        :param allow_editor: If True, offer '(e)dit manually' to launch the
+            configured change_editor.
         :return: True or False
         """
         if self.auto:
             return True
-        alternatives_chars = "ynefq"
-        alternatives = "&yes\n&No\n&edit manually\n&finish\n&quit"
+        alternatives_chars = "yn"
+        alternatives = "&yes\n&No"
+        if allow_editor:
+            alternatives_chars += "e"
+            alternatives += "\n&edit manually"
+        alternatives_chars += "fq"
+        alternatives += "\n&finish\n&quit"
         choice = self.prompt(question, alternatives, 1)
         if choice is None:
             # EOF.
@@ -318,19 +322,8 @@ class Shelver:
             char = alternatives_chars[choice]
         if char == "y":
             return True
-        elif char == "e":
-            if allow_editor:
-                raise UseEditor
-            # No change_editor configured; explain how to set one up.
-            trace.note(
-                gettext(
-                    "No ``change_editor`` is configured.  Set the "
-                    "``change_editor`` option in your config (see "
-                    "``brz help configuration``) to an editor command, "
-                    "e.g. ``change_editor = meld {old_path} {new_path}``."
-                )
-            )
-            return False
+        elif char == "e" and allow_editor:
+            raise UseEditor
         elif char == "f":
             self.auto = True
             return True
@@ -377,6 +370,19 @@ class Shelver:
         parsed = self.get_parsed_patch(file_id, self.reporter.invert_diff)
         final_hunks = []
         if not self.auto:
+            if (
+                parsed.hunks
+                and self.change_editor is None
+                and not self._warned_no_editor
+            ):
+                self._warned_no_editor = True
+                trace.warning(
+                    gettext(
+                        "No change_editor is configured. Set the change_editor "
+                        "option in your config (see 'brz help configuration') to "
+                        "edit changes manually in an external editor."
+                    )
+                )
             offset = 0
             self.diff_writer.write(parsed.get_header())
             for hunk in parsed.hunks:
