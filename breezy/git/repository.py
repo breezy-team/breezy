@@ -486,21 +486,14 @@ class LocalGitRepository(GitRepository):
             without_sig.gpgsig = None
 
             data = without_sig.as_raw_string()
-            try:
-                signature_format = detect_signature_format(commit.gpgsig)
-            except ValueError:
-                # Leave it to the GPG strategy to reject
-                signature_format = SIGNATURE_FORMAT_OPENPGP
+            signature_format = detect_signature_format(commit.gpgsig)
             if signature_format == SIGNATURE_FORMAT_OPENPGP:
                 (result, key, _plain_text) = gpg_strategy.verify(data, commit.gpgsig)
                 return (result, key)
 
-            try:
-                vendor = get_signature_vendor_for_signature(
-                    commit.gpgsig, config=self._git.get_config_stack()
-                )
-            except ValueError as e:
-                raise gpg.SignatureVerificationFailed(str(e)) from e
+            vendor = get_signature_vendor_for_signature(
+                commit.gpgsig, config=self._git.get_config_stack()
+            )
             try:
                 vendor.verify(data, commit.gpgsig)
             except UntrustedSignature as e:

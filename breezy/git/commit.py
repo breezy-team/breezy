@@ -17,8 +17,6 @@
 
 """Support for committing in native Git working trees."""
 
-import subprocess
-
 from dulwich.index import commit_tree, read_submodule_head
 from dulwich.objects import Blob, Commit
 from dulwich.signature import SIGNATURE_FORMAT_OPENPGP, get_signature_vendor
@@ -242,18 +240,11 @@ class GitCommitBuilder(CommitBuilder):
         keyid = self._config_stack.get("gpg_signing_key")
         if keyid == "default":
             keyid = None
-        try:
-            vendor = get_signature_vendor(
-                format=signature_format,
-                config=self.repository._git.get_config_stack(),
-            )
-            return vendor.sign(data, keyid=keyid)
-        except subprocess.CalledProcessError as e:
-            raise gpg.SigningFailed(
-                e.stderr.decode(errors="replace").strip() or str(e)
-            ) from e
-        except (ValueError, OSError) as e:
-            raise gpg.SigningFailed(str(e)) from e
+        vendor = get_signature_vendor(
+            format=signature_format,
+            config=self.repository._git.get_config_stack(),
+        )
+        return vendor.sign(data, keyid=keyid)
 
     def abort(self):
         if self.repository.is_in_write_group():

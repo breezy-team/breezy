@@ -301,17 +301,7 @@ create_signatures=always
         self.set_git_config(
             ".git/config", "[commit]\n  gpgsign = true\n[gpg]\n  format = foo\n"
         )
-        self.assertRaises(
-            gpg.SigningFailed, self.wt.commit, "base", allow_pointless=True
-        )
-
-    def test_unsupported_format_when_possible(self):
-        conf = config.MemoryStack(b"""
-create_signatures=when-possible
-git.signature_format=foo
-""")
-        revid = self.wt.commit(config=conf, message="base", allow_pointless=True)
-        self.assertFalse(self.has_signature(revid))
+        self.assertRaises(ValueError, self.wt.commit, "base", allow_pointless=True)
 
 
 class SshSigningGitRepository(tests.TestCaseWithTransport):
@@ -322,7 +312,7 @@ class SshSigningGitRepository(tests.TestCaseWithTransport):
         self.wt = self.make_branch_and_tree("tree", format="git")
         self.key = os.path.abspath("key")
         subprocess.check_call(
-            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key]  # noqa: S607
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key]
         )
         self.set_git_config(
             f"""\
@@ -372,7 +362,7 @@ class SshSigningGitRepository(tests.TestCaseWithTransport):
     def test_verify_other_key(self):
         revid = self.wt.commit("base", allow_pointless=True)
         subprocess.check_call(
-            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "other"]  # noqa: S607
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "other"]
         )
         self.allow_signers("other.pub")
         self.assertNotEqual(gpg.SIGNATURE_VALID, self.verify(revid)[0])
