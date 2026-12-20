@@ -162,6 +162,27 @@ def _show_push_branch(
         if remember or (remember is None and br_from.get_push_location() is None):
             # FIXME: Should be done only if we succeed ? -- vila 2012-01-18
             br_from.set_push_location(br_to.base)
+        # Run the post_push hooks with a synthetic BranchPushResult so
+        # third-party code (notifications, mirrors, etc.) sees new-branch
+        # pushes just like regular pushes.  The result is not attached to
+        # ``push_result``: we want the top-level ``PushResult.report()``
+        # to keep printing "Created new branch." for new targets.
+        post_push_hooks = _mod_branch.Branch.hooks["post_push"]
+        if post_push_hooks:
+            branch_result = _mod_branch.BranchPushResult()
+            branch_result.source_branch = br_from
+            branch_result.target_branch = br_to
+            branch_result.master_branch = br_to
+            branch_result.local_branch = None
+            branch_result.old_revno = 0
+            branch_result.old_revid = _mod_revision.NULL_REVISION
+            new_revno, new_revid = br_to.last_revision_info()
+            branch_result.new_revno = new_revno
+            branch_result.new_revid = new_revid
+            branch_result.tag_updates = {}
+            branch_result.tag_conflicts = []
+            for hook in post_push_hooks:
+                hook(branch_result)
     else:
         if stacked_on is not None:
             warning(

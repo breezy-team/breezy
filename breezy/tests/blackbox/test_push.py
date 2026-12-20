@@ -25,6 +25,7 @@ from breezy import (
     directory_service,
     errors,
     osutils,
+    revision,
     tests,
     transport,
     uncommit,
@@ -649,6 +650,27 @@ class TestPush(tests.TestCaseWithTransport):
         self.assertEqual(out, ("", "1 tag updated.\n"))
         self.assertEqual(to_tree.branch.tags.lookup_tag("mytag"), b"somerevid")
         self.assertEqual(to_tree.branch.last_revision(), revid1)
+
+    def test_push_new_branch_runs_post_push_hook(self):
+        tree = self.make_branch_and_tree("source")
+        revid = tree.commit("first commit")
+        hook_calls = []
+        branch.Branch.hooks.install_named_hook(
+            "post_push", hook_calls.append, "record post_push"
+        )
+        out, err = self.run_bzr(["push", "-d", "source", "target"])
+        self.assertEqual("", out)
+        self.assertEqual("Created new branch.\n", err)
+        self.assertLength(1, hook_calls)
+        result = hook_calls[0]
+        self.assertEqual(tree.branch.base, result.source_branch.base)
+        self.assertEqual(self.get_url("target/"), result.target_branch.base)
+        self.assertEqual(result.target_branch, result.master_branch)
+        self.assertIsNone(result.local_branch)
+        self.assertEqual(0, result.old_revno)
+        self.assertEqual(revision.NULL_REVISION, result.old_revid)
+        self.assertEqual(1, result.new_revno)
+        self.assertEqual(revid, result.new_revid)
 
 
 class RedirectingMemoryTransport(memory.MemoryTransport):
