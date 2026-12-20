@@ -19,6 +19,7 @@ __docformat__ = "google"
 """Exceptions for bzr, and reporting of them.
 """
 
+import errno
 from typing import TYPE_CHECKING
 
 from vcsgraph.errors import (  # noqa: F401
@@ -797,9 +798,24 @@ class LockContention(LockError):
 
     internal_error = False
 
-    def __init__(self, lock, msg: str = "") -> None:
+    def __init__(self, lock, msg: str | OSError = "") -> None:
         self.lock = lock
-        self.msg = msg
+        self.msg = self._friendly_msg(msg)
+
+    @staticmethod
+    def _friendly_msg(msg):
+        """Translate an EAGAIN/EACCES OSError into an actionable hint.
+
+        Turns an OSError like ``[Errno 11] Resource temporarily unavailable``
+        into something an end user can act on: another ``brz`` process (or a
+        plugin running in the same tree) is already holding the lock.
+        """
+        if isinstance(msg, OSError) and msg.errno in (errno.EAGAIN, errno.EACCES):
+            return (
+                "another brz process is holding this lock; wait for it to "
+                "finish, or use ``brz break-lock`` if you are sure it is gone"
+            )
+        return msg
 
 
 class LockBroken(LockError):
