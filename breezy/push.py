@@ -167,19 +167,22 @@ def _show_push_branch(
         # pushes just like regular pushes.  The result is not attached to
         # ``push_result``: we want the top-level ``PushResult.report()``
         # to keep printing "Created new branch." for new targets.
-        branch_result = _mod_branch.BranchPushResult()
-        branch_result.source_branch = br_from
-        branch_result.target_branch = br_to
-        branch_result.master_branch = br_to
-        branch_result.local_branch = None
-        branch_result.old_revno = 0
-        branch_result.old_revid = _mod_revision.NULL_REVISION
-        branch_result.new_revno = br_to.revno()
-        branch_result.new_revid = br_to.last_revision()
-        branch_result.tag_updates = {}
-        branch_result.tag_conflicts = []
-        for hook in _mod_branch.Branch.hooks["post_push"]:
-            hook(branch_result)
+        post_push_hooks = _mod_branch.Branch.hooks["post_push"]
+        if post_push_hooks:
+            branch_result = _mod_branch.BranchPushResult()
+            branch_result.source_branch = br_from
+            branch_result.target_branch = br_to
+            branch_result.master_branch = br_to
+            branch_result.local_branch = None
+            branch_result.old_revno = 0
+            branch_result.old_revid = _mod_revision.NULL_REVISION
+            new_revno, new_revid = br_to.last_revision_info()
+            branch_result.new_revno = new_revno
+            branch_result.new_revid = new_revid
+            branch_result.tag_updates = {}
+            branch_result.tag_conflicts = []
+            for hook in post_push_hooks:
+                hook(branch_result)
     else:
         if stacked_on is not None:
             warning(
