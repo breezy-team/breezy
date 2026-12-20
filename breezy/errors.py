@@ -804,8 +804,9 @@ class LockContention(LockError):
 
     @staticmethod
     def _friendly_msg(msg):
-        """Turn an OSError like ``[Errno 11] Resource temporarily unavailable``
+        """Translate an EAGAIN/EACCES OSError into an actionable hint.
 
+        Turns an OSError like ``[Errno 11] Resource temporarily unavailable``
         into something an end user can act on: another ``brz`` process (or a
         plugin running in the same tree) is already holding the lock.
         """

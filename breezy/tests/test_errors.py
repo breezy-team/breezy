@@ -63,11 +63,11 @@ class TestErrors(tests.TestCase):
         import errno as _errno
 
         err = errors.LockContention(
-            "/tmp/tree/.bzr/dirstate",
+            "/path/to/tree/.bzr/dirstate",
             OSError(_errno.EAGAIN, "Resource temporarily unavailable"),
         )
         self.assertEqual(
-            'Could not acquire lock "/tmp/tree/.bzr/dirstate": '
+            'Could not acquire lock "/path/to/tree/.bzr/dirstate": '
             "another brz process is holding this lock; wait for it to "
             "finish, or use ``brz break-lock`` if you are sure it is gone",
             str(err),
@@ -75,9 +75,9 @@ class TestErrors(tests.TestCase):
 
     def test_lock_contention_preserves_plain_message(self):
         """Non-OSError messages are left unchanged."""
-        err = errors.LockContention("/tmp/tree/.bzr/dirstate", "something else")
+        err = errors.LockContention("/path/to/tree/.bzr/dirstate", "something else")
         self.assertEqual(
-            'Could not acquire lock "/tmp/tree/.bzr/dirstate": something else',
+            'Could not acquire lock "/path/to/tree/.bzr/dirstate": something else',
             str(err),
         )
 
