@@ -234,7 +234,7 @@ class SmartTCPServer:
                             conn.close()
                             break
                         if client_addr:
-                            peer = "%s:%s" % (client_addr[0], client_addr[1])
+                            peer = f"{client_addr[0]}:{client_addr[1]}"
                         else:
                             peer = "<unknown>"
                         trace.note(gettext("accepted connection from %s") % peer)
