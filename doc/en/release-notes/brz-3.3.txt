@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * The ``ssh://`` unsupported-protocol error now also mentions
+   ``sftp://`` for plain file transfer alongside ``bzr+ssh`` and
+   ``git+ssh``. (#347986, Jelmer Vernooĳ)
+
  * ``brz info -v`` no longer aborts with ``NoSuchRevision`` when the
    branch tip is not available in the local repository (typical for
    lightweight checkouts of remote branches); it notes the gap and
