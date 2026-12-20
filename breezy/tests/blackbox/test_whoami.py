@@ -127,7 +127,7 @@ class TestWhoami(tests.TestCaseWithTransport):
         self.assertEqual("brz: ERROR: Identity must not contain line breaks.\n", err)
 
     def test_whoami_rejects_carriage_return(self):
-        """``\\r`` by itself is also rejected."""
+        r"""``\r`` by itself is also rejected."""
         self.make_branch_and_tree(".")
         out, err = self.run_bzr(["whoami", "Alice <a@example.com>\rextra"], retcode=3)
         self.assertEqual("", out)
