@@ -345,7 +345,7 @@ class ParamikoVendor(SSHVendor):
                 host,
                 port=port,
                 orig_error=e,
-                msg="Unable to invoke remote bzr (ran %r)" % shlex.join(command),
+                msg=f"Unable to invoke remote bzr (ran {shlex.join(command)!r})",
             )
 
 
@@ -426,7 +426,7 @@ class SubprocessVendor(SSHVendor):
                 host,
                 port=port,
                 orig_error=e,
-                msg="Unable to invoke remote bzr (ran %r)" % shlex.join(command),
+                msg=f"Unable to invoke remote bzr (ran {shlex.join(command)!r})",
             )
 
     def _get_vendor_specific_argv(
