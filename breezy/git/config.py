@@ -16,7 +16,15 @@
 
 """Config file handling for Git."""
 
+from dulwich.config import StackedConfig
+
 from .. import config
+
+# Breezy options that directly correspond to a git setting
+_GIT_OPTIONS = {
+    "gpg_signing_key": ((b"user",), b"signingkey"),
+    "git.signature_format": ((b"gpg",), b"format"),
+}
 
 
 class GitBranchConfig(config.BranchConfig):
@@ -62,13 +70,16 @@ class GitConfigSectionDefault(config.Section):
             except KeyError:
                 return email.decode()
             return "{} <{}>".format(name.decode(), email.decode())
-        if name == "gpg_signing_key":
-            try:
-                key = self._config.get((b"user",), b"signingkey")
-            except KeyError:
+        if name == "create_signatures":
+            gpgsign = self._config.get_boolean((b"commit",), b"gpgsign")
+            if gpgsign is None:
                 return None
-            return key.decode()
-        return None
+            return "always" if gpgsign else "never"
+        try:
+            section, key = _GIT_OPTIONS[name]
+            return self._config.get(section, key).decode()
+        except KeyError:
+            return None
 
     def iter_option_names(self):
         try:
@@ -78,11 +89,18 @@ class GitConfigSectionDefault(config.Section):
         else:
             yield "email"
         try:
-            self._config.get((b"user",), b"signingkey")
+            self._config.get((b"commit",), b"gpgsign")
         except KeyError:
             pass
         else:
-            yield "gpg_signing_key"
+            yield "create_signatures"
+        for name, (section, key) in _GIT_OPTIONS.items():
+            try:
+                self._config.get(section, key)
+            except KeyError:
+                pass
+            else:
+                yield name
 
 
 class GitConfigStore(config.Store):
@@ -114,6 +132,10 @@ class GitBranchStack(config._CompatibleStack):
             section_getters.append(cstore.get_sections)
         gstore = config.GlobalStore()
         section_getters.append(gstore.get_sections)
+        if git:
+            # The user's and system's git configuration, e.g. ~/.gitconfig
+            ggstore = GitConfigStore("git-global", StackedConfig.default())
+            section_getters.append(ggstore.get_sections)
         super().__init__(
             section_getters,
             # All modifications go to the corresponding section in

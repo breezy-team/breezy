@@ -522,6 +522,14 @@ brz 3.3.27
    ``brz pull --local`` when the master branch is read-only, instead
    of raising a bare ``ReadOnlyError``. (#812786, Jelmer Vernooĳ)
 
+ * git: Honor the git signing settings when committing. ``commit.gpgsign``
+   maps onto ``create_signatures``, ``user.signingkey`` onto
+   ``gpg_signing_key`` and ``gpg.format`` onto the new
+   ``git.signature_format`` option, read from the repository as well
+   as from the user's global git configuration, such as
+   ``~/.gitconfig``. SSH and X.509 signatures are created and verified
+   through Dulwich. (Jelmer Vernooĳ)
+
 brz 3.3.26
 ##########
 

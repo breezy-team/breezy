@@ -19,13 +19,15 @@
 
 import gc
 import os
+import subprocess
 import weakref
 
 import dulwich
 from dulwich.repo import Repo as GitRepo
 
-from ... import config, errors, revision
+from ... import config, errors, gpg, revision
 from ...repository import InterRepository, Repository
+from ...tests.features import ExecutableFeature
 from .. import dir, repository, tests
 from ..mapping import default_mapping
 from ..object_store import BazaarObjectStore
@@ -229,27 +231,141 @@ class TestGitRepository(tests.TestCaseWithTransport):
 
 
 class SigningGitRepository(tests.TestCaseWithTransport):
-    def test_signed_commit(self):
-        import breezy.gpg
+    def setUp(self):
+        super().setUp()
+        self.wt = self.make_branch_and_tree(".", format="git")
+        self.overrideAttr(gpg, "GPGStrategy", gpg.LoopbackGPGStrategy)
 
-        oldstrategy = breezy.gpg.GPGStrategy
-        wt = self.make_branch_and_tree(".", format="git")
-        branch = wt.branch
-        revid = wt.commit("base", allow_pointless=True)
-        self.assertFalse(branch.repository.has_signature_for_revision_id(revid))
-        try:
-            breezy.gpg.GPGStrategy = breezy.gpg.LoopbackGPGStrategy
-            conf = config.MemoryStack(b"""
+    def set_git_config(self, path, text):
+        with open(path, "a") as f:
+            f.write(text)
+
+    def set_global_option(self, name, value):
+        stack = config.GlobalStack()
+        stack.set(name, value)
+        stack.store.save()
+
+    def has_signature(self, revid):
+        return self.wt.branch.repository.has_signature_for_revision_id(revid)
+
+    def test_unsigned_commit(self):
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.assertFalse(self.has_signature(revid))
+
+    def test_signed_commit(self):
+        conf = config.MemoryStack(b"""
 create_signatures=always
 """)
-            revid2 = wt.commit(config=conf, message="base", allow_pointless=True)
+        revid = self.wt.commit(config=conf, message="base", allow_pointless=True)
+        self.assertStartsWith(
+            self.wt.branch.repository.get_signature_text(revid),
+            b"-----BEGIN PSEUDO-SIGNED CONTENT-----\n",
+        )
 
-            def sign(text):
-                return breezy.gpg.LoopbackGPGStrategy(None).sign(text)
+    def test_commit_gpgsign(self):
+        self.set_git_config(".git/config", "[commit]\n  gpgsign = true\n")
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.assertTrue(self.has_signature(revid))
 
-            self.assertIsInstance(branch.repository.get_signature_text(revid2), bytes)
-        finally:
-            breezy.gpg.GPGStrategy = oldstrategy
+    def test_global_gitconfig(self):
+        self.set_git_config(
+            os.path.expanduser("~/.gitconfig"),
+            """\
+[commit]
+  gpgsign = true
+[user]
+  signingkey = D729A457
+""",
+        )
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.assertTrue(self.has_signature(revid))
+        self.assertEqual(
+            "D729A457", self.wt.branch.get_config_stack().get("gpg_signing_key")
+        )
+
+    def test_commit_gpgsign_false(self):
+        self.set_global_option("create_signatures", "always")
+        self.set_git_config(".git/config", "[commit]\n  gpgsign = false\n")
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.assertFalse(self.has_signature(revid))
+
+    def test_breezy_config_overrides_global_gitconfig(self):
+        self.set_git_config(
+            os.path.expanduser("~/.gitconfig"), "[commit]\n  gpgsign = true\n"
+        )
+        self.set_global_option("create_signatures", "never")
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.assertFalse(self.has_signature(revid))
+
+    def test_unsupported_format(self):
+        self.set_git_config(
+            ".git/config", "[commit]\n  gpgsign = true\n[gpg]\n  format = foo\n"
+        )
+        self.assertRaises(ValueError, self.wt.commit, "base", allow_pointless=True)
+
+
+class SshSigningGitRepository(tests.TestCaseWithTransport):
+    _test_needs_features = [ExecutableFeature("ssh-keygen")]
+
+    def setUp(self):
+        super().setUp()
+        self.wt = self.make_branch_and_tree("tree", format="git")
+        self.key = os.path.abspath("key")
+        subprocess.check_call(
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key]
+        )
+        self.set_git_config(
+            f"""\
+[commit]
+  gpgsign = true
+[user]
+  signingkey = {self.key}
+[gpg]
+  format = ssh
+"""
+        )
+
+    def set_git_config(self, text):
+        with open("tree/.git/config", "a") as f:
+            f.write(text)
+
+    def allow_signers(self, pubkey_path):
+        with open(pubkey_path) as f:
+            pubkey = f.read()
+        with open("allowed_signers", "w") as f:
+            f.write(f"* {pubkey}")
+        self.set_git_config(
+            f'[gpg "ssh"]\n  allowedSignersFile = {os.path.abspath("allowed_signers")}\n'
+        )
+
+    def verify(self, revid):
+        return self.wt.branch.repository.verify_revision_signature(
+            revid, gpg.GPGStrategy(self.wt.branch.get_config_stack())
+        )
+
+    def test_signed_commit(self):
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.assertStartsWith(
+            self.wt.branch.repository.get_signature_text(revid),
+            b"-----BEGIN SSH SIGNATURE-----\n",
+        )
+
+    def test_verify(self):
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.allow_signers(self.key + ".pub")
+        self.assertEqual((gpg.SIGNATURE_VALID, None), self.verify(revid))
+
+    def test_verify_no_allowed_signers(self):
+        revid = self.wt.commit("base", allow_pointless=True)
+        self.assertEqual(gpg.SIGNATURE_KEY_MISSING, self.verify(revid)[0])
+
+    def test_verify_other_key(self):
+        revid = self.wt.commit("base", allow_pointless=True)
+        subprocess.check_call(
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "other"]
+        )
+        self.allow_signers("other.pub")
+        self.assertNotEqual(gpg.SIGNATURE_VALID, self.verify(revid)[0])
 
 
 class RevpropsRepository(tests.TestCaseWithTransport):

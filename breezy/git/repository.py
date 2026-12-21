@@ -24,6 +24,13 @@ import vcsgraph.graph
 from dulwich.errors import NotCommitError
 from dulwich.object_store import peel_sha, tree_lookup_path
 from dulwich.objects import ZERO_SHA, Commit
+from dulwich.signature import (
+    SIGNATURE_FORMAT_OPENPGP,
+    BadSignature,
+    UntrustedSignature,
+    detect_signature_format,
+    get_signature_vendor_for_signature,
+)
 
 from .. import check, errors, lock, repository, trace, transactions, ui
 from .. import revision as _mod_revision
@@ -478,10 +485,23 @@ class LocalGitRepository(GitRepository):
             without_sig = Commit.from_string(commit.as_raw_string())
             without_sig.gpgsig = None
 
-            (result, key, _plain_text) = gpg_strategy.verify(
-                without_sig.as_raw_string(), commit.gpgsig
+            data = without_sig.as_raw_string()
+            signature_format = detect_signature_format(commit.gpgsig)
+            if signature_format == SIGNATURE_FORMAT_OPENPGP:
+                (result, key, _plain_text) = gpg_strategy.verify(data, commit.gpgsig)
+                return (result, key)
+
+            vendor = get_signature_vendor_for_signature(
+                commit.gpgsig, config=self._git.get_config_stack()
             )
-            return (result, key)
+            try:
+                vendor.verify(data, commit.gpgsig)
+            except UntrustedSignature as e:
+                key = e.signing_keys[0] if e.signing_keys else None
+                return gpg.SIGNATURE_KEY_MISSING, key
+            except BadSignature:
+                return gpg.SIGNATURE_NOT_VALID, None
+            return gpg.SIGNATURE_VALID, None
 
     def lookup_bzr_revision_id(self, bzr_revid, mapping=None):
         """Lookup a bzr revision id in a Git repository.
