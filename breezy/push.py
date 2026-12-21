@@ -167,8 +167,11 @@ def _show_push_branch(
             try:
                 br_from.set_push_location(br_to.base)
             except errors.LockFailed as exc:
-                if not br_from.controldir.root_transport.is_readonly() or not isinstance(
-                    exc.why, (errors.TransportNotPossible, errors.ReadOnlyError)
+                if (
+                    not br_from.controldir.root_transport.is_readonly()
+                    or not isinstance(
+                        exc.why, (errors.TransportNotPossible, errors.ReadOnlyError)
+                    )
                 ):
                     raise
                 note(gettext("Could not remember the push location: %s"), exc.why)
