@@ -286,6 +286,13 @@ brz 3.3.27
    merge directive), rather than just pointing to ``help revisionspec``.
    (#150427, Jelmer Vernooĳ)
 
+ * ``BzrProber`` treats HTTP 403 and 405 responses on
+   ``.bzr/branch-format`` as "no bzr branch here", so foreign-VCS
+   probers (hg, git, ...) get a chance to try - fixing branching
+   from forges such as Google Code that answer 405 Method Not
+   Allowed under non-existent ``.bzr`` paths.
+   (#497274, Jelmer Vernooĳ)
+
  * ``brz patch`` accepts a URL as the patch source, fetched via
    breezy's transport layer, so HTTP(S) and other remote patches
    work instead of failing with "No such file".
