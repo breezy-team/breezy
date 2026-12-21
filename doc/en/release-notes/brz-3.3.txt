@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * The ``--revision`` option now hints at single-revision and range
+   syntax (``-r 5`` and ``-r 1..3``) in the one-line help, instead
+   of only pointing at ``help revisionspec``.
+   (#732374, Jelmer Vernooĳ)
+
  * ``brz log`` now suggests ``--include-merged`` when a start
    revision cannot be found in the end revision's history (for
    example when the start revision lives inside a merge).
