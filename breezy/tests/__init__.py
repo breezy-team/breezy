@@ -97,6 +97,7 @@ __unittest = 1
 
 default_transport = test_server.LocalURLServer
 
+_test_hook_counter = itertools.count()
 
 _unitialized_attr = object()
 """A sentinel needed to act as a default value in a method signature."""
@@ -1032,6 +1033,34 @@ class TestCase(testtools.TestCase):
         if name in details:
             del details[name]
 
+    def install_named_hook(
+        self,
+        hooks: hooks.Hooks,
+        hook_name: str,
+        a_callable: Callable[..., object],
+        name: str | None = None,
+    ) -> str:
+        """Install a hook for the duration of the test.
+
+        The hook is automatically uninstalled via ``addCleanup`` when the test
+        finishes.
+
+        Args:
+            hooks: The ``Hooks`` instance to install the hook on.
+            hook_name: The hook point name.
+            a_callable: The callable to invoke when the hook fires.
+            name: Optional label for the hook; a unique label is generated if
+                omitted.
+
+        Returns:
+            The label used to install the hook.
+        """
+        if name is None:
+            name = f"{self.id()}:{next(_test_hook_counter)}"
+        hooks.install_named_hook(hook_name, a_callable, name)
+        self.addCleanup(hooks.uninstall_named_hook, hook_name, name)
+        return name
+
     def install_counter_hook(self, hooks, name, counter_name=None):
         """Install a counting hook.
 
@@ -1063,8 +1092,7 @@ class TestCase(testtools.TestCase):
             _counters[counter_name] += 1
 
         label = "count {} calls".format(counter_name)
-        hooks.install_named_hook(name, increment_counter, label)
-        self.addCleanup(hooks.uninstall_named_hook, name, label)
+        self.install_named_hook(hooks, name, increment_counter, label)
 
     def _install_config_stats_hooks(self):
         """Install config hooks to count hook calls."""

@@ -120,7 +120,9 @@ Testing hooks
 Hooks installed at import time persist across the whole test run,
 which means test suites that exercise a hook have to install it in
 the test setup and remove it again afterwards so it doesn't leak
-state into unrelated tests.  The recommended pattern is::
+state into unrelated tests.  Breezy's ``TestCase`` provides
+``self.install_named_hook``, which installs a hook and registers an
+``addCleanup`` to uninstall it automatically when the test finishes::
 
     def test_my_hook(self):
         from breezy import branch as _branch
@@ -129,24 +131,25 @@ state into unrelated tests.  The recommended pattern is::
             self.saw.append(params)
 
         self.saw = []
-        _branch.Branch.hooks.install_named_hook(
-            "post_branch_init", observer, "test observer"
-        )
-        self.addCleanup(
-            _branch.Branch.hooks.uninstall_named_hook,
+        self.install_named_hook(
+            _branch.Branch.hooks,
             "post_branch_init",
+            observer,
             "test observer",
         )
         # Exercise code that fires the hook.
         self.make_branch_and_tree("tree")
         self.assertEqual(1, len(self.saw))
 
-Breezy's own test framework (``TestCaseWithTransport``) provides
-``self.addCleanup`` so the uninstall always runs, even if the test
-fails.  Each hook class also exposes ``install_named_hook_lazy`` for
-hooks whose module shouldn't be imported until the hook actually
-fires -- handy when exercising plugin code in a script-based test
-without triggering unrelated imports.
+Because cleanup is registered via ``self.addCleanup``, the hook is
+uninstalled even if the test fails (and if you omit the label, a
+unique one is generated automatically).  If you aren't using Breezy's
+``TestCase``, call ``hooks.install_named_hook`` directly and pair it
+with ``hooks.uninstall_named_hook`` in teardown or ``addCleanup``.
+Each hook class also exposes ``install_named_hook_lazy`` for hooks
+whose module shouldn't be imported until the hook actually fires --
+handy when exercising plugin code in a script-based test without
+triggering unrelated imports.
 
 
 Example: a merge plugin
