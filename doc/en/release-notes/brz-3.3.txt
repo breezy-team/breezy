@@ -36,6 +36,10 @@ brz 3.3.27
    errors with ``can not remove root of branch`` instead of silently
    doing nothing. (#263520, Jelmer Vernooĳ)
 
+ * user guide: brz-svn page now documents the ``bind``/``unbind``
+   workflow for working against a Subversion branch with regular
+   Breezy commands. (#330372, Jelmer Vernooĳ)
+
  * ``brz revert`` (and ``brz revert --forget-merges``) now reports
    which pending merges it dropped. Use ``--show-ids`` to display the
    ``brz merge`` command to restore them.
