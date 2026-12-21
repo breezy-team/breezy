@@ -21,7 +21,6 @@ from breezy.tests import TestCase, TestCaseWithTransport
 from breezy.tree import (
     FileTimestampUnavailable,
     InterTree,
-    Tree,
     find_previous_paths,
     get_canonical_path,
 )
@@ -198,47 +197,28 @@ class TestTree(TestCaseWithTransport):
         self.assertEqual(len(delta.added), 1)
 
     def test_unversioned_paths(self):
-        class DummyTree(Tree):
-            def is_versioned(self, path):
-                return path == "versioned"
-
-        dummy = DummyTree()
         paths = ["versioned", "unversioned"]
-        self.assertEqual({"unversioned"}, dummy.unversioned_paths(paths))
-        self.assertEqual(
-            {"unversioned"},
-            self.applyDeprecated(
-                symbol_versioning.deprecated_in((3, 3, 27)),
-                dummy.filter_unversioned_files,
-                paths,
-            ),
-        )
-
         wt = self.make_branch_and_tree("wt")
         self.build_tree(["wt/versioned", "wt/unversioned"])
         wt.add(["versioned"])
-        wt.commit("initial")
+        rev_id = wt.commit("initial")
         with wt.lock_read():
-            self.assertEqual({"unversioned"}, wt.unversioned_paths(paths))
-            self.assertEqual(
-                {"unversioned"},
-                self.applyDeprecated(
-                    symbol_versioning.deprecated_in((3, 3, 27)),
-                    wt.filter_unversioned_files,
-                    paths,
-                ),
-            )
-            basis = wt.basis_tree()
-            with basis.lock_read():
-                self.assertEqual({"unversioned"}, basis.unversioned_paths(paths))
-                self.assertEqual(
-                    {"unversioned"},
-                    self.applyDeprecated(
-                        symbol_versioning.deprecated_in((3, 3, 27)),
-                        basis.filter_unversioned_files,
-                        paths,
-                    ),
-                )
+            trees = [
+                wt,
+                wt.basis_tree(),
+                wt.branch.repository.revision_tree(rev_id),
+            ]
+            for tree in trees:
+                with tree.lock_read():
+                    self.assertEqual({"unversioned"}, tree.unversioned_paths(paths))
+                    self.assertEqual(
+                        {"unversioned"},
+                        self.applyDeprecated(
+                            symbol_versioning.deprecated_in((3, 3, 27)),
+                            tree.filter_unversioned_files,
+                            paths,
+                        ),
+                    )
 
 
 class FindPreviousPathsTests(TestCaseWithTransport):
