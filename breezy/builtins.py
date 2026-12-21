@@ -2409,12 +2409,10 @@ class cmd_remove(Command):
 
         if file_list is not None:
             file_list = list(file_list)
-            if "" in file_list:
+            if not new and "" in file_list:
                 # Trying to remove the branch root silently did nothing
                 # before; complain instead.
-                raise errors.CommandError(
-                    gettext("can not remove root of branch")
-                )
+                raise errors.CommandError(gettext("can not remove root of branch"))
 
         self.enter_context(tree.lock_write())
         # Heuristics should probably all move into tree.remove_smart or
