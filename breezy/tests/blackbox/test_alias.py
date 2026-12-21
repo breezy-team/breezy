@@ -75,19 +75,19 @@ class TestAlias(tests.TestCaseWithTransport):
         )
 
     def test_alias_applies_when_shortcut_used(self):
-        """Alias defined on a canonical command fires through an alias (bug 438651)."""
+        """Alias defined on a canonical command fires through a shortcut."""
         config.GlobalConfig.from_string(
             '[ALIASES]\ncommit="commit --strict"\n', save=True
         )
-        self.make_branch_and_tree(".")
-        # ``ci`` is the shortcut for ``commit``; the alias is defined for
-        # ``commit``, so the --strict flag must be applied when ``ci``
-        # is typed as well.
-        _out, err = self.run_bzr("ci -m msg", retcode=3)
-        # --strict refuses to commit if there are unknown files; since
-        # there are none and nothing changed, we get a "no changes"
-        # error, which still shows the alias path was used.
-        self.assertNotIn("unknown command", err)
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["a", "unknown"])
+        tree.add("a")
+        _out, err = self.run_bzr("ci -q -m msg", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: Commit refused because there are"
+            " unknown files in the working tree.\n",
+            err,
+        )
 
     def test_remove_unknown_alias(self):
         _out, err = self.run_bzr("alias --remove fooix", retcode=3)
