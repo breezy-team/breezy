@@ -14,6 +14,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
+import errno
 import os
 
 import fastbencode as bencode
@@ -445,6 +446,33 @@ class TestFileMover(tests.TestCaseWithTransport):
             mover.rollback()
         self.assertPathExists("a")
         self.assertPathExists("c/d")
+
+    def test_file_mover_rename_falls_back_to_copy_on_exdev(self):
+        """EXDEV from os.rename triggers a copy-and-unlink fallback.
+
+        Users who keep .bzr on a different filesystem from their
+        checked-out tree (or have /tmp mounted separately) would
+        otherwise see 'Invalid cross-device link' on every revert or
+        transform-touching operation.
+        """
+        self.build_tree(["src"])
+        self.build_tree_contents([("src", b"contents\n")])
+
+        real_rename = os.rename
+        calls = []
+
+        def fake_rename(from_, to):
+            if not calls:
+                calls.append((from_, to))
+                raise OSError(errno.EXDEV, "Invalid cross-device link")
+            return real_rename(from_, to)
+
+        self.overrideAttr(os, "rename", fake_rename)
+        mover = _FileMover()
+        mover.rename("src", "dst")
+        self.assertPathExists("dst")
+        self.assertPathDoesNotExist("src")
+        self.assertEqual([("src", "dst")], calls)
 
 
 class Bogus(Exception):
