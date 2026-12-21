@@ -52,7 +52,7 @@ class TestCommit(TestCaseWithTransport):
             os.unlink(targets_path)
         # c should still show as modified since it wasn't in the targets.
         out, _err = self.run_bzr("status")
-        self.assertContainsRe(out, "modified:\n  c\n")
+        self.assertEqual("modified:\n  c\n", out)
 
     def test_commit_targets_skips_comments_and_blanks(self):
         """`` --targets`` ignores blanks and lines starting with ``#``."""
