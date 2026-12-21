@@ -535,6 +535,9 @@ brz 3.3.27
    ``~/.gitconfig``. SSH and X.509 signatures are created and verified
    through Dulwich. (Jelmer Vernooĳ)
 
+ * ``-r`` now accepts SVN/git-style ``rN`` revision references, so
+   ``brz log -r r1234`` works like ``-r 1234``. (#302865, Jelmer Vernooĳ)
+
 brz 3.3.26
 ##########
 

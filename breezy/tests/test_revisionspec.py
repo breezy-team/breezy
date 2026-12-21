@@ -177,6 +177,10 @@ class TestRevisionSpec_dwim(TestRevisionSpec):
         self.tree.commit("b", rev_id=b"r3")
         self.assertAsRevisionId(b"r3", "3")
 
+    def test_dwim_spec_r_prefix(self):
+        """SVN-style ``r<N>`` resolves like ``revno:N`` (#302865)."""
+        self.assertInHistoryIs(2, b"r2", "r2")
+
     def test_dwim_spec_date(self):
         self.assertAsRevisionId(b"r1", "today")
 
