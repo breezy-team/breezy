@@ -16,6 +16,7 @@
 
 import calendar
 import datetime
+import os
 import time
 
 from breezy import errors, trace
@@ -820,8 +821,6 @@ class TestRevisionSpec_annotate(TestRevisionSpec):
 
 class TestRevisionSpec_pending(TestCaseWithTransport):
     def _in_tree(self, basedir, callable_):
-        import os
-
         here = os.getcwd()
         os.chdir(basedir)
         try:
