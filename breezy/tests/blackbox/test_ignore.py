@@ -96,6 +96,17 @@ class TestCommands(TestCaseWithTransport):
         self.assertIn("foo", lines)
         self.assertIn("*.log", lines)
 
+    def test_ignore_no_arguments_unsupported_tree(self):
+        """Trees that can't list their patterns still require an argument."""
+        self.make_branch_and_tree(".", format="git")
+        self.run_bzr_error(
+            (
+                "brz: ERROR: ignore requires at least one "
+                "NAME_PATTERN, --default-rules or --unknowns.\n",
+            ),
+            "ignore",
+        )
+
     def test_ignore_unknowns(self):
         """'ignore --unknowns' adds every unknown file to .bzrignore."""
         tree = self.make_branch_and_tree(".")
