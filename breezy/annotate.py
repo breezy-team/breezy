@@ -36,6 +36,7 @@ lazy_import(
 import patiencediff
 
 from breezy import (
+    textfile,
     tsort,
     )
 """,
@@ -45,12 +46,12 @@ from .repository import _strip_NULL_ghosts
 from .revision import CURRENT_REVISION, Revision
 
 
-class BinaryFile(errors.BzrError):
+class BinaryFile(errors.BinaryFile):
     """``brz annotate`` refuses to run on a file with non-text content.
 
     The output is line-oriented; a binary file has no meaningful lines to
     attribute.  Raised early rather than letting the UTF-8 decode of a
-    raw byte line explode with ``UnicodeDecodeError``. (#305797)
+    raw byte line explode with ``UnicodeDecodeError``.
     """
 
     _fmt = (
@@ -59,7 +60,7 @@ class BinaryFile(errors.BzrError):
     )
 
     def __init__(self, path):
-        errors.BzrError.__init__(self)
+        errors.BinaryFile.__init__(self)
         self.path = path
 
 
@@ -87,12 +88,10 @@ def annotate_file_tree(
     encoding = osutils.get_terminal_encoding()
     # Handle the show_ids case
     annotations = list(tree.annotate_iter(path))
-    # Detect non-text content before attempting to decode output lines.
-    # A single NUL byte is a common text/binary heuristic that avoids the
-    # UnicodeDecodeError traceback the user would otherwise see. (#305797)
-    for _origin, _text in annotations:
-        if b"\x00" in _text:
-            raise BinaryFile(path)
+    try:
+        textfile.check_text_lines(text for _origin, text in annotations)
+    except errors.BinaryFile as err:
+        raise BinaryFile(path) from err
     if show_ids:
         return _show_id_annotations(annotations, to_file, full, encoding)
 

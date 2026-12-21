@@ -323,7 +323,7 @@ class TestSimpleAnnotate(tests.TestCaseWithTransport):
         self.assertEqualDiff("1   test@us | my helicopter\n", out)
 
     def test_annotate_binary_file(self):
-        """``brz annotate`` of a binary file raises a clear error (#305797).
+        """``brz annotate`` of a binary file raises a clear error.
 
         Previously it crashed with ``UnicodeDecodeError`` when decoding
         the raw bytes for display.
