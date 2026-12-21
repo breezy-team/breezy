@@ -4340,7 +4340,7 @@ def _expand_bug_braces(bugs):
             yield prefix + item.strip() + suffix
 
 
-def _read_targets_file(path, selected_list):
+def read_targets_file(path, selected_list=None):
     """Return ``selected_list`` extended with paths read from ``path``.
 
     One path per line.  Blank lines and lines starting with ``#`` are
@@ -4608,7 +4608,7 @@ class cmd_commit(Command):
                 ) from exc
 
         if targets is not None:
-            selected_list = _read_targets_file(targets, selected_list)
+            selected_list = read_targets_file(targets, selected_list)
 
         properties = {}
 
