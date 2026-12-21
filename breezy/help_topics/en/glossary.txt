@@ -107,6 +107,25 @@ Glossary
     A failed type of merge caused by two branches merging each other at the
     same time.
 
+  pull
+    Pulling is bringing new revisions from a source branch into a
+    local branch, updating the local branch's tip to match (or
+    extend) the source.  It is the counterpart to :term:`push` and
+    is used to catch up with upstream changes.  A pull only succeeds
+    when the local branch has no revisions that are not in the
+    source, i.e. when the local tip is an ancestor of the source
+    tip; otherwise the branches have diverged and a :term:`merge`
+    is needed.  See ``brz help pull``.
+
+  push
+    Pushing is sending revisions from a local branch to another
+    branch so they appear in that branch's history.  It is the
+    counterpart to :term:`pull`.  A push only succeeds when the
+    remote branch has no revisions that are not in the local branch
+    (the remote tip is an ancestor of the local tip); otherwise the
+    branches have diverged and either a merge or ``--overwrite`` is
+    needed.  See ``brz help push``.
+
   nuclear launch codes
     Nuclear launch codes are an example of data that has been committed to a
     branch that must be removed at all costs. Imagine if one had access to the
