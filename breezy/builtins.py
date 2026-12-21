@@ -2954,6 +2954,14 @@ class cmd_diff(Command):
             myers="difflib-based Myers diff (sometimes produces smaller "
             "hunks when adjacent sections repeat).",
         ),
+        Option(
+            "since-merge",
+            type=str,
+            argname="BRANCH",
+            help="Show changes since the last common ancestor with BRANCH. "
+            "Equivalent to '-r ancestor:BRANCH'; useful for seeing what "
+            "the current branch has gained relative to an upstream.",
+        ),
     ]
 
     aliases = ["di", "dif"]
@@ -2973,6 +2981,7 @@ class cmd_diff(Command):
         algorithm="patience",
         context=None,
         color="never",
+        since_merge=None,
     ):
         from .diff import get_trees_and_branches_to_diff_locked, show_diff_trees
         from .workingtree import WorkingTree
@@ -3006,6 +3015,13 @@ class cmd_diff(Command):
                     "--using", "--format"
                 )
             )
+
+        if since_merge is not None:
+            if revision:
+                raise errors.CommandError(
+                    gettext("--since-merge and --revision are mutually exclusive")
+                )
+            revision = [RevisionSpec.from_string("ancestor:" + since_merge)]
 
         (old_tree, new_tree, _old_branch, _new_branch, specific_files, extra_trees) = (
             get_trees_and_branches_to_diff_locked(
