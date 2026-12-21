@@ -24,6 +24,7 @@ from breezy import branch, debug, osutils, tests, uncommit, urlutils, workingtre
 from breezy.bzr import remote
 from breezy.directory_service import directories
 from breezy.tests import fixtures, script
+from breezy.transport import chroot, get_transport
 
 
 class TestPull(tests.TestCaseWithTransport):
@@ -40,6 +41,35 @@ class TestPull(tests.TestCaseWithTransport):
         tree.add("goodbye")
         tree.commit(message="setup")
         return tree
+
+    def test_pull_without_local_branch_suggests_brz_branch(self):
+        """Pulling outside a branch suggests using ``brz branch``."""
+        self.make_branch_and_tree("source")
+        # Keep the lookup from finding the test harness's parent branch.
+        server = chroot.ChrootServer(get_transport("."))
+        self.start_server(server)
+        destination = server.get_url()
+        out, err = self.run_bzr(["pull", "source", "-d", destination], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {destination} is not a branch.  Use ``brz branch`` to "
+            "create one from a remote location, or ``brz init`` to "
+            "initialize an empty one.\n",
+            err,
+        )
+
+    def test_pull_in_shared_repo_without_branch_suggests_brz_branch(self):
+        """Pulling in a shared repo with no branch suggests ``brz branch``."""
+        self.make_branch_and_tree("source")
+        self.make_repository("repo", shared=True)
+        out, err = self.run_bzr(["pull", "../source"], retcode=3, working_dir="repo")
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: . is not a branch.  Use ``brz branch`` to "
+            "create one from a remote location, or ``brz init`` to "
+            "initialize an empty one.\n",
+            err,
+        )
 
     def test_pull(self):
         """Pull changes from one branch to another."""
