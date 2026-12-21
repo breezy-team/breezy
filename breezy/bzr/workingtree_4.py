@@ -270,8 +270,8 @@ class DirStateWorkingTree(InventoryWorkingTree):
         conf = self.get_config_stack()
         return conf.get("bzr.workingtree.worth_saving_limit")
 
-    def filter_unversioned_files(self, paths):
-        """Filter out paths that are versioned.
+    def unversioned_paths(self, paths):
+        """Return the subset of ``paths`` that are not versioned in this tree.
 
         :return: set of paths.
         """
@@ -1820,8 +1820,8 @@ class DirStateRevisionTree(InventoryTree):
             vf.fallback_versionedfiles.append(base_vf)
         return last_revision
 
-    def filter_unversioned_files(self, paths):
-        """Filter out paths that are not versioned.
+    def unversioned_paths(self, paths):
+        """Return the subset of ``paths`` that are not versioned in this tree.
 
         :return: set of paths.
         """

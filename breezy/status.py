@@ -400,8 +400,8 @@ def _filter_nonexistent(orig_paths, old_tree, new_tree):
     mutter("check paths: %r", orig_paths)
     if not orig_paths:
         return orig_paths, []
-    s = old_tree.filter_unversioned_files(orig_paths)
-    s = new_tree.filter_unversioned_files(s)
+    s = old_tree.unversioned_paths(orig_paths)
+    s = new_tree.unversioned_paths(s)
     nonexistent = [path for path in s if not new_tree.has_filename(path)]
     remaining = [path for path in orig_paths if path not in nonexistent]
     # Sorting the 'remaining' list doesn't have much effect in

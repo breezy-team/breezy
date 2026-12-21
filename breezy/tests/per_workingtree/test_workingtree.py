@@ -21,7 +21,17 @@ import os
 from io import StringIO
 
 from ... import branch as _mod_branch
-from ... import config, controldir, errors, merge, osutils, tests, trace, urlutils
+from ... import (
+    config,
+    controldir,
+    errors,
+    merge,
+    osutils,
+    symbol_versioning,
+    tests,
+    trace,
+    urlutils,
+)
 from ... import revision as _mod_revision
 from ... import transport as _mod_transport
 from ...bzr import bzrdir
@@ -951,8 +961,7 @@ class TestWorkingTree(TestCaseWithWorkingTree):
             else:
                 self.skipTest("format does not support versioning directories")
 
-    def test_filter_unversioned_files(self):
-        # smoke test for filter_unversioned_files
+    def test_unversioned_paths(self):
         tree = self.make_branch_and_tree(".")
         paths = [
             "here-and-versioned",
@@ -968,7 +977,30 @@ class TestWorkingTree(TestCaseWithWorkingTree):
         self.addCleanup(tree.unlock)
         self.assertEqual(
             {"not-here-and-not-versioned", "here-and-not-versioned"},
-            tree.filter_unversioned_files(paths),
+            tree.unversioned_paths(paths),
+        )
+
+    def test_filter_unversioned_files(self):
+        tree = self.make_branch_and_tree(".")
+        paths = [
+            "here-and-versioned",
+            "here-and-not-versioned",
+            "not-here-and-versioned",
+            "not-here-and-not-versioned",
+        ]
+        tree.add(
+            ["here-and-versioned", "not-here-and-versioned"], kinds=["file", "file"]
+        )
+        self.build_tree(["here-and-versioned", "here-and-not-versioned"])
+        tree.lock_read()
+        self.addCleanup(tree.unlock)
+        self.assertEqual(
+            {"not-here-and-not-versioned", "here-and-not-versioned"},
+            self.applyDeprecated(
+                symbol_versioning.deprecated_in((3, 3, 27)),
+                tree.filter_unversioned_files,
+                paths,
+            ),
         )
 
     def test_detect_real_kind(self):
