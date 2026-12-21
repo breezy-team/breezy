@@ -210,3 +210,15 @@ class TestRemoveTree(TestCaseWithTransport):
         shutil.rmtree("branch1/.bzr/branch")
         self.run_bzr("remove-tree branch1", retcode=3)
         self.assertPathExists("branch1/.bzr/checkout")
+
+    def test_remove_tree_notes_unversioned_leftovers(self):
+        """brz remove-tree notes unversioned files it will leave behind.
+
+        revert in destroy_workingtree can't delete directories that
+        contain unknowns; the user previously saw a flood of "can't
+        delete X because it is not empty" messages with no guidance.
+        """
+        self.build_tree(["branch1/stray.pyc"])
+        _out, err = self.run_bzr("remove-tree branch1")
+        self.assertContainsString(err, "unversioned path(s) will be left behind")
+        self.assertContainsString(err, "brz clean-tree")

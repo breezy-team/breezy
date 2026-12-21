@@ -610,6 +610,29 @@ class cmd_remove_tree(Command):
                     % location
                 )
 
+            # If the tree contains unknown files (eg. .pyc leftovers),
+            # revert can't empty the directories it's about to remove
+            # and the metadata delete leaves orphans behind.  Warn so
+            # users know to run `brz clean-tree` first instead of
+            # staring at a half-removed directory.
+            with working.lock_read():
+                leftovers = [
+                    change.path[1]
+                    for change in working.iter_changes(
+                        working.basis_tree(), want_unversioned=True
+                    )
+                    if change.versioned == (False, False)
+                ]
+            if leftovers:
+                note(
+                    gettext(
+                        "remove-tree: %d unversioned path(s) will be left "
+                        "behind; run 'brz clean-tree --unknown --ignored' "
+                        "first if you want them gone."
+                    )
+                    % len(leftovers)
+                )
+
             d.destroy_workingtree()
 
 
