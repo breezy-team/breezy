@@ -1021,6 +1021,63 @@ class RevisionSpec_mainline(RevisionIDSpec):
         return result
 
 
+class RevisionSpec_pending(RevisionIDSpec):
+    help_txt = """Select a pending merge revision from the working tree.
+
+    ``pending:`` on its own resolves to the first pending merge (the
+    second parent of the working tree).  ``pending:N`` picks the Nth
+    additional parent (1-based; ``pending:1`` is equivalent to
+    ``pending:``).  Fails if the working tree has no pending merges, or
+    if N is out of range.
+
+    This lets commands that take ``-r REVID`` -- for example ``brz
+    diff``, ``brz log``, or ``brz cat`` -- refer to whatever was
+    merged in without the user having to copy a revision id out of
+    ``brz status``.
+    """
+
+    prefix = "pending:"
+
+    def _as_revision_id(self, context_branch):
+        from .workingtree import WorkingTree
+
+        try:
+            tree = WorkingTree.open_containing(".")[0]
+        except errors.NotLocalUrl as err:
+            raise InvalidRevisionSpec(
+                self.user_spec,
+                context_branch,
+                "pending: only works in a local working tree",
+            ) from err
+        parents = tree.get_parent_ids()
+        if len(parents) < 2:
+            raise InvalidRevisionSpec(
+                self.user_spec,
+                context_branch,
+                "no pending merges in this working tree",
+            )
+        if self.spec in ("", None):
+            index = 1
+        else:
+            try:
+                index = int(self.spec)
+            except ValueError as err:
+                raise InvalidRevisionSpec(self.user_spec, context_branch) from err
+            if index < 1:
+                raise InvalidRevisionSpec(
+                    self.user_spec,
+                    context_branch,
+                    "pending merge indices are 1-based",
+                )
+        if index >= len(parents):
+            raise InvalidRevisionSpec(
+                self.user_spec,
+                context_branch,
+                "only {} pending merge(s)".format(len(parents) - 1),
+            )
+        return parents[index]
+
+
 # The order in which we want to DWIM a revision spec without any prefix.
 # revno is always tried first and isn't listed here, this is used by
 # RevisionSpec_dwim._match_on
@@ -1047,3 +1104,4 @@ _register_revspec(RevisionSpec_branch)
 _register_revspec(RevisionSpec_submit)
 _register_revspec(RevisionSpec_annotate)
 _register_revspec(RevisionSpec_mainline)
+_register_revspec(RevisionSpec_pending)

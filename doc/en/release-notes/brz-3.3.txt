@@ -355,6 +355,12 @@ brz 3.3.27
    ``Not a branch`` error, which was confusing when users meant to
    create a fresh checkout. (#509027, Jelmer Vernooĳ)
 
+ * New ``pending:`` revspec resolves to the Nth pending merge in the
+   working tree (1-based; ``pending:`` on its own means the first).
+   Lets ``brz diff -r pending:``, ``brz log -r pending:``, etc. refer
+   to a merged-in revision without having to copy a revision id out
+   of ``brz status``. (#132742, Jelmer Vernooĳ)
+
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)

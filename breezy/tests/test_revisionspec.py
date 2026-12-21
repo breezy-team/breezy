@@ -816,3 +816,65 @@ class TestRevisionSpec_annotate(TestRevisionSpec):
             r"Requested revision: \'annotate:annotate-tree/fi:le2:1\' does not"
             " exist in branch: .*\nFile 'fi:le2' is not versioned",
         )
+
+
+class TestRevisionSpec_pending(TestCaseWithTransport):
+    def _in_tree(self, basedir, callable_):
+        import os
+
+        here = os.getcwd()
+        os.chdir(basedir)
+        try:
+            return callable_()
+        finally:
+            os.chdir(here)
+
+    def _tree_with_pending_merge(self):
+        base = self.make_branch_and_tree("base")
+        self.build_tree_contents([("base/f", b"one\n")])
+        base.add("f")
+        base.commit("first", rev_id=b"first-rev")
+        other = base.controldir.sprout("other").open_workingtree()
+        self.build_tree_contents([("other/f", b"one\ntwo\n")])
+        other.commit("second", rev_id=b"second-rev")
+        base.merge_from_branch(other.branch)
+        return base
+
+    def test_pending_without_index(self):
+        base = self._tree_with_pending_merge()
+        spec = RevisionSpec.from_string("pending:")
+        self.assertEqual(
+            b"second-rev",
+            self._in_tree(base.basedir, lambda: spec.as_revision_id(base.branch)),
+        )
+
+    def test_pending_with_explicit_index(self):
+        base = self._tree_with_pending_merge()
+        spec = RevisionSpec.from_string("pending:1")
+        self.assertEqual(
+            b"second-rev",
+            self._in_tree(base.basedir, lambda: spec.as_revision_id(base.branch)),
+        )
+
+    def test_pending_out_of_range(self):
+        base = self._tree_with_pending_merge()
+        spec = RevisionSpec.from_string("pending:2")
+        e = self.assertRaises(
+            InvalidRevisionSpec,
+            lambda: self._in_tree(
+                base.basedir, lambda: spec.as_revision_id(base.branch)
+            ),
+        )
+        self.assertContainsRe(str(e), "only 1 pending merge")
+
+    def test_pending_no_pending_merges(self):
+        tree = self.make_branch_and_tree("empty")
+        tree.commit("a", allow_pointless=True)
+        spec = RevisionSpec.from_string("pending:")
+        e = self.assertRaises(
+            InvalidRevisionSpec,
+            lambda: self._in_tree(
+                tree.basedir, lambda: spec.as_revision_id(tree.branch)
+            ),
+        )
+        self.assertContainsRe(str(e), "no pending merges")
