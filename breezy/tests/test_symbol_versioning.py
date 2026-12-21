@@ -34,6 +34,12 @@ def sample_deprecated_function():
     return 1
 
 
+@deprecated_function(deprecated_in((0, 7, 0)), reason="use new_api() instead")
+def sample_deprecated_function_with_reason():
+    """Deprecated function docstring."""
+    return 1
+
+
 a_deprecated_list = symbol_versioning.deprecated_list(
     deprecated_in((0, 9, 0)), "a_deprecated_list", ["one"], extra="Don't use me"
 )
@@ -140,6 +146,50 @@ class TestDeprecationWarnings(TestCase):
             "sample_deprecated_function",
             "breezy.tests.test_symbol_versioning",
             sample_deprecated_function,
+        )
+
+    def test_deprecated_function_reason_appended(self):
+        """``reason`` kwarg is appended to the deprecation message."""
+        self._warnings = []
+        symbol_versioning.set_warning_method(self.capture_warning)
+        try:
+            sample_deprecated_function_with_reason()
+        finally:
+            symbol_versioning.set_warning_method(warnings.warn)
+        self.assertEqual(
+            [
+                (
+                    "breezy.tests.test_symbol_versioning."
+                    "sample_deprecated_function_with_reason "
+                    "was deprecated in version 0.7.0. "
+                    "Use new_api() instead.",
+                    DeprecationWarning,
+                    2,
+                )
+            ],
+            self._warnings,
+        )
+
+    def test_deprecated_method_reason_appended(self):
+        """``reason`` kwarg flows through for methods too."""
+
+        class WithReason:
+            @deprecated_method(deprecated_in((0, 7, 0)), reason="call bar() instead")
+            def foo(self):
+                return 1
+
+        self._warnings = []
+        symbol_versioning.set_warning_method(self.capture_warning)
+        try:
+            WithReason().foo()
+        finally:
+            symbol_versioning.set_warning_method(warnings.warn)
+        self.assertEqual(1, len(self._warnings))
+        self.assertEqual(
+            "breezy.tests.test_symbol_versioning.WithReason.foo "
+            "was deprecated in version 0.7.0. "
+            "Call bar() instead.",
+            self._warnings[0][0],
         )
 
     def test_deprecated_list(self):

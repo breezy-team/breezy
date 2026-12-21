@@ -465,6 +465,11 @@ brz 3.3.27
    had no working tree, which was a lightweight checkout, or which
    was remote. (#521005, Jelmer Vernooĳ)
 
+ * ``@deprecated_function`` and ``@deprecated_method`` now accept an
+   optional ``reason`` keyword appended to the warning message, so a
+   deprecation can point at the replacement or explain the motivation
+   instead of just naming the version. (#35947, Jelmer Vernooĳ)
+
  * ``brz send --output FILE`` refuses to overwrite existing output
    files instead of silently clobbering them, and gains
    ``--overwrite`` to opt in. (#272662, Jelmer Vernooĳ)
