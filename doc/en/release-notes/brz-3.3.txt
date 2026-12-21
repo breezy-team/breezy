@@ -446,6 +446,10 @@ brz 3.3.27
    characters (e.g. ``Not a branch: "/tmp/Тест/"``) instead of
    ``%XX`` percent-escaped bytes.  (#680508, Jelmer Vernooĳ)
 
+ * user guide: the "Reviewing changes" chapter now documents ``brz
+   status --all`` (short ``-A``) for listing unchanged versioned files
+   alongside the modified ones. (#210938, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
