@@ -68,6 +68,43 @@ version of the example above::
     hooks.install_lazy_named_hook('breezy.branch', 'Branch.hooks',
         'post_push', post_push_hook, 'My post_push hook')
 
+Which hooks can modify or abort an operation?
+---------------------------------------------
+
+Most hooks are *observers*: their return value is ignored and they
+cannot change the outcome of the operation.  A handful of hook points
+are instead *advisors* that can modify data or stop the operation by
+raising an exception.  The two groups behave differently:
+
+* **Observer hooks** -- ``post_commit``, ``post_push``, ``post_pull``,
+  ``post_change_branch_tip``, ``post_uncommit``, ``post_switch``,
+  ``server_started``, ``server_stopped``, and the ``post_*`` hooks in
+  general.  Raising an exception from these will not undo the
+  operation that just completed; they are called purely to react to
+  it.
+
+* **Advisor / mutating hooks** -- these run *before* the operation
+  and can affect it:
+
+  - ``pre_commit`` (``breezy.branch.Branch``): raise an exception to
+    abort the commit; its arguments give access to the pending
+    revision so the hook can validate it.
+  - ``start_commit`` (``breezy.mutabletree.MutableTree``): raise to
+    refuse the commit before any work is done.
+  - ``pre_change_branch_tip``: raise to refuse the tip change --
+    typically used for server-side acceptance policies.
+  - ``merge_file_content`` (``breezy.merge.Merger``): return the
+    merged content for a file, or signal that it must conflict.
+  - ``get_commit_builder`` (``breezy.repository.Repository``): return
+    a custom ``CommitBuilder`` to rewrite the commit metadata.
+  - Transport-level hooks installed via
+    ``breezy.transport.Transport.hooks`` can wrap or substitute
+    transport instances and so redirect traffic.
+
+Hooks not listed here are observers; if in doubt, check the hook's
+entry in the `Hooks <../user-reference/index.html#hooks>`_ reference,
+which spells out whether the return value is consulted.
+
 Debugging hooks
 ---------------
 
