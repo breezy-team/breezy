@@ -105,3 +105,52 @@ For example, to configure kdiff3 add::
 A handful of well-known tools (``kdiff3``, ``meld``, ``bcompare``,
 ``opendiff``, ``xdiff``, ``winmergeu``) have built-in defaults so you
 can select them just by name without declaring the command line.
+
+
+Worked example: a text conflict
+-------------------------------
+
+Suppose Alice and Bob both edit the same file ``greet`` in their own
+branches, each starting from the same base.  When Alice pulls Bob's
+branch into hers, Breezy spots that both sides changed the greeting::
+
+    alice$ brz merge ../bob
+     M  greet
+    Text conflict in greet
+    1 conflicts encountered.
+
+The working tree now contains three helper files alongside the
+conflict markers in ``greet``::
+
+    alice$ ls
+    greet       greet.BASE    greet.OTHER    greet.THIS
+
+* ``greet.BASE`` is the common-ancestor copy.
+* ``greet.THIS`` is Alice's version (what she had before the merge).
+* ``greet.OTHER`` is Bob's incoming version.
+* ``greet`` itself contains both sides surrounded by ``<<<<<<<`` /
+  ``=======`` / ``>>>>>>>`` markers.
+
+Alice opens ``greet``, edits the file to keep whichever lines she
+wants (and removes the conflict markers), then tells Breezy she's
+done::
+
+    alice$ $EDITOR greet
+    alice$ brz resolve greet
+    1 conflict resolved, 0 remaining
+
+Resolving a path also cleans up its ``.BASE``, ``.THIS`` and
+``.OTHER`` siblings.  The merge can now be committed in the usual
+way::
+
+    alice$ brz commit -m "Merge Bob's greeting; keep both lines"
+
+If Alice decides she'd rather take Bob's version wholesale, she can
+skip the editor and do::
+
+    alice$ cp greet.OTHER greet
+    alice$ brz resolve greet
+
+Or let Breezy retry with a different algorithm::
+
+    alice$ brz remerge --weave greet

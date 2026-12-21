@@ -384,6 +384,12 @@ brz 3.3.27
    on shared branches.
    (#973020, Jelmer Vernooĳ)
 
+ * user guide: "Resolving conflicts" chapter now ends with a worked
+   example walking through a text conflict (``.BASE`` / ``.THIS`` /
+   ``.OTHER`` helpers, editing the markers, ``brz resolve``, and
+   alternative resolutions via ``cp greet.OTHER`` or ``brz remerge
+   --weave``). (#903755, Jelmer Vernooĳ)
+
  * ``brz help hooks`` now opens with a short user-oriented description
    of what a hook is before dropping into the plugin-author reference.
    (#707272, Jelmer Vernooĳ)
