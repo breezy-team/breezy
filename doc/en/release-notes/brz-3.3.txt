@@ -159,6 +159,11 @@ brz 3.3.27
    pre-fills a documentation bug report on Launchpad, including
    the page name.  (#489225, Jelmer Vernooĳ)
 
+ * doc: references to the dead ``wiki.breezy-vcs.org/Plugins`` page
+   in the user guide, developer HACKING notes, and plugin-api docs
+   now point at the ``breezy-plugin`` GitHub topic and PyPI.
+   (#1992763, Jelmer Vernooĳ)
+
  * ``brz help update`` and ``brz help revert`` now cross-reference
    each other, making it easier to tell the two commands apart.
    (#809484, Jelmer Vernooĳ)
