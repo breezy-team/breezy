@@ -344,6 +344,13 @@ brz 3.3.27
    ``ci`` alias for ``commit``.
    (#796602, Jelmer Vernooĳ)
 
+ * The GitHub and GitLab plugins no longer apply location rewrites
+   such as Git's ``insteadOf`` to the forge API URL. With
+   ``insteadOf`` pointing an ``https://`` forge URL at
+   ``git+ssh://``, looking up the forge failed with
+   ``AttributeError: 'SSHGitSmartTransport' object has no attribute
+   'request'``. (Jelmer Vernooĳ)
+
  * Ignore-file parse warnings now name the file that actually had the
    bad line, instead of always pretending the error came from
    ``.bzrignore``.  (#779904, Jelmer Vernooĳ)

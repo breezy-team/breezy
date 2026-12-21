@@ -38,7 +38,7 @@ from ...forge import (
 )
 from ...git.urls import git_url_to_bzr_url
 from ...trace import mutter
-from ...transport import get_transport
+from ...transport import get_transport_from_url
 
 _DEFAULT_FILES = ["/etc/python-gitlab.cfg", "~/.python-gitlab.cfg"]
 DEFAULT_PAGE_SIZE = 50
@@ -903,7 +903,9 @@ class GitLab(Forge):
         base_url = _https_url(hostname)
         credentials = get_credentials_by_url(base_url)
         if credentials is not None:
-            transport = get_transport(base_url, possible_transports=possible_transports)
+            transport = get_transport_from_url(
+                base_url, possible_transports=possible_transports
+            )
             instance = cls(transport, credentials.get("private_token"))
             instance._retrieve_user()
             return instance
@@ -919,7 +921,9 @@ class GitLab(Forge):
         except NotGitLabUrl:
             raise UnsupportedForge(url)
         base_url = _https_url(host)
-        transport = get_transport(base_url, possible_transports=possible_transports)
+        transport = get_transport_from_url(
+            base_url, possible_transports=possible_transports
+        )
         credentials = get_credentials_by_url(transport.base)
         if credentials is not None:
             instance = cls(transport, credentials.get("private_token"))
@@ -948,7 +952,7 @@ class GitLab(Forge):
     def iter_instances(cls):
         for _name, credentials in iter_tokens():
             yield cls(
-                get_transport(credentials["url"]),
+                get_transport_from_url(credentials["url"]),
                 private_token=credentials.get("private_token"),
             )
 

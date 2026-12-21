@@ -40,7 +40,7 @@ from ...forge import (
 from ...git.urls import git_url_to_bzr_url
 from ...i18n import gettext
 from ...trace import note
-from ...transport import get_transport
+from ...transport import get_transport_from_url
 
 GITHUB_HOST = "github.com"
 WEB_GITHUB_URL = "https://github.com"
@@ -777,7 +777,7 @@ class GitHub(Forge):
     @classmethod
     def probe_from_hostname(cls, hostname, possible_transports=None):
         if hostname == GITHUB_HOST:
-            transport = get_transport(
+            transport = get_transport_from_url(
                 API_GITHUB_URL, possible_transports=possible_transports
             )
             return cls(transport)
@@ -789,14 +789,14 @@ class GitHub(Forge):
             parse_github_url(url)
         except NotGitHubUrl:
             raise UnsupportedForge(url)
-        transport = get_transport(
+        transport = get_transport_from_url(
             API_GITHUB_URL, possible_transports=possible_transports
         )
         return cls(transport)
 
     @classmethod
     def iter_instances(cls):
-        yield cls(get_transport(API_GITHUB_URL))
+        yield cls(get_transport_from_url(API_GITHUB_URL))
 
     def iter_my_proposals(self, status="open", author=None):
         query = ["is:pr"]
