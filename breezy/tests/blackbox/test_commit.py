@@ -21,6 +21,7 @@ import doctest
 import os
 import re
 import sys
+import tempfile
 
 from testtools.matchers import DocTestMatches
 
@@ -33,9 +34,6 @@ from ..test_bedding import override_whoami
 class TestCommit(TestCaseWithTransport):
     def test_commit_targets_reads_paths_from_file(self):
         """``brz commit --targets FILE`` reads selected paths from FILE."""
-        import os
-        import tempfile
-
         tree = self.make_branch_and_tree(".")
         self.build_tree(["a", "b", "c"])
         tree.add(["a", "b", "c"])
@@ -58,9 +56,6 @@ class TestCommit(TestCaseWithTransport):
 
     def test_commit_targets_skips_comments_and_blanks(self):
         """`` --targets`` ignores blanks and lines starting with ``#``."""
-        import os
-        import tempfile
-
         tree = self.make_branch_and_tree(".")
         self.build_tree(["x"])
         tree.add("x")
