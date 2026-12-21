@@ -364,6 +364,12 @@ brz 3.3.27
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
 
+ * ``ConfigurableFileMerger.file_matches`` accepts glob patterns
+   (containing ``*``, ``?`` or ``[``) in the
+   ``<name_prefix>_merge_files`` config list, so e.g.
+   ``news_merge_files = NEWS*`` catches every NEWS file.
+   (#790646, Jelmer Vernooĳ)
+
  * Add regression tests confirming ``user@host:path`` and
    ``host:path`` resolve to ``ssh://...`` URLs (the long-standing
    rsync/scp shortcut). (#337456, Jelmer Vernooĳ)
