@@ -558,6 +558,11 @@ brz 3.3.27
    "no supported schemes".
    (#854713, Jelmer Vernooĳ)
 
+ * ``brz push`` from a read-only source branch to a new branch no longer
+   fails when the push location cannot be saved. Breezy reports the
+   failure to save the location and continues the push.
+   (#884186, Jelmer Vernooĳ)
+
  * New command ``brz parents`` prints the working tree's parent
    revision ids (basis + pending merges).  Previously the only way
    to get this was a Python one-liner.

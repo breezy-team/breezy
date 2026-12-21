@@ -146,6 +146,17 @@ class TestPush(tests.TestCaseWithTransport):
             branch_a.get_push_location(), branch_c.controldir.root_transport.base
         )
 
+    def test_push_from_readonly_source(self):
+        source = self.make_branch_and_tree("source")
+        revision_id = source.commit("initial revision")
+        _, err = self.run_bzr(
+            ["push", "-d", "readonly+" + source.branch.base, "target"]
+        )
+
+        self.assertEqual(revision_id, branch.Branch.open("target").last_revision())
+        self.assertIsNone(branch.Branch.open("source").get_push_location())
+        self.assertIn("Could not remember the push location: ", err)
+
     def test_push_without_tree(self):
         # brz push from a branch that does not have a checkout should work.
         self.make_branch(".")

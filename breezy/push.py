@@ -161,7 +161,22 @@ def _show_push_branch(
         # Remembers if asked explicitly or no previous location is set
         if remember or (remember is None and br_from.get_push_location() is None):
             # FIXME: Should be done only if we succeed ? -- vila 2012-01-18
-            br_from.set_push_location(br_to.base)
+            # A read-only source branch is a valid thing to push from
+            # (eg. mirroring); ignore the failure to persist the push
+            # location rather than aborting the push itself.
+            try:
+                br_from.set_push_location(br_to.base)
+            except errors.LockFailed as exc:
+                if (
+                    not br_from.controldir.root_transport.is_readonly()
+                    or not isinstance(
+                        exc.why, (errors.TransportNotPossible, errors.ReadOnlyError)
+                    )
+                ):
+                    raise
+                note(gettext("Could not remember the push location: %s"), exc.why)
+            except (errors.TransportNotPossible, errors.ReadOnlyError) as exc:
+                note(gettext("Could not remember the push location: %s"), exc)
         # Run the post_push hooks with a synthetic BranchPushResult so
         # third-party code (notifications, mirrors, etc.) sees new-branch
         # pushes just like regular pushes.  The result is not attached to
