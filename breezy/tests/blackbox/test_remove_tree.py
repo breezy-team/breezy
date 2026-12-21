@@ -212,7 +212,7 @@ class TestRemoveTree(TestCaseWithTransport):
         self.assertPathExists("branch1/.bzr/checkout")
 
     def test_remove_tree_notes_unversioned_leftovers(self):
-        """brz remove-tree notes unversioned files it will leave behind.
+        """Brz remove-tree notes unversioned files it will leave behind.
 
         revert in destroy_workingtree can't delete directories that
         contain unknowns; the user previously saw a flood of "can't
