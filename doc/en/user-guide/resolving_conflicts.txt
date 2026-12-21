@@ -81,3 +81,27 @@ The ``extmerge`` command uses the tool specified by the
 If not set, it will look for some popular merge tools such
 as ``kdiff3`` or ``opendiff``, the latter being a command
 line interface to the FileMerge utility in OS X.
+
+Configuring a merge tool
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each merge tool is a command line template in ``breezy.conf``.  The
+following placeholders are substituted into the template at run time:
+
+================= =====================================================
+``{base}``        path to the common-ancestor copy of the file
+``{this}``        path to the local copy of the file
+``{other}``       path to the incoming copy of the file
+``{result}``      path where the merge result should be written
+``{this_temp}``   like ``{this}`` but a temp file (used by tools that
+                  can't edit the result file in place, e.g. ``meld``)
+================= =====================================================
+
+For example, to configure kdiff3 add::
+
+  [DEFAULT]
+  bzr.mergetool.kdiff3 = kdiff3 {base} {this} {other} -o {result}
+
+A handful of well-known tools (``kdiff3``, ``meld``, ``bcompare``,
+``opendiff``, ``xdiff``, ``winmergeu``) have built-in defaults so you
+can select them just by name without declaring the command line.
