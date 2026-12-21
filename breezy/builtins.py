@@ -1397,8 +1397,8 @@ class cmd_pull(Command):
         if directory is None:
             directory = "."
         try:
-            tree_to, branch_to, _ = controldir.ControlDir.open_containing_tree_or_branch(
-                directory
+            tree_to, branch_to, _ = (
+                controldir.ControlDir.open_containing_tree_or_branch(directory)
             )
         except errors.NotBranchError as exc:
             # ``pull`` requires a local branch to pull into; suggest
