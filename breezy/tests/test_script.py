@@ -620,6 +620,7 @@ class TestShelve(script.TestCaseWithTransportAndScript):
         self.run_script(
             """
             $ brz shelve -m 'shelve bar'
+            2>No change_editor is configured. Set the change_editor option in your config (see 'brz help configuration') to edit changes manually in an external editor.
             2>Shelve? ([y]es, [N]o, [f]inish, [q]uit): yes
             <y
             2>Selected changes:
@@ -640,6 +641,7 @@ class TestShelve(script.TestCaseWithTransportAndScript):
         self.run_script(
             (
                 "$ brz shelve -m 'shelve bar'\n"
+                "2>No change_editor is configured. Set the change_editor option in your config (see 'brz help configuration') to edit changes manually in an external editor.\n"
                 "2>Shelve? ([y]es, [N]o, [f]inish, [q]uit): \n"
                 "2>No changes to shelve.\n"
             ),
