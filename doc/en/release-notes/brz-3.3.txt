@@ -545,6 +545,12 @@ brz 3.3.27
    ``--uncommitted`` requires a local working tree.
    (#235943, Jelmer Vernooĳ)
 
+ * ``GpgNotInstalled`` now tells users to set ``create_signatures=no``
+   (or ``check_signatures=ignore``) in ``breezy.conf`` and points at
+   ``brz config --all`` for locating the current value, instead of
+   naming the option with no hint about where to change it.
+   (#61043, Jelmer Vernooĳ)
+
  * ``brz missing :parent`` (and the other ``:``-prefixed aliases)
    are now resolved through the directory service registry, matching
    ``brz pull`` and friends.  ``location_to_url`` also no longer

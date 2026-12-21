@@ -409,3 +409,45 @@ class TestDisabled(TestCase):
             gpg.DisabledGPGStrategy(None).verify,
             b"content",
         )
+
+
+class TestGpgNotInstalledMessages(TestCase):
+    """Error messages point at breezy.conf and `brz config` (#61043)."""
+
+    def _run_without_gpg(self, callable_):
+        import sys
+
+        saved = sys.modules.pop("gpg", None)
+        sys.modules["gpg"] = None
+        try:
+            return callable_()
+        finally:
+            del sys.modules["gpg"]
+            if saved is not None:
+                sys.modules["gpg"] = saved
+
+    def test_sign_mentions_config_file_and_command(self):
+        def do_sign():
+            return gpg.GPGStrategy(FakeConfig()).sign(b"x", gpg.MODE_CLEAR)
+
+        err = self.assertRaises(gpg.GpgNotInstalled, self._run_without_gpg, do_sign)
+        self.assertEqual(
+            "python-gpg is not installed, it is needed to create or "
+            "verify signatures. Set create_signatures=no in breezy.conf "
+            "to disable creating signatures; run `brz config --all "
+            "create_signatures` to see where the current value is set.",
+            str(err),
+        )
+
+    def test_verify_mentions_config_file_and_command(self):
+        def do_verify():
+            return gpg.GPGStrategy(FakeConfig()).verify(b"x", None)
+
+        err = self.assertRaises(gpg.GpgNotInstalled, self._run_without_gpg, do_verify)
+        self.assertEqual(
+            "python-gpg is not installed, it is needed to create or "
+            "verify signatures. Set check_signatures=ignore in breezy.conf "
+            "to disable verifying signatures; run `brz config --all "
+            "check_signatures` to see where the current value is set.",
+            str(err),
+        )
