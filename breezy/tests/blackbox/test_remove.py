@@ -183,7 +183,16 @@ class TestRemove(TestCaseWithTransport):
     def test_remove_invalid_files(self):
         self.build_tree(files)
         self.make_branch_and_tree(".")
-        self.run_bzr(["remove", ".", "xyz", "abc/def"])
+        self.run_bzr(["remove", "xyz", "abc/def"])
+
+    def test_remove_root(self):
+        self._make_tree_and_add([a, b])
+        self.run_bzr_error(["brz: ERROR: can not remove root of branch"], "rm .")
+        self.run_bzr_error(
+            ["brz: ERROR: can not remove root of branch"], "rm ..", working_dir="b"
+        )
+        self.assertInWorkingTree(a)
+        self.assertPathExists(a)
 
     def test_remove_unversioned_files(self):
         self.build_tree(files)
