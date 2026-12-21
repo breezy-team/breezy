@@ -5568,6 +5568,18 @@ class cmd_merge(Command):
         pb = ui.ui_factory.nested_progress_bar()
         self.enter_context(pb)
         self.enter_context(tree.lock_write())
+        # ``--uncommitted`` needs a working tree, which is always local.
+        # Refuse a URL up front, instead of connecting to the remote
+        # end first and failing with a less helpful message after the
+        # probe for a mergeable.
+        if uncommitted and location is not None and urlutils.is_url(location):
+            raise errors.CommandError(
+                gettext(
+                    "--uncommitted needs a local source tree with a "
+                    "working tree, not %s"
+                )
+                % location
+            )
         if location is not None:
             try:
                 mergeable = _mod_mergeable.read_mergeable_from_url(

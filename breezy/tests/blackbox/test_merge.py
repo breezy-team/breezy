@@ -422,6 +422,21 @@ class TestMerge(tests.TestCaseWithTransport):
         self.assertPathExists("tree_b/file1")
         self.assertPathDoesNotExist("tree_b/file2")
 
+    def test_merge_uncommitted_rejects_remote_url(self):
+        """``merge --uncommitted URL`` fails up front without connecting."""
+        self.make_branch_and_tree("local").commit("init")
+        out, err = self.run_bzr(
+            ["merge", "--uncommitted", "bzr+ssh://example.invalid/foo"],
+            working_dir="local",
+            retcode=3,
+        )
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: --uncommitted needs a local source tree with a "
+            "working tree, not bzr+ssh://example.invalid/foo\n",
+            err,
+        )
+
     def test_merge_nonexistent_file(self):
         """It should not be possible to merge changes from a file which
         does not exist.

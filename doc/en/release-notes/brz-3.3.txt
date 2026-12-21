@@ -531,6 +531,11 @@ brz 3.3.27
    1 when the optional ``profile_imports`` module isn't installed.
    (#588278, Jelmer Vernooĳ)
 
+ * ``brz merge --uncommitted URL`` now refuses up front instead of
+   connecting to the remote end and failing after probing, since
+   ``--uncommitted`` requires a local working tree.
+   (#235943, Jelmer Vernooĳ)
+
  * ``brz missing :parent`` (and the other ``:``-prefixed aliases)
    are now resolved through the directory service registry, matching
    ``brz pull`` and friends.  ``location_to_url`` also no longer
