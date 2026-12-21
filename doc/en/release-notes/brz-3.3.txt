@@ -209,6 +209,10 @@ brz 3.3.27
    ``ci`` alias for ``commit``.
    (#796602, Jelmer Vernooĳ)
 
+ * Ignore-file parse warnings now name the file that actually had the
+   bad line, instead of always pretending the error came from
+   ``.bzrignore``.  (#779904, Jelmer Vernooĳ)
+
  * Expand the ``different rich-root support`` error message to say
    which side is non-rich-root and suggest ``brz upgrade`` as the
    fix.

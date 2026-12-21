@@ -52,13 +52,20 @@ USER_DEFAULTS = [
 ]
 
 
-def parse_ignore_file(f):
+def parse_ignore_file(f, filename=None):
     """Read in all of the lines in the file and turn it into an ignore list.
 
     Continue in the case of utf8 decoding errors, and emit a warning when
     such and error is found. Optimise for the common case -- no decoding
     errors.
+
+    :param f: a file-like object to read from.
+    :param filename: the path of the file, used in warning messages when
+        a line fails to decode.  Defaults to ``".bzrignore"`` to preserve
+        prior behaviour.
     """
+    if filename is None:
+        filename = ".bzrignore"
     ignored = set()
     ignore_file = f.read()
     try:
@@ -75,7 +82,8 @@ def parse_ignore_file(f):
             except UnicodeDecodeError:
                 # report error about line (idx+1)
                 trace.warning(
-                    ".bzrignore: On Line #%d, malformed utf8 character. Ignoring line.",
+                    "%s: On Line #%d, malformed utf8 character. Ignoring line.",
+                    filename,
                     line_number + 1,
                 )
 
@@ -112,7 +120,7 @@ def get_user_ignores():
         return patterns
 
     try:
-        return parse_ignore_file(f)
+        return parse_ignore_file(f, filename=path)
     finally:
         f.close()
 
@@ -205,7 +213,7 @@ def tree_ignores_add_patterns(tree, name_pattern_list):
         newline = os.linesep.encode()
 
     with BytesIO(file_contents) as sio:
-        ignores = parse_ignore_file(sio)
+        ignores = parse_ignore_file(sio, filename=ifn)
 
     # write out the updated ignores set
     with atomicfile.AtomicFile(ifn, "wb") as f:
