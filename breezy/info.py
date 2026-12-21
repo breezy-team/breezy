@@ -428,8 +428,16 @@ def show_bzrdir_info(a_controldir, verbose=False, outfile=None):
             repository = branch.repository
             lockable = branch
     else:
-        branch = tree.branch
-        repository = branch.repository
+        try:
+            branch = tree.branch
+            repository = branch.repository
+        except NotBranchError:
+            # Lightweight checkout whose referenced branch is no longer
+            # reachable (e.g. the master has been moved or the path is
+            # wrong on this machine).  Report what we can about the
+            # local tree rather than failing. (#86653)
+            branch = None
+            repository = None
         lockable = tree
 
     if lockable is not None:
@@ -469,7 +477,7 @@ def show_component_info(
     _show_control_dir_info(control, outfile)
     if branch is not None:
         _show_missing_revisions_branch(branch, outfile)
-    if working is not None:
+    if working is not None and branch is not None:
         _show_missing_revisions_working(working, outfile)
         _show_working_stats(working, outfile)
     elif branch is not None:
