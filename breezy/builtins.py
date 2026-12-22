@@ -6603,6 +6603,12 @@ class cmd_plugins(Command):
 
         # Don't give writelines a generator as some codecs don't like that
         self.outf.writelines(list(plugin.describe_plugins(show_paths=verbose)))
+        if verbose:
+            from .plugins import __path__ as plugin_search_path
+
+            self.outf.write("\nPlugin search paths:\n")
+            for path in plugin_search_path:
+                self.outf.write(f"  {osutils.normpath(path)}\n")
 
 
 class cmd_testament(Command):

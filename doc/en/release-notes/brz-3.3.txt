@@ -56,6 +56,10 @@ brz 3.3.27
    branch as the peer location if no parent and no explicit location
    were given, instead of refusing to run. (#127918, Jelmer Vernooĳ)
 
+ * ``brz plugins -v`` now also prints the plugin search paths used to
+   look for plugins, after the installed-plugin list.
+   (#176284, Jelmer Vernooĳ)
+
  * ``brz upgrade`` run from a subdirectory of a branch now walks up to
    find the enclosing control directory instead of failing with
    ``Not a branch``. (#95006, Jelmer Vernooĳ)
