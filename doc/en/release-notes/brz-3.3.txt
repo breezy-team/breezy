@@ -266,6 +266,10 @@ brz 3.3.27
    smart server protocol version alongside the local format info.
    (#308472, Jelmer Vernooĳ)
 
+ * New help topic ``brz help argument-names`` explains the
+   placeholders (``LOCATION``, ``FILE``, ``TOPIC``, ...) that
+   command help lines use.  (#30695, Jelmer Vernooĳ)
+
  * ``brz diff`` on a binary file now reports the sha1 hashes and
    sizes of the two versions in addition to the "Binary files
    differ" line, giving users something to compare across runs.

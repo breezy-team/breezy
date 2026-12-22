@@ -803,6 +803,11 @@ topic_registry.register_lazy(
 # details will tend to skew (quickly usually!) so please seek other solutions
 # for such things.
 topic_registry.register(
+    "argument-names",
+    _load_from_file,
+    "Meaning of placeholders like LOCATION, FILE and TOPIC in command help",
+)
+topic_registry.register(
     "authentication", _load_from_file, "Information on configuring authentication"
 )
 topic_registry.register(

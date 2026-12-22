@@ -1,0 +1,54 @@
+Argument Names
+==============
+
+Many ``brz`` commands show argument placeholders in upper case, for
+example ``brz pull LOCATION`` or ``brz branch FROM_LOCATION
+[TO_LOCATION]``.  This page explains what each placeholder means.
+
+LOCATION
+    A URL or local path identifying a branch or control directory.
+    Supported URL prefixes are listed in ``brz help urlspec``; a
+    bare path such as ``../other`` is also accepted.  Location
+    aliases (``lp:``, ``:parent``, ``:submit``, ...) are documented
+    in ``brz help location-alias`` and ``brz help
+    directory-services``.
+
+FROM_LOCATION, TO_LOCATION
+    Source and destination locations (see ``LOCATION`` above).
+
+BRANCH
+    A ``LOCATION`` that must resolve to a branch.
+
+DIR
+    A local or remote directory path.
+
+FILE, FILENAME
+    A path to a versioned file, usually relative to the working
+    tree root.  ``FILE...`` means one or more file arguments.
+
+FROM_NAME, TO_NAME
+    Names of colocated branches to rename between (see ``brz help
+    branch-names`` where applicable).
+
+NAME_PATTERN, NAMES
+    One or more path patterns.  See ``brz help patterns``.
+
+NICKNAME
+    A branch nickname (see ``brz nick``).
+
+OTHER_BRANCH
+    A second branch, contrasted with the current one -- typically
+    the branch being merged from or compared against.
+
+SELECTED
+    A list of files and/or directories selected for the operation
+    (e.g. a partial commit).
+
+SOURCE
+    A branch, file or revision that an operation acts on.
+
+TOPIC
+    A help topic name (see ``brz help topics``).
+
+See also: :doc:`urlspec`, :doc:`location-alias`,
+:doc:`directory-services`.
