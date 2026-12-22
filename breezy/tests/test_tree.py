@@ -16,7 +16,7 @@
 
 """Tests for Tree and InterTree."""
 
-from breezy import errors, revision
+from breezy import errors, revision, symbol_versioning
 from breezy.tests import TestCase, TestCaseWithTransport
 from breezy.tree import (
     FileTimestampUnavailable,
@@ -195,6 +195,30 @@ class TestTree(TestCaseWithTransport):
             require_versioned=False,
         )
         self.assertEqual(len(delta.added), 1)
+
+    def test_unversioned_paths(self):
+        paths = ["versioned", "unversioned"]
+        wt = self.make_branch_and_tree("wt")
+        self.build_tree(["wt/versioned", "wt/unversioned"])
+        wt.add(["versioned"])
+        rev_id = wt.commit("initial")
+        with wt.lock_read():
+            trees = [
+                wt,
+                wt.basis_tree(),
+                wt.branch.repository.revision_tree(rev_id),
+            ]
+            for tree in trees:
+                with tree.lock_read():
+                    self.assertEqual({"unversioned"}, tree.unversioned_paths(paths))
+                    self.assertEqual(
+                        {"unversioned"},
+                        self.applyDeprecated(
+                            symbol_versioning.deprecated_in((3, 3, 27)),
+                            tree.filter_unversioned_files,
+                            paths,
+                        ),
+                    )
 
 
 class FindPreviousPathsTests(TestCaseWithTransport):
