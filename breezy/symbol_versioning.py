@@ -91,8 +91,26 @@ def deprecation_string(a_callable, deprecation_version):
     return deprecation_version % symbol
 
 
-def deprecated_function(deprecation_version):
-    """Decorate a function so that use of it will trigger a warning."""
+def _format_deprecation(base_msg, reason):
+    """Append an optional explanation to a deprecation message.
+
+    ``reason`` typically names the recommended replacement; e.g. passing
+    ``"use foo() instead"`` produces ``"<base>. Use foo() instead."``.
+    """
+    if not reason:
+        return base_msg
+    reason = reason.strip().rstrip(".")
+    if reason:
+        reason = reason[0].upper() + reason[1:]
+    return "{} {}.".format(base_msg, reason)
+
+
+def deprecated_function(deprecation_version, reason=None):
+    """Decorate a function so that use of it will trigger a warning.
+
+    ``reason``, if given, is appended to the deprecation warning so the
+    message can point at a replacement or explain the motivation.
+    """
 
     def function_decorator(callable):
         """This is the function python calls to perform the decoration."""
@@ -103,7 +121,9 @@ def deprecated_function(deprecation_version):
 
             trace.mutter_callsite(4, "Deprecated function called")
             warn(
-                deprecation_string(callable, deprecation_version),
+                _format_deprecation(
+                    deprecation_string(callable, deprecation_version), reason
+                ),
                 DeprecationWarning,
                 stacklevel=2,
             )
@@ -117,8 +137,11 @@ def deprecated_function(deprecation_version):
     return function_decorator
 
 
-def deprecated_method(deprecation_version):
+def deprecated_method(deprecation_version, reason=None):
     """Decorate a method so that use of it will trigger a warning.
+
+    ``reason``, if given, is appended to the deprecation warning so the
+    message can point at a replacement or explain the motivation.
 
     To deprecate a static or class method, use
 
@@ -148,7 +171,11 @@ def deprecated_method(deprecation_version):
                     callable.__name__,
                 )
             trace.mutter_callsite(4, "Deprecated method called")
-            warn(deprecation_version % symbol, DeprecationWarning, stacklevel=2)
+            warn(
+                _format_deprecation(deprecation_version % symbol, reason),
+                DeprecationWarning,
+                stacklevel=2,
+            )
             return callable(self, *args, **kwargs)
 
         _populate_decorated(callable, deprecation_version, "method", decorated_method)
