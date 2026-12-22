@@ -703,6 +703,11 @@ brz 3.3.27
    misinterprets a directory-service URL such as ``lp:foo`` as an
    rcp-style ``ssh://lp/foo`` location. (#785633, Jelmer Vernooĳ)
 
+ * ``brz diff`` prints the same "working tree is out of date" warning
+   that ``brz status`` prints when the working tree's basis trails
+   its branch, so an empty diff is no longer silent in that case.
+   (#318604, Jelmer Vernooĳ)
+
  * ``brz pull`` in a bound branch suggests ``brz update`` or
    ``brz pull --local`` when the master branch is read-only, instead
    of raising a bare ``ReadOnlyError``. (#812786, Jelmer Vernooĳ)
