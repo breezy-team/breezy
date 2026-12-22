@@ -3907,6 +3907,10 @@ class cmd_ignore(Command):
 
     See ``brz help patterns`` for details on the syntax of patterns.
 
+    With no arguments, ``brz ignore`` prints the patterns that are
+    currently in effect for the tree (from ``.bzrignore``, the global
+    user ignore file and any runtime defaults).
+
     If a .bzrignore file does not exist, the ignore command
     will create one and add the specified files or patterns to the newly
     created file. The ignore command will also automatically add the
@@ -4012,12 +4016,23 @@ class cmd_ignore(Command):
                 "./" + p for p in unknown_paths
             ]
         if not name_pattern_list:
-            raise errors.CommandError(
-                gettext(
-                    "ignore requires at least one NAME_PATTERN, "
-                    "--default-rules or --unknowns."
+            # With no arguments, print the currently effective ignore
+            # patterns.
+            tree, _relpath = WorkingTree.open_containing(directory)
+            # Not all trees (e.g. Git ones) can list their patterns.
+            get_ignore_list = getattr(tree, "get_ignore_list", None)
+            if get_ignore_list is None:
+                raise errors.CommandError(
+                    gettext(
+                        "ignore requires at least one NAME_PATTERN, "
+                        "--default-rules or --unknowns."
+                    )
                 )
-            )
+            with tree.lock_read():
+                patterns = sorted(get_ignore_list())
+            for pattern in patterns:
+                self.outf.write(pattern + "\n")
+            return
         name_pattern_list = [globbing.normalize_pattern(p) for p in name_pattern_list]
         bad_patterns = ""
         bad_patterns_count = 0
