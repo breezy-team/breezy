@@ -10,6 +10,11 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * user guide: the "Resolving conflicts" chapter now documents the
+   ``bzr.mergetool.<name>`` configuration keys and the ``{base}``,
+   ``{this}``, ``{other}``, ``{result}``, and ``{this_temp}``
+   placeholders used in merge-tool command lines. (#996455, Jelmer Vernooĳ)
+
  * ``brz rm .`` (or any path that resolves to the branch root) now
    errors with ``can not remove root of branch`` instead of silently
    doing nothing. (#263520, Jelmer Vernooĳ)
