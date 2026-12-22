@@ -31,6 +31,8 @@ therefore doesn't isolate the user environment, which causes brz commits in
 tests to fail with ``NoWhoami`` on hosts where ``EMAIL`` isn't set.
 """
 
+import sys
+
 from dromedary import urlutils
 from dromedary.tests.test_transport import (
     BackupTransportHandler,
@@ -59,7 +61,7 @@ from dromedary.tests.test_transport import (
     TestWin32LocalTransport,
 )
 
-from . import TestCaseInTempDir
+from . import TestCaseInTempDir, TestSkipped
 
 
 class TestTransportImplementation(TestCaseInTempDir):
@@ -81,14 +83,14 @@ class TestTransportImplementation(TestCaseInTempDir):
         super().setUp()
         self._server = self.transport_server()
         if sys.platform == "win32":
-            from .stub_sftp import SFTPServerWithoutSSH
+            from dromedary.tests.stub_sftp import SFTPServerWithoutSSH
 
             if isinstance(self._server, SFTPServerWithoutSSH):
                 # The SFTP loopback vendor passes socket.detach() to
                 # paramiko's SFTPClient. On Windows the resulting SOCKET
                 # handle isn't a usable fd, so the client never completes
                 # negotiation and the server thread fails with OSError 87.
-                raise tests.TestSkipped(
+                raise TestSkipped(
                     "SFTP loopback transport is not functional on Windows"
                 )
         self.start_server(self._server)
