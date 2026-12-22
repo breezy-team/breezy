@@ -195,6 +195,10 @@ brz 3.3.27
    legitimate, mark the conflict resolved with ``brz resolve FILE``.
    (#191402, Jelmer Vernooĳ)
 
+ * ``brz switch -r N`` now reports the revno it actually switched the
+   tree to, instead of the destination branch's tip revno.
+   (#736107, Jelmer Vernooĳ)
+
  * ``brz commit --commit-time`` now accepts fractional seconds in
    the timestamp (as produced by, for example, ``stat --style=
    full-iso``); the sub-second portion is discarded since commits

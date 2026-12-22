@@ -47,6 +47,25 @@ class TestSwitch(TestCaseWithTransport):
         self.assertContainsRe(err, "Switched to branch at .*/branch2.\n")
         self.assertEqual("", out)
 
+    def test_switch_r_reports_target_revno(self):
+        """``brz switch -r N`` must report the switched-to revno, not the tip."""
+        tree = self._create_sample_tree()  # 2 commits on branch-1
+        self.run_bzr("checkout --lightweight branch-1 checkout")
+        os.chdir("checkout")
+        branch_url = urlutils.unescape_for_display(tree.branch.base, "utf-8")
+        out, err = self.run_bzr("switch -r 1 ../branch-1")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"Updated to revision 1.\nSwitched to branch at {branch_url}\n",
+            err,
+        )
+        out, err = self.run_bzr("switch -r 1 ../branch-1")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"Tree is up to date at revision 1.\nSwitched to branch at {branch_url}\n",
+            err,
+        )
+
     def test_switch_out_of_date_light_checkout(self):
         self.make_branch_and_tree("branch")
         self.run_bzr("branch branch branch2")

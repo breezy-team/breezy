@@ -18,7 +18,7 @@
 
 import os
 
-from breezy import branch, errors, switch, tests, workingtree
+from breezy import branch, errors, revision, switch, tests, workingtree
 from breezy import merge as _mod_merge
 
 
@@ -231,3 +231,32 @@ class TestSwitchHeavyweight(TestSwitch):
         self.assertEqual(
             to_branch.last_revision_info(), checkout.branch.last_revision_info()
         )
+
+
+class TestDisplayRevno(tests.TestCaseWithMemoryTransport):
+    def test_mainline_and_null_revno(self):
+        builder = self.make_branch_builder("branch")
+        builder.start_series()
+        rev1 = builder.build_snapshot(
+            None, [("add", ("", b"root-id", "directory", None))]
+        )
+        rev2 = builder.build_snapshot([rev1], [])
+        builder.finish_series()
+        b = builder.get_branch()
+        self.assertEqual("0", switch.display_revno(b, revision.NULL_REVISION))
+        self.assertEqual("1", switch.display_revno(b, rev1))
+        self.assertEqual("2", switch.display_revno(b, rev2))
+
+    def test_unknown_and_non_mainline_revision_falls_back(self):
+        builder = self.make_branch_builder("branch")
+        builder.start_series()
+        rev1 = builder.build_snapshot(
+            None, [("add", ("", b"root-id", "directory", None))]
+        )
+        side = builder.build_snapshot([rev1], [], revision_id=b"side-rev")
+        builder.build_snapshot([rev1, side], [])
+        builder.finish_series()
+        b = builder.get_branch()
+        self.assertEqual("side-rev", switch.display_revno(b, side))
+        self.assertEqual("missing-rev", switch.display_revno(b, b"missing-rev"))
+        self.assertEqual("rev-\xe9", switch.display_revno(b, "rev-\xe9".encode()))
