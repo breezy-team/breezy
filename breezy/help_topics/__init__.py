@@ -208,7 +208,12 @@ def _help_on_transport(name):
     from breezy.transport import transport_list_registry
 
     def add_string(proto, help, maxl, prefix_width=20):
-        help_lines = textwrap.wrap(help, maxl - prefix_width, break_long_words=False)
+        help_lines = textwrap.wrap(
+            help,
+            maxl - prefix_width,
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
         line_with_indent = "\n" + " " * prefix_width
         help_text = line_with_indent.join(help_lines)
         return "{:<20}{}\n".format(proto, help_text)
