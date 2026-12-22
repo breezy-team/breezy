@@ -227,7 +227,9 @@ class GPGStrategy:
             import gpg
         except ModuleNotFoundError:
             raise GpgNotInstalled(
-                "Set create_signatures=no to disable creating signatures."
+                "Set create_signatures=no in breezy.conf to disable "
+                "creating signatures; run `brz config --all "
+                "create_signatures` to see where the current value is set."
             )
 
         if isinstance(content, str):
@@ -262,7 +264,9 @@ class GPGStrategy:
             import gpg
         except ModuleNotFoundError:
             raise GpgNotInstalled(
-                "Set check_signatures=ignore to disable verifying signatures."
+                "Set check_signatures=ignore in breezy.conf to disable "
+                "verifying signatures; run `brz config --all "
+                "check_signatures` to see where the current value is set."
             )
 
         signed_data = gpg.Data(signed_data)
