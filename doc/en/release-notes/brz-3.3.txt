@@ -317,6 +317,10 @@ brz 3.3.27
    the glossary, so new users know why it's there.
    (#50466, Jelmer Vernooĳ)
 
+ * ``brz help status`` now lists the ``missing`` state (reported when
+   an added file is removed from disk before commit) alongside the
+   other possible states. (#1074166, Jelmer Vernooĳ)
+
  * Revspec ``head`` is now accepted as an alias for ``last:1``, matching
    users' mental model from Git/Mercurial, with a warning pointing to
    ``last:1``.  Case-insensitive, so ``brz diff -r 15..HEAD`` works too.
