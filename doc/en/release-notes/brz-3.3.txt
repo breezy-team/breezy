@@ -57,6 +57,12 @@ brz 3.3.27
    revision N even if PATH was later removed and recreated with a
    different file-id. (#164395, Jelmer Vernooĳ)
 
+ * user guide: the "Merge tracking" section now spells out what a
+   merge commit preserves (both parents' messages, authors, file
+   changes, and ancestries) and names the ``log --include-merged``
+   and ``mainline:``/``included:`` revspecs for walking it.
+   (#222161, Jelmer Vernooĳ)
+
  * In a checkout, ``brz missing`` now falls back to the bound master
    branch as the peer location if no parent and no explicit location
    were given, instead of refusing to run. (#127918, Jelmer Vernooĳ)

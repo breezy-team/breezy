@@ -113,6 +113,23 @@ In other words, Breezy remembers what has been merged already and
 uses that information to intelligently choose the best ancestor for
 a merge, minimizing the number and size of conflicts.
 
+What exactly gets preserved
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A merge commit has **two or more parent revisions** -- the current
+branch tip and each revision that was merged in.  Both parent chains
+are stored in the repository, so every merged revision keeps:
+
+* its own commit message, author, timestamp, and revision id;
+* the file-level changes it introduced; and
+* its own ancestry (any earlier merges it recorded).
+
+The default ``brz log`` output shows the mainline (the first parent of
+each revision); ``brz log --include-merged`` walks into the second and
+subsequent parents so you can see the full set of revisions that went
+into a merge.  ``brz log -r mainline:REVID`` and
+``brz log -r included:REVID`` are available for targeted queries.
+
 If you are a refugee from many other VCS tools, it can be really
 hard to "unlearn" the *please-let-me-avoid-merging-at-any-cost* habit.
 Breezy lets you safely merge as often as you like with other people.
