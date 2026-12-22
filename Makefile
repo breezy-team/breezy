@@ -125,10 +125,13 @@ man1/brz.1: $(MAN_DEPENDENCIES)
 # for installation instructions.
 docs-sphinx: html-sphinx
 
-# Clean out generated documentation
+# Clean out generated documentation.  ``doc/developers/Makefile`` is
+# generated from ``doc/en/Makefile`` on the first docs build, so a
+# clean before any build has been done would otherwise error out on
+# the missing file.
 clean-sphinx:
 	$(MAKE) -C doc/en clean
-	$(MAKE) -C doc/developers clean
+	[ -f doc/developers/Makefile ] && $(MAKE) -C doc/developers clean || true
 
 SPHINX_DEPENDENCIES = \
         doc/en/release-notes/index.txt \
