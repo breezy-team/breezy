@@ -230,6 +230,35 @@ class TestRevert(TestCaseWithTransport):
         out, _err = self.run_bzr(["revert", "--ignore-unversioned", "unversioned"])
         self.assertEqual("", out)
 
+    def test_revert_pending_merge_hint(self):
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["file"])
+        first_rev_id = tree.commit("initial commit")
+        source = self.make_branch_and_tree("source")
+        merge_id = source.commit(
+            "source commit",
+            rev_id=b"merged-in-rev",
+            committer="Merger <merger@example.com>",
+            timestamp=946728000,
+            timezone=0,
+        )
+        tree.branch.repository.fetch(source.branch.repository, revision_id=merge_id)
+        tree.set_parent_ids([first_rev_id, merge_id])
+        _out, err = self.run_bzr("revert .")
+        self.assertNotIn("Pending merge dropped", err)
+        self.assertEqual([first_rev_id, merge_id], tree.get_parent_ids())
+
+        _out, err = self.run_bzr("revert")
+        summary = "Pending merge dropped: Merger 2000-01-01 source commit\n"
+        self.assertEqual(summary, err)
+        self.assertEqual([first_rev_id], tree.get_parent_ids())
+
+        tree.set_parent_ids([first_rev_id, merge_id])
+        _out, err = self.run_bzr("revert --show-ids")
+        self.assertEqual(
+            summary + "To restore, run:  brz merge . -r revid:merged-in-rev\n", err
+        )
+
     def test_revert_forget_merges(self):
         # revert --forget-merges removes any pending merges into the tree, but
         # leaves the files unchanged
@@ -244,9 +273,8 @@ class TestRevert(TestCaseWithTransport):
         merged_parents = existing_parents + [b"merged-in-rev"]
         tree.set_parent_ids(merged_parents)
         self.assertEqual(merged_parents, tree.get_parent_ids())
-        self.run_bzr(["revert", "--forget-merges"])
+        _out, err = self.run_bzr(["revert", "--forget-merges", tree.abspath(".")])
+        self.assertEqual("Pending merge dropped (revision unavailable).\n", err)
         self.assertEqual([first_rev_id], tree.get_parent_ids())
         # changed files are not reverted
         self.assertFileEqual(b"new content", "file")
-        # you can give it the path of a tree
-        self.run_bzr(["revert", "--forget-merges", tree.abspath(".")])
