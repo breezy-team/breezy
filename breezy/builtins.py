@@ -7627,6 +7627,14 @@ class cmd_tag(Command):
             "to the master branch of a bound branch. Useful when the "
             "master is temporarily unavailable.",
         ),
+        Option(
+            "from",
+            type=str,
+            short_name="f",
+            help="Copy the named tag (or all tags, if TAG_NAME is omitted) "
+            "from LOCATION into the current branch.",
+            param_name="from_location",
+        ),
         "revision",
     ]
 
@@ -7639,8 +7647,14 @@ class cmd_tag(Command):
         revision=None,
         prune_dangling=False,
         local=False,
+        from_location=None,
     ):
         branch, _relpath = Branch.open_containing(directory)
+        if from_location is not None:
+            self._copy_from(
+                branch, from_location, tag_name=tag_name, force=force, local=local
+            )
+            return
         if local and not branch.get_bound_location():
             raise errors.LocalRequiresBoundBranch()
         self.enter_context(branch.lock_write())
@@ -7695,6 +7709,45 @@ class cmd_tag(Command):
                     note(gettext("Created tag %s.") % tag_name)
                 else:
                     note(gettext("Updated tag %s.") % tag_name)
+
+    def _copy_from(self, branch, from_location, tag_name, force, local):
+        """Implement ``brz tag --from LOCATION [TAG_NAME]``."""
+        if local and not branch.get_bound_location():
+            raise errors.LocalRequiresBoundBranch()
+        self.enter_context(branch.lock_write())
+        source_branch, _ = Branch.open_containing(from_location)
+        self.enter_context(source_branch.lock_read())
+        source_dict = source_branch.tags.get_tag_dict()
+        if tag_name is not None:
+            if tag_name not in source_dict:
+                raise errors.NoSuchTag(tag_name)
+            selector = lambda name: name == tag_name  # noqa: E731
+            relevant = {tag_name: source_dict[tag_name]}
+        else:
+            selector = None
+            relevant = source_dict
+        existing = branch.tags.get_tag_dict()
+        conflicts = [
+            name
+            for name, rev in relevant.items()
+            if name in existing and existing[name] != rev
+        ]
+        if conflicts and not force:
+            raise errors.CommandError(
+                gettext(
+                    "Tag(s) already exist locally with different revisions: %s; "
+                    "pass --force to overwrite."
+                )
+                % ", ".join(sorted(conflicts))
+            )
+        _updates, _conflicts = source_branch.tags.merge_to(
+            branch.tags, overwrite=bool(force), selector=selector
+        )
+        copied = sorted(relevant)
+        for name in copied:
+            note(gettext("Copied tag %s from %s.") % (name, from_location))
+        if not copied:
+            note(gettext("No tags to copy from %s.") % from_location)
 
 
 class cmd_untag(Command):
