@@ -21,6 +21,7 @@ import doctest
 import os
 import re
 import sys
+import tempfile
 
 from testtools.matchers import DocTestMatches
 
@@ -31,6 +32,46 @@ from ..test_bedding import override_whoami
 
 
 class TestCommit(TestCaseWithTransport):
+    def test_commit_targets_reads_paths_from_file(self):
+        """``brz commit --targets FILE`` reads selected paths from FILE."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["a", "b", "c"])
+        tree.add(["a", "b", "c"])
+        tree.commit("initial")
+        # Change each of a, b, c.  Commit only a and b via --targets.
+        self.build_tree_contents(
+            [("a", b"new a\n"), ("b", b"new b\n"), ("c", b"new c\n")]
+        )
+        fd, targets_path = tempfile.mkstemp()
+        os.close(fd)
+        try:
+            with open(targets_path, "wb") as f:
+                f.write(b"# selected files\na\n\nb\n")
+            self.run_bzr(["commit", "--targets", targets_path, "-m", "partial"])
+        finally:
+            os.unlink(targets_path)
+        # c should still show as modified since it wasn't in the targets.
+        out, _err = self.run_bzr("status")
+        self.assertEqual("modified:\n  c\n", out)
+
+    def test_commit_targets_skips_comments_and_blanks(self):
+        """`` --targets`` ignores blanks and lines starting with ``#``."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["x"])
+        tree.add("x")
+        tree.commit("initial")
+        self.build_tree_contents([("x", b"changed\n")])
+        fd, targets_path = tempfile.mkstemp()
+        os.close(fd)
+        try:
+            with open(targets_path, "wb") as f:
+                f.write(b"\n# only x\nx\n\n")
+            self.run_bzr(["commit", "--targets", targets_path, "-m", "commented"])
+        finally:
+            os.unlink(targets_path)
+        out, _err = self.run_bzr("status")
+        self.assertEqual("", out)
+
     def test_commit_add_adds_unknowns(self):
         """``brz commit --add`` adds unknowns before committing."""
         self.make_branch_and_tree(".")

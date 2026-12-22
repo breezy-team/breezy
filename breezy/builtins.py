@@ -4385,6 +4385,31 @@ def _expand_bug_braces(bugs):
             yield prefix + item.strip() + suffix
 
 
+def read_targets_file(path, selected_list=None):
+    """Return ``selected_list`` extended with paths read from ``path``.
+
+    One path per line.  Blank lines and lines starting with ``#`` are
+    ignored.  ``-`` reads from standard input.
+    """
+    if path == "-":
+        source = sys.stdin
+    else:
+        source = open(path, encoding=osutils.get_user_encoding())
+    try:
+        extras = []
+        for raw_line in source:
+            line = raw_line.rstrip("\r\n")
+            if not line or line.startswith("#"):
+                continue
+            extras.append(line)
+    finally:
+        if path != "-":
+            source.close()
+    if selected_list is None:
+        return extras
+    return list(selected_list) + extras
+
+
 class cmd_commit(Command):
     __doc__ = """Commit changes into a new revision.
 
@@ -4530,6 +4555,14 @@ class cmd_commit(Command):
             help="Add any unknown files in the tree (or in the paths "
             "given) before committing.",
         ),
+        Option(
+            "targets",
+            type=str,
+            argname="FILE",
+            help="Read paths to commit from FILE, one per line.  Blank "
+            "lines and lines starting with '#' are ignored.  Equivalent "
+            "to passing each path as a positional argument.",
+        ),
     ]
     aliases = ["ci", "checkin"]
 
@@ -4597,6 +4630,7 @@ class cmd_commit(Command):
         edit=False,
         add=False,
         commit_property=None,
+        targets=None,
     ):
         import itertools
 
@@ -4617,6 +4651,9 @@ class cmd_commit(Command):
                 raise errors.CommandError(
                     gettext("Could not parse --commit-time: " + str(exc))
                 ) from exc
+
+        if targets is not None:
+            selected_list = read_targets_file(targets, selected_list)
 
         properties = {}
 
