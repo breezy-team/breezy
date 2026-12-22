@@ -587,6 +587,10 @@ brz 3.3.27
    raise ``UnsupportedForge``.
    (Zainab Mehmut)
 
+ * ``brz help init`` mentions ``--append-revisions-only`` for shared
+   project branches where history rewrites should not be allowed.
+   (#307662, Jelmer Vernooĳ)
+
  * ``brz commit`` now accepts ``--commit-property name=value`` to
    attach custom revision properties, e.g. ``--commit-property
    reviewer=alice``.  Reserved names (``branch-nick``, ``authors``,
