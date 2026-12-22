@@ -36,6 +36,7 @@ lazy_import(
 import patiencediff
 
 from breezy import (
+    textfile,
     tsort,
     )
 """,
@@ -43,6 +44,24 @@ from breezy import (
 from . import config, errors, osutils
 from .repository import _strip_NULL_ghosts
 from .revision import CURRENT_REVISION, Revision
+
+
+class BinaryFile(errors.BinaryFile):
+    """``brz annotate`` refuses to run on a file with non-text content.
+
+    The output is line-oriented; a binary file has no meaningful lines to
+    attribute.  Raised early rather than letting the UTF-8 decode of a
+    raw byte line explode with ``UnicodeDecodeError``.
+    """
+
+    _fmt = (
+        "Cannot annotate %(path)s: file is not text (contains non-UTF-8 "
+        "bytes).  Use ``brz log`` to see the file's history instead."
+    )
+
+    def __init__(self, path):
+        errors.BinaryFile.__init__(self)
+        self.path = path
 
 
 def annotate_file_tree(
@@ -69,6 +88,10 @@ def annotate_file_tree(
     encoding = osutils.get_terminal_encoding()
     # Handle the show_ids case
     annotations = list(tree.annotate_iter(path))
+    try:
+        textfile.check_text_lines(text for _origin, text in annotations)
+    except errors.BinaryFile as err:
+        raise BinaryFile(path) from err
     if show_ids:
         return _show_id_annotations(annotations, to_file, full, encoding)
 

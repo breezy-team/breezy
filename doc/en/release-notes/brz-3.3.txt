@@ -161,6 +161,10 @@ brz 3.3.27
    note that points at the "Starting a central branch" setup
    section.  (#661201, Jelmer Vernooĳ)
 
+ * ``brz annotate`` on a binary file now raises a clear ``BinaryFile``
+   error instead of aborting with ``UnicodeDecodeError`` partway
+   through output. (#305797, Jelmer Vernooĳ)
+
  * The Launchpad plugin's module docstring now matches the content
    of ``brz help launchpad``, so the Sphinx-generated plugin page
    is useful on its own.  (#486994, Jelmer Vernooĳ)
