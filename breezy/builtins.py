@@ -2640,8 +2640,10 @@ class cmd_init(Command):
 
         try:
             a_controldir = controldir.ControlDir.open_from_transport(to_transport)
-        except errors.NotBranchError:
-            # really a NotBzrDir error...
+        except (errors.NotBranchError, errors.UnsupportedFormatError):
+            # Either there's nothing here, or a foreign VCS (svn/hg/...)
+            # left its metadata around.  In both cases we're happy to
+            # create a brand-new bzr control directory alongside.
             create_branch = controldir.ControlDir.create_branch_convenience
             if no_tree:
                 force_new_tree = False

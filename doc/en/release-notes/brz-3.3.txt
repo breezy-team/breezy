@@ -219,6 +219,11 @@ brz 3.3.27
    (``breezy``, ``locations``, ``branch``).
    (#788991, Jelmer Vernooĳ)
 
+ * ``brz init`` in a directory that also contains a foreign VCS
+   working copy (Subversion, Mercurial, ...) no longer errors out
+   with ``UnsupportedVcs``; it creates the bzr control directory
+   alongside. (#278858, Jelmer Vernooĳ)
+
  * ``brz shelve`` accepts ``--keep`` to record a shelf without
    reverting the working tree, useful for git-staging-style
    checkpointing. (#712449, Jelmer Vernooĳ)

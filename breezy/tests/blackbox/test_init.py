@@ -34,6 +34,17 @@ class TestInit(TestCaseWithTransport):
         super().setUp()
         self._default_label = "2a"
 
+    def test_init_in_svn_working_copy(self):
+        """``brz init`` succeeds alongside a ``.svn`` working copy."""
+        import os as _os
+
+        _os.mkdir(".svn")
+        with open(".svn/entries", "w") as f:
+            f.write("")
+        out, err = self.run_bzr("init")
+        self.assertEqual("", err)
+        self.assertEqual("Created a standalone tree (format: 2a)\n", out)
+
     def test_init_with_format(self):
         # Verify brz init --format constructs something plausible
         t = self.get_transport()
