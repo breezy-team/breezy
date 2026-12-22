@@ -4871,7 +4871,8 @@ class cmd_commit(Command):
                 "\n"
                 "To commit to master branch, run update and then commit.\n"
                 "You can also pass --local to commit to continue working "
-                "disconnected."
+                "disconnected, or use ``brz unbind`` to stop mirroring "
+                "commits to the master entirely."
             )
             raise
 
