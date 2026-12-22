@@ -28,7 +28,8 @@ Breezy itself.
 Where to find plugins
 ---------------------
 
-We keep our list of plugins on the http://wiki.breezy-vcs.org/Plugins page.
+Breezy plugins can be found on GitHub under the ``breezy-plugin`` topic
+at https://github.com/topics/breezy-plugin, or installed from PyPI.
 
 How to install a plugin
 -----------------------

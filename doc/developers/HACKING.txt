@@ -28,7 +28,7 @@ perhaps someone else has already fixed it?
 To answer these questions and more, take a moment to explore the
 overall Breezy Platform. Here are some links to browse:
 
-* The Plugins page on the Wiki - http://wiki.breezy-vcs.org/Plugins
+* Breezy plugins on GitHub - https://github.com/topics/breezy-plugin
 
 * The Breezy product family on Launchpad - https://launchpad.net/breezy
 
