@@ -448,13 +448,7 @@ class TestFileMover(tests.TestCaseWithTransport):
         self.assertPathExists("c/d")
 
     def test_file_mover_rename_falls_back_to_copy_on_exdev(self):
-        """EXDEV from os.rename triggers a copy-and-unlink fallback.
-
-        Users who keep .bzr on a different filesystem from their
-        checked-out tree (or have /tmp mounted separately) would
-        otherwise see 'Invalid cross-device link' on every revert or
-        transform-touching operation.
-        """
+        """EXDEV from os.rename triggers a copy-and-unlink fallback."""
         self.build_tree(["src"])
         self.build_tree_contents([("src", b"contents\n")])
 
