@@ -578,6 +578,12 @@ brz 3.3.27
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * user guide: the "Using hooks" chapter now has a dedicated section
+   on which hook points can modify or abort an operation (the
+   advisor/mutating group: ``pre_commit``, ``start_commit``,
+   ``pre_change_branch_tip``, ``merge_file_content``, etc.) versus
+   the post-event observer hooks.  (#247847, Jelmer Vernooĳ)
+
  * ``brz pull`` accepts ``--log-format`` to override the formatter
    used for the verbose listing of pulled revisions, matching
    ``brz log``'s ``--log-format``. (#53872, Jelmer Vernooĳ)
