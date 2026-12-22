@@ -18,6 +18,7 @@ from datetime import datetime
 
 from breezy.errors import RedirectRequested, UnexpectedHttpStatus
 from breezy.forge import NoSuchProject
+from breezy.plugins.gitlab import forge
 from breezy.plugins.gitlab.forge import (
     GitLab,
     NotGitLabUrl,
@@ -77,12 +78,16 @@ class ParseTimestringTests(TestCase):
 
 
 class FakeResponse:
-    def __init__(self, status, data=b""):
+    def __init__(self, status, data=b"", headers=None):
         self.status = status
         self.data = data
+        self.headers = headers or {}
 
     def getheaders(self):
-        return {}
+        return self.headers
+
+    def getheader(self, name):
+        return self.headers.get(name)
 
 
 class FakeTransport:
@@ -97,6 +102,8 @@ class FakeTransport:
     def request(self, method, url, headers=None, fields=None, body=None):
         self.calls.append((method, url))
         response = self.responses[url]
+        if isinstance(response, list):
+            response = response.pop(0)
         if isinstance(response, Exception):
             raise response
         return response
@@ -185,6 +192,52 @@ class DeleteProjectTests(TestCase):
         gl = GitLab(transport, "token")
         e = self.assertRaises(NoSuchProject, gl.delete_project, 123)
         self.assertEqual("123", e.project)
+
+
+class ListPagedTests(TestCase):
+    url = "https://gitlab.example.com/api/v4/merge_requests?per_page=2&page="
+
+    def setUp(self):
+        super().setUp()
+        self.overrideAttr(forge, "LIST_PAGE_RETRY_DELAY", 0)
+
+    def test_retries_transient_error(self):
+        page1 = FakeResponse(200, b"[1, 2]", {"X-Next-Page": "2"})
+        page2 = FakeResponse(200, b"[3]")
+        transport = FakeTransport(
+            {
+                self.url + "1": [page1],
+                self.url + "2": [FakeResponse(503), FakeResponse(500), page2],
+            }
+        )
+        gl = GitLab(transport, "token")
+        self.assertEqual([1, 2, 3], list(gl._list_paged("merge_requests", per_page=2)))
+        self.assertEqual(
+            [
+                ("GET", self.url + "1"),
+                ("GET", self.url + "2"),
+                ("GET", self.url + "2"),
+                ("GET", self.url + "2"),
+            ],
+            transport.calls,
+        )
+
+    def test_gives_up(self):
+        transport = FakeTransport({self.url + "1": [FakeResponse(503)] * 4})
+        gl = GitLab(transport, "token")
+        e = self.assertRaises(
+            UnexpectedHttpStatus, list, gl._list_paged("merge_requests", per_page=2)
+        )
+        self.assertEqual(503, e.code)
+        self.assertEqual([("GET", self.url + "1")] * 4, transport.calls)
+
+    def test_other_errors_not_retried(self):
+        transport = FakeTransport({self.url + "1": [FakeResponse(404)]})
+        gl = GitLab(transport, "token")
+        self.assertRaises(
+            UnexpectedHttpStatus, list, gl._list_paged("merge_requests", per_page=2)
+        )
+        self.assertEqual([("GET", self.url + "1")], transport.calls)
 
 
 class UnexpectedStatusTests(TestCase):

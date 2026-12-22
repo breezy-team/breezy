@@ -42,6 +42,10 @@ from ...transport import get_transport
 
 _DEFAULT_FILES = ["/etc/python-gitlab.cfg", "~/.python-gitlab.cfg"]
 DEFAULT_PAGE_SIZE = 50
+# Server errors that are worth retrying when fetching a page of a listing.
+TRANSIENT_STATUSES = (500, 502, 503, 504)
+LIST_PAGE_RETRIES = 3
+LIST_PAGE_RETRY_DELAY = 5
 DEFAULT_PREFERRED_SCHEMES = ["ssh", "http"]
 SCHEME_MAP = {
     "git+ssh": "ssh_url_to_repo",
@@ -597,6 +601,22 @@ class GitLab(Forge):
     def get_user_url(self, username):
         return urlutils.join(self.base_url, username)
 
+    def _get_page(self, url):
+        """Fetch a page of a listing, retrying on transient server errors.
+
+        A listing can't be resumed, so a single failed page would
+        otherwise throw away all the pages fetched before it.
+        """
+        delay = LIST_PAGE_RETRY_DELAY
+        for _ in range(LIST_PAGE_RETRIES):
+            response = self._api_request("GET", url)
+            if response.status not in TRANSIENT_STATUSES:
+                return response
+            mutter("got status %d for %s, retrying in %ds", response.status, url, delay)
+            time.sleep(delay)
+            delay *= 2
+        return self._api_request("GET", url)
+
     def _list_paged(self, path, parameters=None, per_page=None):
         if parameters is None:
             parameters = {}
@@ -608,11 +628,10 @@ class GitLab(Forge):
         url = self._api_url(path)
         while page:
             parameters["page"] = page
-            response = self._api_request(
-                "GET",
+            response = self._get_page(
                 url
                 + "?"
-                + "&".join(["{}={}".format(*item) for item in parameters.items()]),
+                + "&".join(["{}={}".format(*item) for item in parameters.items()])
             )
             if response.status == 403:
                 raise errors.PermissionDenied(response.text)

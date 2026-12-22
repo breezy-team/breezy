@@ -543,6 +543,10 @@ brz 3.3.27
    dirstate or fail to round-trip through the inventory XML.
    (#59968, Jelmer Vernooĳ)
 
+ * The GitLab plugin retries a page of a listing (e.g. of merge
+   proposals) a few times when the server returns a transient error,
+   rather than failing the whole listing. (Jelmer Vernooĳ)
+
  * ``Contents conflict`` messages now say *why* they fired --
    "file kinds disagree, or binary files differ" -- so users can
    distinguish them from the better-understood text conflict.
