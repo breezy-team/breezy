@@ -66,6 +66,11 @@ def _get_body(params, topic_dir):
     )
     result.append(_get_section(registry, SECT_LIST, "Lists", output_dir=topic_dir))
     result.append(_get_commands_section(registry, output_dir=topic_dir))
+    result.append(
+        _get_commands_section(
+            registry, title="Hidden Commands", hidden=True, output_dir=topic_dir
+        )
+    )
     return "\n".join(result)
 
 
@@ -101,9 +106,18 @@ def _get_section(
 
 
 def _get_commands_section(
-    registry, title="Commands", hdg_level1="#", hdg_level2="=", output_dir=None
+    registry,
+    title="Commands",
+    hdg_level1="#",
+    hdg_level2="=",
+    output_dir=None,
+    hidden=False,
 ):
-    """Build the commands reference section of the manual."""
+    """Build the commands reference section of the manual.
+
+    :param hidden: If False (default), include the normal, visible
+        commands. If True, include only the hidden commands instead.
+    """
     file_per_topic = output_dir is not None
     lines = [title, hdg_level1 * len(title), ""]
     if file_per_topic:
@@ -112,7 +126,7 @@ def _get_commands_section(
     cmds = sorted(breezy.commands.builtin_command_names())
     for cmd_name in cmds:
         cmd_object = breezy.commands.get_cmd_object(cmd_name)
-        if cmd_object.hidden:
+        if bool(cmd_object.hidden) != bool(hidden):
             continue
         heading = cmd_name
         underline = hdg_level2 * len(heading)
