@@ -237,6 +237,11 @@ brz 3.3.27
    lists matches with their first help line.
    (#408983, Jelmer Vernooĳ)
 
+ * ``RetryWithNewPacks`` is now always printable, even when the
+   original exception's ``__str__`` raises; the user no longer
+   sees "Unprintable exception RetryWithNewPacks".
+   (#709349, Jelmer Vernooĳ)
+
  * ``brz help status`` no longer refers to ``brz diff --summarize``;
    that option does not exist.
    (#732027, Jelmer Vernooĳ)
