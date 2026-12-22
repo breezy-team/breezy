@@ -549,6 +549,7 @@ def show_diff_trees(
     using: str | None = None,
     format_cls=None,
     context=DEFAULT_CONTEXT_AMOUNT,
+    sequence_matcher=None,
 ):
     """Show in text form the changes from one tree to another.
 
@@ -561,6 +562,7 @@ def show_diff_trees(
     :param path_encoding: If set, the path will be encoded as specified,
         otherwise is supposed to be utf8
     :param format_cls: Formatter class (DiffTree subclass)
+    :param sequence_matcher: SequenceMatcher class to use for internal diffs
     """
     if context is None:
         context = DEFAULT_CONTEXT_AMOUNT
@@ -582,6 +584,7 @@ def show_diff_trees(
             new_label,
             using,
             context_lines=context,
+            sequence_matcher=sequence_matcher,
         )
         return differ.show_diff(specific_files, extra_trees)
 
@@ -778,6 +781,7 @@ class DiffText(DiffPath):
         new_label="",
         text_differ=internal_diff,
         context_lines=DEFAULT_CONTEXT_AMOUNT,
+        sequence_matcher=None,
     ):
         DiffPath.__init__(self, old_tree, new_tree, to_file, path_encoding)
         self.text_differ = text_differ
@@ -785,6 +789,7 @@ class DiffText(DiffPath):
         self.new_label = new_label
         self.path_encoding = path_encoding
         self.context_lines = context_lines
+        self.sequence_matcher = sequence_matcher
 
     def diff(self, old_path, new_path, old_kind, new_kind):
         """Compare two files in unified diff format.
@@ -833,14 +838,19 @@ class DiffText(DiffPath):
         try:
             from_text = _get_text(self.old_tree, from_path)
             to_text = _get_text(self.new_tree, to_path)
+            kwargs = {
+                "path_encoding": self.path_encoding,
+                "context_lines": self.context_lines,
+            }
+            if self.sequence_matcher is not None:
+                kwargs["sequence_matcher"] = self.sequence_matcher
             self.text_differ(
                 from_label,
                 from_text,
                 to_label,
                 to_text,
                 self.to_file,
-                path_encoding=self.path_encoding,
-                context_lines=self.context_lines,
+                **kwargs,
             )
         except errors.BinaryFile:
             # Report byte sizes and sha1 fingerprints so users can at
@@ -1131,7 +1141,8 @@ class DiffTree:
         old_label,
         new_label,
         using,
-        context_lines,
+        context_lines=DEFAULT_CONTEXT_AMOUNT,
+        sequence_matcher=None,
     ):
         """Factory for producing a DiffTree.
 
@@ -1146,6 +1157,8 @@ class DiffTree:
         :param old_label: Prefix to use for old file labels
         :param new_label: Prefix to use for new file labels
         :param using: Commandline to use to invoke an external diff tool
+        :param context_lines: Number of context lines to show
+        :param sequence_matcher: SequenceMatcher class to use for internal diffs
         """
         if using is not None:
             extra_factories = [
@@ -1164,6 +1177,7 @@ class DiffTree:
                 to_file,
                 path_encoding=None,
                 context_lines=None,
+                sequence_matcher=None,
             ):
                 """:param path_encoding: not used but required
                 to match the signature of internal_diff.
@@ -1180,6 +1194,7 @@ class DiffTree:
             new_label,
             diff_file,
             context_lines=context_lines,
+            sequence_matcher=sequence_matcher,
         )
         return klass(
             old_tree, new_tree, to_file, path_encoding, diff_text, extra_factories
