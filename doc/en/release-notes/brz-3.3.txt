@@ -428,6 +428,12 @@ brz 3.3.27
    ``brz push`` / ``brz pull`` goes to the same place.
    (#482347, Jelmer Vernooĳ)
 
+ * ``BranchPushResult.report`` now writes to the ``to_file`` it is
+   given instead of calling ``note()``, matching
+   ``BranchPullResult.report``. Push result text (``Pushed up to
+   revision N``, ``N tag updated``, ...) consequently goes to the
+   command's stdout rather than stderr. (#838853, Jelmer Vernooĳ)
+
  * ``brz branch git://host/foo.git`` without an explicit target name
    now creates ``foo`` instead of ``foo.git``.
    (#492239, Jelmer Vernooĳ)
