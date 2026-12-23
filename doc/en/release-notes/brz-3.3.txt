@@ -15,6 +15,11 @@ brz 3.3.27
    ``{this}``, ``{other}``, ``{result}``, and ``{this_temp}``
    placeholders used in merge-tool command lines. (#996455, Jelmer Vernooĳ)
 
+ * user guide: "Configuring Breezy" chapter now has a "Defining
+   command aliases" section showing how to use ``[ALIASES]`` in
+   ``breezy.conf`` -- including the common ``last = log -r-1
+   --show-diff`` recipe for "what did I just do?". (#136445, Jelmer Vernooĳ)
+
  * ``brz rm .`` (or any path that resolves to the branch root) now
    errors with ``can not remove root of branch`` instead of silently
    doing nothing. (#263520, Jelmer Vernooĳ)

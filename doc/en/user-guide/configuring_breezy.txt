@@ -183,6 +183,28 @@ the relevant files, see `Rules <../user-reference/index.html#rules>`_
 in the Breezy User Reference.
 
 
+Defining command aliases
+------------------------
+
+Any entry under the ``[ALIASES]`` section of ``breezy.conf`` becomes a
+new ``brz`` command that expands to the value as if it had been typed
+on the command line.  Handy examples:
+
+::
+
+    [ALIASES]
+    last    = log -r-1 --show-diff
+    unmerged = missing --mine-only
+    lg      = log --line -n0
+    changes = diff -r last..
+
+With the above, ``brz last`` answers "what did I just do?" by
+showing the diff of the most recent commit, and ``brz changes``
+shows everything that has happened on the branch since the previous
+revision.  ``brz`` substitutes any arguments you pass onto the end,
+so ``brz last FILE`` becomes ``brz log -r-1 --show-diff FILE``.
+
+
 Escaping command lines
 ----------------------
 
