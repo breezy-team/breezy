@@ -81,6 +81,24 @@ class TestErrors(tests.TestCase):
             str(err),
         )
 
+    def test_tags_not_supported_shows_url(self):
+        """``TagsNotSupported`` names the branch URL so users know where
+        to run ``brz upgrade``.
+        """
+
+        class _Branch:
+            user_url = "bzr+ssh://host/%7Euser/project/trunk/"
+
+            def __str__(self):
+                return "FakeBranch"
+
+        err = errors.TagsNotSupported(_Branch())
+        self.assertEqual(
+            "Tags not supported by FakeBranch; you may be able to use "
+            "'brz upgrade bzr+ssh://host/~user/project/trunk/'.",
+            str(err),
+        )
+
     def test_duplicate_help_prefix(self):
         error = errors.DuplicateHelpPrefix("foo")
         self.assertEqualDiff(

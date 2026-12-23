@@ -626,6 +626,10 @@ brz 3.3.27
    matching the way ``brz status`` renders renames.
    (#40507, Jelmer Vernooĳ)
 
+ * ``TagsNotSupported`` now displays the branch URL in human-readable
+   form (``~user`` rather than ``%7Euser``) so the suggested
+   ``brz upgrade`` command is copy-pasteable. (#163908, Jelmer Vernooĳ)
+
  * Progress messages during fetch/push say "Transferring revisions"
    rather than "Fetching revisions"; "fetch" has always been a
    bit direction-centric for operations that may actually push.
