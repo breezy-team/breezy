@@ -180,6 +180,10 @@ brz 3.3.27
    authenticate clients, so write access needs to be gated by SSH
    or another authenticating transport.  (#836812, Jelmer Vernooĳ)
 
+ * ``brz break-lock --local`` breaks only the working-tree lock,
+   without connecting to the branch referenced by a checkout.
+   (#77753, Jelmer Vernooĳ)
+
  * ``brz remerge`` without arguments now only re-merges the files
    that are still conflicted, leaving manually resolved files
    alone.  (#409555, Jelmer Vernooĳ)
