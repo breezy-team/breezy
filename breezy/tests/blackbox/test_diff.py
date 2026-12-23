@@ -336,6 +336,35 @@ class TestDiff(DiffBase):
         self.assertEqual("", err)
         self.assertEqual("", out)
 
+    def test_diff_since_merge(self):
+        """``brz diff --since-merge B`` equals ``brz diff -r ancestor:B``.
+
+        branch2 branched from branch1 after the initial commit and
+        then changed ``file``; diffing branch2 against the common
+        ancestor shows that change.
+        """
+        self.example_branches()
+        out_long, _err = self.run_bzr(
+            "diff -r ancestor:../branch1",
+            retcode=1,
+            working_dir="branch2",
+        )
+        out_short, _err = self.run_bzr(
+            "diff --since-merge ../branch1",
+            retcode=1,
+            working_dir="branch2",
+        )
+        self.assertEqual(subst_dates(out_long), subst_dates(out_short))
+
+    def test_diff_since_merge_conflicts_with_revision(self):
+        self.example_branches()
+        _out, err = self.run_bzr(
+            "diff --since-merge ../branch1 -r1",
+            retcode=3,
+            working_dir="branch2",
+        )
+        self.assertContainsString(err, "mutually exclusive")
+
     def test_diff_branches(self):
         self.example_branches()
         # should open branch1 and diff against branch2,
