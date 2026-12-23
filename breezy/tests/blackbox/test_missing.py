@@ -217,15 +217,12 @@ class TestMissing(tests.TestCaseWithTransport):
         for i in range(2, 6):
             a_tree.commit(message=f"a{i}")
             b_tree.commit(message=f"b{i}")
-        out, _err = self.run_bzr("missing ../b --limit 2", retcode=1, working_dir="a")
+        out, _err = self.run_bzr(
+            "missing ../b --long --limit 2", retcode=1, working_dir="a"
+        )
         # Default order is reverse chronological; limit should drop earlier ones.
-        self.assertIn("a5", out)
-        self.assertIn("a4", out)
-        self.assertNotIn("a3", out)
-        self.assertNotIn("a2", out)
-        self.assertIn("b5", out)
-        self.assertIn("b4", out)
-        self.assertNotIn("b3", out)
+        messages = [line[2:] for line in out.splitlines() if line.startswith("  ")]
+        self.assertEqual(["a5", "a4", "b5", "b4"], messages)
 
     def test_missing_authors_option(self):
         """``--authors committer`` is accepted and does not raise."""
@@ -236,9 +233,10 @@ class TestMissing(tests.TestCaseWithTransport):
         a_tree.controldir.sprout("b").open_workingtree()
         a_tree.commit(message="a2")
         out, _err = self.run_bzr(
-            "missing ../b --authors committer", retcode=1, working_dir="a"
+            "missing ../b --long --authors committer", retcode=1, working_dir="a"
         )
-        self.assertIn("a2", out)
+        messages = [line[2:] for line in out.splitlines() if line.startswith("  ")]
+        self.assertEqual(["a2"], messages)
 
     def test_missing_check_last_location(self):
         # check that last location shown as filepath not file URL
