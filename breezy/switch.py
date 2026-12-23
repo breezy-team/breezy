@@ -107,19 +107,36 @@ def switch(
             revision_id = to_branch.last_revision()
         if base_revision_id == revision_id:
             if not quiet:
-                note(gettext("Tree is up to date at revision %d."), to_branch.revno())
+                note(
+                    gettext("Tree is up to date at revision %s."),
+                    display_revno(to_branch, revision_id),
+                )
         else:
             base_tree = source_repository.revision_tree(base_revision_id)
             target_tree = to_branch.repository.revision_tree(revision_id)
             merge.Merge3Merger(tree, tree, base_tree, target_tree)
             tree.set_last_revision(revision_id)
             if not quiet:
-                note(gettext("Updated to revision %d.") % to_branch.revno())
+                note(
+                    gettext("Updated to revision %s.")
+                    % display_revno(to_branch, revision_id)
+                )
         if store_uncommitted:
             tree.restore_uncommitted()
         _run_post_switch_hooks(control_dir, to_branch, force, revision_id)
     finally:
         tree.unlock()
+
+
+def display_revno(branch: Branch, revision_id: revision.RevisionID) -> str:
+    """Return the revno string for a particular revision on ``branch``.
+
+    Falls back to the revision-id if a revno is unavailable.
+    """
+    try:
+        return str(branch.revision_id_to_revno(revision_id))
+    except errors.NoSuchRevision:
+        return revision_id.decode("utf-8")
 
 
 def _set_branch_location(control, to_branch, current_branch, force=False):
