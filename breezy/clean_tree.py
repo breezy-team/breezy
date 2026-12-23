@@ -121,7 +121,6 @@ def _force_unlink(path):
 
 def delete_items(deletables, dry_run=False, force=False):
     """Delete files in the deletables iterable."""
-
     unlink = _force_unlink if force else os.unlink
 
     def onerror(function, path, excinfo):
