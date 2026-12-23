@@ -14,6 +14,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
+import errno
 import os
 
 import fastbencode as bencode
@@ -445,6 +446,60 @@ class TestFileMover(tests.TestCaseWithTransport):
             mover.rollback()
         self.assertPathExists("a")
         self.assertPathExists("c/d")
+
+    def test_file_mover_rename_falls_back_to_copy_on_exdev(self):
+        """EXDEV from os.rename triggers a copy-and-unlink fallback."""
+        self.build_tree(["src"])
+        self.build_tree_contents([("src", b"contents\n")])
+
+        real_rename = os.rename
+        calls = []
+
+        def fake_rename(from_, to):
+            if not calls:
+                calls.append((from_, to))
+                raise OSError(errno.EXDEV, "Invalid cross-device link")
+            return real_rename(from_, to)
+
+        self.overrideAttr(os, "rename", fake_rename)
+        mover = _FileMover()
+        mover.rename("src", "dst")
+        self.assertPathExists("dst")
+        self.assertPathDoesNotExist("src")
+        self.assertEqual([("src", "dst")], calls)
+
+    def test_file_mover_rename_dir_and_rollback_on_exdev(self):
+        """Directory rename and rollback fall back to copy-and-delete on EXDEV."""
+        self.build_tree(["src/", "src/child"])
+        self.build_tree_contents([("src/child", b"child\n")])
+
+        def fake_rename(from_, to):
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+        self.overrideAttr(os, "rename", fake_rename)
+        mover = _FileMover()
+        mover.rename("src", "dst")
+        self.assertPathExists("dst/child")
+        self.assertFileEqual(b"child\n", "dst/child")
+        self.assertPathDoesNotExist("src")
+        mover.rollback()
+        self.assertPathExists("src/child")
+        self.assertFileEqual(b"child\n", "src/child")
+        self.assertPathDoesNotExist("dst")
+
+    def test_file_mover_rename_symlink_on_exdev(self):
+        """Symlink rename preserves link target on EXDEV."""
+        self.requireFeature(SymlinkFeature(self.test_dir))
+        os.symlink("target", "src")
+
+        def fake_rename(from_, to):
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+        self.overrideAttr(os, "rename", fake_rename)
+        mover = _FileMover()
+        mover.rename("src", "dst")
+        self.assertEqual("target", os.readlink("dst"))
+        self.assertPathDoesNotExist("src")
 
 
 class Bogus(Exception):
