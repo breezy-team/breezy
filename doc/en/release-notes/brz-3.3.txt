@@ -650,6 +650,12 @@ brz 3.3.27
    modified first; the default remains name-sorted.
    (#567349, Jelmer Vernooĳ)
 
+ * ``LockContention`` errors now suggest ``brz break-lock`` and show
+   the branch URL when known.  The ``Branch.lock_write`` wrapper for
+   remote locks now re-raises with the branch URL instead of
+   ``(remote lock)``.
+   (#159589, Jelmer Vernooĳ)
+
  * ``UnknownFormatError`` now mentions the running Breezy version
    and hints that the repository may have been created by a newer
    Breezy or by a plugin not installed here.

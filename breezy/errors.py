@@ -794,13 +794,18 @@ class UnlockableTransport(LockError):
 
 
 class LockContention(LockError):
-    _fmt = 'Could not acquire lock "%(lock)s": %(msg)s'
+    _fmt = (
+        'Could not acquire lock "%(lock)s"%(msg)s.\n'
+        'Try "brz break-lock" after confirming no other process holds it.'
+    )
 
     internal_error = False
 
     def __init__(self, lock, msg: str | OSError = "") -> None:
         self.lock = lock
-        self.msg = self._friendly_msg(msg)
+        # Keep ``msg`` as a trailing clause, so blank msgs don't produce a
+        # dangling colon.
+        self.msg = f": {self._friendly_msg(msg)}" if msg else ""
 
     @staticmethod
     def _friendly_msg(msg):
@@ -811,10 +816,7 @@ class LockContention(LockError):
         plugin running in the same tree) is already holding the lock.
         """
         if isinstance(msg, OSError) and msg.errno in (errno.EAGAIN, errno.EACCES):
-            return (
-                "another brz process is holding this lock; wait for it to "
-                "finish, or use ``brz break-lock`` if you are sure it is gone"
-            )
+            return "another brz process is holding this lock"
         return msg
 
 
