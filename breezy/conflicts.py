@@ -88,9 +88,10 @@ class cmd_conflicts(commands.Command):
                 else:
                     path = None
                 if path is not None:
-                    message += "  " + gettext(
-                        "Use 'brz resolve %s' once you have fixed it."
-                    ) % path
+                    message += (
+                        "  "
+                        + gettext("Use 'brz resolve %s' once you have fixed it.") % path
+                    )
                 self.outf.write(message + "\n")
 
 

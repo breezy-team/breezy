@@ -88,7 +88,9 @@ class TestConflictHints(script.TestCaseWithTransportAndScript):
     def test_duplicate_entry_hint_uses_original_path(self):
         tree = self.make_branch_and_tree("branch")
         tree.set_conflicts(
-            ConflictList([DuplicateEntry("Moved existing file to", "file.moved", "file")])
+            ConflictList(
+                [DuplicateEntry("Moved existing file to", "file.moved", "file")]
+            )
         )
         self.run_script("""\
 $ brz conflicts -d branch
