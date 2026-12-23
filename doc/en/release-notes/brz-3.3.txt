@@ -10,6 +10,8 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Drop support for Python 3.10. (Jelmer Vernooĳ)
+
  * user guide: the "Resolving conflicts" chapter now documents the
    ``bzr.mergetool.<name>`` configuration keys and the ``{base}``,
    ``{this}``, ``{other}``, ``{result}``, and ``{this_temp}``
