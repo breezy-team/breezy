@@ -24,7 +24,7 @@ from breezy.repository import WriteGroup
 class TrivialTest(tests.TestCaseWithTransport):
     def test_reconcile_from_subdirectory(self):
         """``brz reconcile`` run in a subdir finds the enclosing control dir."""
-        t = controldir.ControlDir.create_standalone_workingtree(".")
+        controldir.ControlDir.create_standalone_workingtree(".")
         import os as _os
 
         _os.mkdir("sub")
