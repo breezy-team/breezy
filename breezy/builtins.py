@@ -1813,15 +1813,18 @@ class cmd_branch(Command):
         create_prefix=False,
     ):
         from breezy import switch as _mod_switch
+        from breezy.transport.local import LocalTransport
 
-        # Check the target location early so we don't spend time opening
-        # a remote source branch only to error out at the end.
+        # Check a local target location early so we don't spend time opening
+        # a remote source branch only to error out at the end.  Skip remote
+        # targets to avoid an extra VFS roundtrip in the common case where
+        # the target does not yet exist.
         if to_location is None:
             derived_to_location = urlutils.derive_to_location(from_location)
         else:
             derived_to_location = to_location
         to_transport = transport.get_transport(derived_to_location, purpose="write")
-        if to_transport.has("."):
+        if isinstance(to_transport, LocalTransport) and to_transport.has("."):
             try:
                 existing_dir = controldir.ControlDir.open_from_transport(to_transport)
             except errors.NotBranchError:
