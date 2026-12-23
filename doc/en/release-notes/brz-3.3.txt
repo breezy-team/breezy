@@ -455,6 +455,10 @@ brz 3.3.27
    stops a closed stderr (common when breezy is embedded in a GUI)
    from killing the caller. (#603389, Jelmer Vernooĳ)
 
+ * ``brz help shelve`` now documents the interactive prompt and
+   its single-letter answers (``y``/``n``/``f``/``q``/``?``), and
+   what ``--message`` is for. (#853691, Jelmer Vernooĳ)
+
  * ``InterDifferingSerializer`` now has a class docstring explaining
    its role as the cross-format fallback fetcher.
    (#399061, Jelmer Vernooĳ)
