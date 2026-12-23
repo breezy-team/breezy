@@ -87,7 +87,7 @@ class TestBranch(tests.TestCaseWithTransport):
         # --hardlink forces the accelerator-tree path.
         out, err = self.run_bzr("branch --hardlink a b")
         self.assertEqual("", out)
-        self.assertEqual("Branched 2 revisions.\n", err)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
         b = branch.Branch.open("b")
         self.assertEqual(src.last_revision(), b.last_revision())
 
