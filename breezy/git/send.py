@@ -43,15 +43,10 @@ version_tail = "Breezy {}, dulwich {:d}.{:d}.{:d}".format(
 class GitDiffTree(_mod_diff.DiffTree):
     """Provides a text representation between two trees, formatted for svn."""
 
-    def _show_diff(self, specific_files, extra_trees):
+    def _show_diff(self, specific_files, extra_trees, *, exclude=None):
         from dulwich.patch import write_blob_diff
 
-        iterator = self.new_tree.iter_changes(
-            self.old_tree,
-            specific_files=specific_files,
-            extra_trees=extra_trees,
-            require_versioned=True,
-        )
+        iterator = self._iter_changes(specific_files, extra_trees, exclude)
         has_changes = 0
 
         def get_encoded_path(path):

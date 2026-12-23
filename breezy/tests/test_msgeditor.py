@@ -152,6 +152,35 @@ added:
             in template
         )
 
+    def test_commit_template_and_diff_with_exclude(self):
+        """Only included paths contribute to the --show-diff block."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents(
+            [
+                ("keep", b"=== added file 'don't show'\n"),
+                ("don't show", b"drop contents\n"),
+            ]
+        )
+        tree.add(["keep", "don't show"])
+        os.utime("keep", (1144195200, 1144195200))
+        template = make_commit_message_template_encoded(
+            tree, None, diff=True, output_encoding="utf8", exclude=["don't show"]
+        )
+        self.assertEqual(
+            msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER.encode() + b"\n"
+            b"added:\n"
+            b"  don't show\n"
+            b"  keep\n"
+            b"\n"
+            b"=== added file 'keep'\n"
+            b"--- a/keep\t1970-01-01 00:00:00 +0000\n"
+            b"+++ b/keep\t2006-04-05 00:00:00 +0000\n"
+            b"@@ -0,0 +1,1 @@\n"
+            b"+=== added file 'don't show'\n"
+            b"\n",
+            template,
+        )
+
     def make_do_nothing_editor(self, basename="fed"):
         if sys.platform == "win32":
             name = basename + ".bat"
