@@ -111,11 +111,7 @@ class ReadOnlyTransaction(Transaction):
             # the map backwards
             # _clean_objects
             # _clean_queue
-            if sys.version_info >= (3, 11):
-                ref_threshold = 6
-            else:
-                # 1 missing on Python < 3.11
-                ref_threshold = 7
+            ref_threshold = 6
             if (
                 sys.getrefcount(self._clean_queue[offset]) <= ref_threshold
                 and self._clean_queue[offset] not in self._precious_objects

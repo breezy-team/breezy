@@ -21,6 +21,8 @@ External Compatibility Breaks
    ``dromedary`` package for its transport implementations (local,
    sftp, http, memory, ssh, etc.) and URL utilities.
 
+ * Drop support for Python 3.10. (Jelmer Vernooĳ)
+
 New Features
 ************
 
