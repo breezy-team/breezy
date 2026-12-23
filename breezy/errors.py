@@ -1125,9 +1125,16 @@ class SmartProtocolError(TransportError):
 
 
 class UnexpectedProtocolVersionMarker(TransportError):
-    _fmt = "Received bad protocol version marker: %(marker)r"
+    _fmt = "Received bad protocol version marker:\n%(marker)s"
 
-    def __init__(self, marker: bytes) -> None:
+    def __init__(self, marker: bytes | str) -> None:
+        # The marker often contains the human-readable body of an
+        # underlying error from the server (for instance a lock-contention
+        # message), which has real newlines in it.  Render those as
+        # newlines rather than ``\n`` escape sequences so the user can
+        # actually read it.
+        if isinstance(marker, bytes):
+            marker = marker.decode("utf-8", errors="replace")
         self.marker = marker
 
 

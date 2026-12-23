@@ -290,6 +290,11 @@ brz 3.3.27
    that option does not exist.
    (#732027, Jelmer Vernooĳ)
 
+ * ``UnexpectedProtocolVersionMarker`` now renders the marker
+   with real newlines instead of ``\n`` escape sequences, which
+   makes server-side errors (e.g. lock contention over ``bzr://``)
+   readable. (#484315, Jelmer Vernooĳ)
+
  * ``brz unci`` is a new alias for ``brz uncommit``, matching the
    ``ci`` alias for ``commit``.
    (#796602, Jelmer Vernooĳ)
