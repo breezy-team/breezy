@@ -122,6 +122,40 @@ class TestPull(tests.TestCaseWithTransport):
         self.run_bzr("pull ../b", working_dir="a")
         self.run_bzr("pull ../b", working_dir="a")
 
+    def test_pull_preview(self):
+        source = self.make_branch_and_tree("source")
+        self.build_tree_contents([("source/file", b"base\n")])
+        source.add("file")
+        base_revision = source.commit("Add file", timestamp=946684800, timezone=0)
+        source.controldir.sprout("target")
+
+        self.build_tree_contents([("source/file", b"base\nsecond\n")])
+        source.commit("Add second line", timestamp=946684801, timezone=0)
+        self.build_tree_contents([("source/file", b"base\nsecond\nthird\n")])
+        source.commit("Add third line", timestamp=946684802, timezone=0)
+        self.build_tree_contents([("target/file", b"base\nlocal edit\n")])
+
+        for revision_args, expected_second, expected_hunk in (
+            ([], "02", "@@ -1,1 +1,3 @@\n base\n+second\n+third\n"),
+            (["-r", "2"], "01", "@@ -1,1 +1,2 @@\n base\n+second\n"),
+        ):
+            with self.subTest(revision_args=revision_args):
+                out, err = self.run_bzr(
+                    ["pull", "--preview", "-d", "target", "source", *revision_args]
+                )
+                self.assertEqual("", err)
+                self.assertEqual(
+                    "=== modified file 'file'\n"
+                    "--- a/file\t2000-01-01 00:00:00 +0000\n"
+                    f"+++ b/file\t2000-01-01 00:00:{expected_second} +0000\n"
+                    f"{expected_hunk}\n",
+                    out,
+                )
+                target = workingtree.WorkingTree.open("target")
+                self.assertEqual(base_revision, target.branch.last_revision())
+                self.assertEqual([base_revision], target.get_parent_ids())
+                self.assertFileEqual(b"base\nlocal edit\n", "target/file")
+
     def test_pull_dash_d(self):
         self.example_branch("a")
         self.make_branch_and_tree("b")
