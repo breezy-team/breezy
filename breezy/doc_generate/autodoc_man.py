@@ -60,7 +60,12 @@ def infogen(options, outfile):
 def man_escape(string):
     """Escapes strings for man page compatibility."""
     result = string.replace("\\", "\\\\")
-    result = result.replace("`", "\\'")
+    # Map both backtick and apostrophe to the apostrophe glyph in one
+    # step.  Replacing backticks with a sequence that itself contains an
+    # apostrophe (as the previous code did) would get re-processed by
+    # the following apostrophe rule and leave spurious backslashes in
+    # the rendered man page.
+    result = result.replace("`", "\\*(Aq")
     result = result.replace("'", "\\*(Aq")
     result = result.replace("-", "\\-")
     return result

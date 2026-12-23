@@ -552,6 +552,12 @@ brz 3.3.27
    ``bazaar.launchpad.net`` now point at ``launchpad-login`` and
    ``+editsshkeys``. (#238776, Jelmer Vernooĳ)
 
+ * Generated man pages: double backticks in help text no longer
+   produce visible ``\*(Aq`` escape sequences.  ``man_escape`` was
+   turning ``\`\``` into ``\'`` and then re-escaping the embedded
+   apostrophe, leaving a literal backslash in the rendered output.
+   (#1540293, Jelmer Vernooĳ)
+
  * With the GitHub plugin enabled, Paramiko SSH authentication errors
    against ``github.com`` point to GitHub's SSH key settings and suggest
    using the ``git`` SSH username.
