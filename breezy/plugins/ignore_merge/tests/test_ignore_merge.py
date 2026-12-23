@@ -22,7 +22,6 @@ class _FakeParams:
 
 
 class IgnoreMergerUnitTests(TestCaseWithTransport):
-
     def _merge(self, base, this, other, path=".bzrignore"):
         merger = IgnoreMerger.__new__(IgnoreMerger)
         return merger.merge_text(
@@ -55,7 +54,6 @@ class IgnoreMergerUnitTests(TestCaseWithTransport):
 
 
 class IgnoreMergerBlackboxTests(TestCaseWithTransport):
-
     def setUp(self):
         super().setUp()
         # TestCase clears plugin hooks to isolate each test.
