@@ -322,7 +322,7 @@ class TestPull(tests.TestCaseWithTransport):
         self.build_tree(["branch_b/g"])
         tree_b.add("g")
         tree_b.commit("init b")
-        out, err = self.run_bzr("pull ../branch_a", retcode=3, working_dir="branch_b")
+        _out, err = self.run_bzr("pull ../branch_a", retcode=3, working_dir="branch_b")
         self.assertEqual(
             "brz: ERROR: These branches have no common ancestor and "
             "may be unrelated.  Check that you are operating on the "
