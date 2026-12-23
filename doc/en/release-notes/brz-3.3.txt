@@ -511,6 +511,10 @@ brz 3.3.27
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
 
+ * The user guide gained an "Accessing Launchpad through a firewall"
+   section covering HTTPS, ``bzr+ssh``, authenticating proxies and
+   ``ProxyCommand`` setups. (#790987, Jelmer Vernooĳ)
+
  * ``ConfigurableFileMerger.file_matches`` accepts glob patterns
    (containing ``*``, ``?`` or ``[``) in the
    ``<name_prefix>_merge_files`` config list, so e.g.

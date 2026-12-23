@@ -37,6 +37,35 @@ The ``no_proxy`` variable can be set to a comma-separated list of hosts
 which shouldn't be reached by the proxy.  (See
 <http://docs.python.org/library/urllib.html> for more details.)
 
+Accessing Launchpad through a firewall
+--------------------------------------
+
+Launchpad hosts Bazaar branches over three protocols:
+
+* HTTP/HTTPS on ports 80/443 (read-only).  These usually pass through
+  corporate firewalls unmodified and honour ``http_proxy`` /
+  ``https_proxy`` as described above.  Use URLs of the form::
+
+      brz branch https://code.launchpad.net/~user/project/branch
+
+* ``bzr+ssh`` on port 22.  This is the recommended method for
+  write access.  If port 22 is blocked by your firewall, ask your
+  network admins to allow outbound connections to ``bazaar.launchpad.net``.
+  If only HTTPS is available you can fall back to the read-only HTTP
+  URL for ``brz branch``/``brz pull`` and push via a laptop/VPN.
+
+* ``bzr://`` on port 4155 for a few mirrors; the same firewall notes
+  apply.
+
+If you are behind an authenticating proxy, set ``http_proxy`` /
+``https_proxy`` to a URL that includes credentials, for example
+``http://user:password@proxy.example.com:3128/``.  SSH does not use the
+``http_proxy`` variable; configure a ``ProxyCommand`` in
+``~/.ssh/config`` instead, e.g.::
+
+  Host bazaar.launchpad.net
+      ProxyCommand nc -X connect -x proxy.example.com:3128 %h %p
+
 Various ways to configure
 -------------------------
 
