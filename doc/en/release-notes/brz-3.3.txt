@@ -848,6 +848,11 @@ brz 3.3.27
    ``--uncommitted`` requires a local working tree.
    (#235943, Jelmer Vernooĳ)
 
+ * ``brz info -v`` now names the originating VCS and the default
+   revision-id mapping for foreign repositories (such as git), so
+   that it's obvious when you're looking at a foreign tree.
+   (#329454, Jelmer Vernooĳ)
+
  * ``GpgNotInstalled`` now tells users to set ``create_signatures=no``
    (or ``check_signatures=ignore``) in ``breezy.conf`` and points at
    ``brz config --all`` for locating the current value, instead of

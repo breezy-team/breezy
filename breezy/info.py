@@ -25,6 +25,7 @@ from . import controldir, errors, osutils, urlutils
 from . import hooks as _mod_hooks
 from .bzr import bzrdir
 from .errors import NoRepositoryPresent, NotBranchError, NotLocalUrl, NoWorkingTree
+from .foreign import ForeignRepository
 from .i18n import gettext
 from .missing import find_unmerged
 
@@ -222,6 +223,7 @@ def _show_format_info(
         outfile.write(
             "    repository: {}\n".format(repository._format.get_format_description())
         )
+    _show_foreign_vcs_info(repository, outfile)
     server_proto = _detect_smart_server_protocol(control)
     if server_proto is not None:
         outfile.write(f" server protocol: smart v{server_proto}\n")
@@ -247,6 +249,26 @@ def _detect_smart_server_protocol(control):
         return medium.protocol_version()
     except errors.SmartProtocolError:
         return None
+
+
+def _show_foreign_vcs_info(repository, outfile):
+    """Name the foreign VCS and default mapping, if any."""
+    if not isinstance(repository, ForeignRepository):
+        return
+    vcs = repository.vcs
+    name = vcs.abbreviation or vcs.__class__.__name__
+    outfile.write("   foreign VCS: {}\n".format(name))
+    try:
+        mapping = repository.get_default_mapping()
+    except NotImplementedError:
+        return
+    if mapping is None:
+        return
+    revid_prefix = mapping.revid_prefix
+    if isinstance(revid_prefix, bytes):
+        revid_prefix = revid_prefix.decode("ascii", "replace")
+    if revid_prefix:
+        outfile.write("       mapping: {}\n".format(revid_prefix))
 
 
 def _show_locking_info(repository=None, branch=None, working=None, outfile=None):

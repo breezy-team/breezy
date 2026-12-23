@@ -537,3 +537,25 @@ class TestInfo(tests.TestCaseWithTransport):
             "  (branch tip not available in the repository)\n",
             out.getvalue(),
         )
+
+
+class TestShowForeignVcsInfo(tests.TestCaseWithTransport):
+    def test_native_repository_shows_nothing(self):
+        repo = self.make_repository("bzr", format="bzr")
+        outfile = StringIO()
+        info._show_foreign_vcs_info(repo, outfile)
+        self.assertEqual("", outfile.getvalue())
+
+    def test_foreign_repository_shows_vcs_and_mapping(self):
+        repo = self.make_repository("git", format="git")
+        outfile = StringIO()
+        info._show_foreign_vcs_info(repo, outfile)
+        self.assertEqual(
+            "   foreign VCS: git\n       mapping: git-v1\n",
+            outfile.getvalue(),
+        )
+
+    def test_no_repository(self):
+        outfile = StringIO()
+        info._show_foreign_vcs_info(None, outfile)
+        self.assertEqual("", outfile.getvalue())
