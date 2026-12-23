@@ -21,6 +21,8 @@ External Compatibility Breaks
    ``dromedary`` package for its transport implementations (local,
    sftp, http, memory, ssh, etc.) and URL utilities.
 
+ * Drop support for Python 3.10. (Jelmer Vernooĳ)
+
  * The bundled ``bash_completion`` and ``zsh_completion`` plugins have moved
    into the core as ``breezy.bash_completion`` and
    ``breezy.zsh_completion``. The ``brz bash-completion`` and
