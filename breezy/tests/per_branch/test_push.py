@@ -17,7 +17,7 @@
 """Tests for branch.push behaviour."""
 
 import os
-from io import BytesIO
+from io import StringIO
 
 from ... import (
     branch,
@@ -279,7 +279,7 @@ class TestPush(per_branch.TestCaseWithBranch):
         # stack on trunk.
         self.make_controldir(".").get_config().set_default_stack_on("trunk")
         # Push rev-2 to a new branch "remote".  It will be stacked on "trunk".
-        output = BytesIO()
+        output = StringIO()
         push._show_push_branch(trunk, revid2, self.get_url("remote"), output)
         # Push rev-3 onto "remote".  If "remote" not stacked and is missing the
         # fulltext record for f-id @ rev-1, then this will fail.
@@ -484,7 +484,7 @@ class EmptyPushSmartEffortTests(per_branch.TestCaseWithBranch):
     def test_empty_branch_command(self):
         """The 'bzr push' command should make a limited number of HPSS calls."""
         cmd = builtins.cmd_push()
-        cmd.outf = BytesIO()
+        cmd.outf = StringIO()
         cmd.run(
             directory=self.get_url("empty"),
             location=self.smart_server.get_url() + "target",
