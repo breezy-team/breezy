@@ -17,6 +17,7 @@
 import contextlib
 import errno
 import os
+import shutil
 from collections.abc import Callable
 
 from . import config as _mod_config
@@ -1090,6 +1091,25 @@ def conflict_pass(tt, conflicts, path_tree=None):
     return new_conflicts
 
 
+def _rename_or_copy(from_, to):
+    """Rename from_ to to, falling back to copy-and-delete on EXDEV."""
+    try:
+        os.rename(from_, to)
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+        if os.path.islink(from_):
+            os.symlink(os.readlink(from_), to)
+            os.unlink(from_)
+        elif os.path.isdir(from_):
+            shutil.copytree(from_, to, symlinks=True)
+            osutils.rmtree(from_)
+        else:
+            shutil.copyfile(from_, to)
+            shutil.copystat(from_, to)
+            delete_any(from_)
+
+
 class _FileMover:
     """Moves and deletes files for TreeTransform, tracking operations."""
 
@@ -1100,7 +1120,7 @@ class _FileMover:
     def rename(self, from_, to):
         """Rename a file from one path to another."""
         try:
-            os.rename(from_, to)
+            _rename_or_copy(from_, to)
         except OSError as e:
             if e.errno in (errno.EEXIST, errno.ENOTEMPTY):
                 raise FileExists(to, str(e))
@@ -1123,7 +1143,7 @@ class _FileMover:
         """Reverse all renames that have been performed."""
         for from_, to in reversed(self.past_renames):
             try:
-                os.rename(to, from_)
+                _rename_or_copy(to, from_)
             except OSError as e:
                 raise TransformRenameFailed(to, from_, str(e), e.errno)
         # after rollback, don't reuse _FileMover

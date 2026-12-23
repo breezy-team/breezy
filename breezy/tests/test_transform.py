@@ -468,6 +468,39 @@ class TestFileMover(tests.TestCaseWithTransport):
         self.assertPathDoesNotExist("src")
         self.assertEqual([("src", "dst")], calls)
 
+    def test_file_mover_rename_dir_and_rollback_on_exdev(self):
+        """Directory rename and rollback fall back to copy-and-delete on EXDEV."""
+        self.build_tree(["src/", "src/child"])
+        self.build_tree_contents([("src/child", b"child\n")])
+
+        def fake_rename(from_, to):
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+        self.overrideAttr(os, "rename", fake_rename)
+        mover = _FileMover()
+        mover.rename("src", "dst")
+        self.assertPathExists("dst/child")
+        self.assertFileEqual(b"child\n", "dst/child")
+        self.assertPathDoesNotExist("src")
+        mover.rollback()
+        self.assertPathExists("src/child")
+        self.assertFileEqual(b"child\n", "src/child")
+        self.assertPathDoesNotExist("dst")
+
+    def test_file_mover_rename_symlink_on_exdev(self):
+        """Symlink rename preserves link target on EXDEV."""
+        self.requireFeature(SymlinkFeature(self.test_dir))
+        os.symlink("target", "src")
+
+        def fake_rename(from_, to):
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+        self.overrideAttr(os, "rename", fake_rename)
+        mover = _FileMover()
+        mover.rename("src", "dst")
+        self.assertEqual("target", os.readlink("dst"))
+        self.assertPathDoesNotExist("src")
+
 
 class Bogus(Exception):
     pass
