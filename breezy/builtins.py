@@ -3970,7 +3970,7 @@ class cmd_unknowns(Command):
     @display_command
     def run(self, directory="."):
         for f in WorkingTree.open_containing(directory)[0].unknowns():
-            self.outf.write(osutils.quotefn(f) + "\n")
+            self.outf.write(f + "\n")
 
 
 class cmd_ignore(Command):
