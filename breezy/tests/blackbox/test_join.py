@@ -40,7 +40,7 @@ class TestJoin(tests.TestCaseWithTransport):
         self.check_success("tree")
 
     def test_join_copies_tags(self):
-        """``brz join`` brings over the subtree's tags. (#693533)"""
+        """``brz join`` brings over the subtree's tags."""
         base_tree, sub_tree = self.make_trees()
         rev = sub_tree.branch.last_revision()
         sub_tree.branch.tags.set_tag("subtree-tag", rev)
