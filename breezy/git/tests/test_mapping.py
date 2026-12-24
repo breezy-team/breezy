@@ -28,6 +28,7 @@ from ..mapping import (
     UnknownMercurialCommitExtra,
     escape_file_id,
     fix_person_identifier,
+    mode_kind,
     unescape_file_id,
 )
 
@@ -83,6 +84,12 @@ class FileidTests(tests.TestCase):
 
     def test_unescape_underscore_space(self):
         self.assertEqual(b"bla _", unescape_file_id(b"bla_s__"))
+
+
+class TestModeKind(tests.TestCase):
+    def test_missing_mode(self):
+        self.assertIsNone(mode_kind(None))
+        self.assertRaises(TypeError, mode_kind)
 
 
 class TestImportCommit(tests.TestCase):

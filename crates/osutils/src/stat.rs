@@ -121,3 +121,14 @@ pub fn is_regular_file(mode: u32) -> bool {
 pub fn is_symlink(mode: u32) -> bool {
     mode & S_IFMT == S_IFLNK
 }
+
+/// Whether any execute bit is set in a file mode.
+pub fn mode_is_executable(mode: u32) -> bool {
+    mode & 0o111 != 0
+}
+
+#[test]
+fn test_mode_is_executable() {
+    assert!(mode_is_executable(0o100755));
+    assert!(!mode_is_executable(0o100644));
+}
