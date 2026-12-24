@@ -924,6 +924,11 @@ brz 3.3.27
    ``~/.gitconfig``. SSH and X.509 signatures are created and verified
    through Dulwich. (Jelmer Vernooĳ)
 
+ * ``brz branch`` no longer crashes when the source tree's dirstate
+   is locked by a concurrent operation; the accelerator path is
+   skipped and the branch proceeds without it.
+   (#273356, Jelmer Vernooĳ)
+
  * ``-r`` now accepts SVN/git-style ``rN`` revision references, so
    ``brz log -r r1234`` works like ``-r 1234``. (#302865, Jelmer Vernooĳ)
 
