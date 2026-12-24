@@ -39,6 +39,23 @@ class TestJoin(tests.TestCaseWithTransport):
         self.run_bzr("join tree/subtree")
         self.check_success("tree")
 
+    def test_join_copies_tags(self):
+        """``brz join`` brings over the subtree's tags."""
+        base_tree, sub_tree = self.make_trees()
+        rev = sub_tree.branch.last_revision()
+        sub_tree.branch.tags.set_tag("subtree-tag", rev)
+        self.run_bzr("join tree/subtree")
+        self.assertEqual(rev, base_tree.branch.tags.lookup_tag("subtree-tag"))
+
+    def test_join_no_tags(self):
+        base_tree, sub_tree = self.make_trees()
+        base_rev = base_tree.branch.last_revision()
+        base_tree.branch.tags.set_tag("base-tag", base_rev)
+        sub_tree.branch.tags.set_tag("subtree-tag", sub_tree.branch.last_revision())
+        self.run_bzr("join --no-tags tree/subtree")
+        self.check_success("tree")
+        self.assertEqual({"base-tag": base_rev}, base_tree.branch.tags.get_tag_dict())
+
     def test_join_dot(self):
         _base_tree, _sub_tree = self.make_trees()
         self.run_bzr("join .", working_dir="tree/subtree")

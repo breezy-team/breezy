@@ -998,7 +998,7 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
             finally:
                 hashfile.close()
 
-    def subsume(self, other_tree):
+    def subsume(self, other_tree, *, copy_tags=True):
         def add_children(inventory, entry):
             for child_entry in entry.children.values():
                 inventory._byid[child_entry.file_id] = child_entry
@@ -1038,6 +1038,11 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
                 for parent_id in other_tree.get_parent_ids():
                     self.branch.fetch(other_tree.branch, parent_id)
                     self.add_parent_tree_id(parent_id)
+                if copy_tags:
+                    try:
+                        other_tree.branch.tags.merge_to(self.branch.tags)
+                    except errors.TagsNotSupported:
+                        pass
             other_tree.controldir.retire_bzrdir()
 
     def extract(self, sub_path, format=None):
