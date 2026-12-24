@@ -111,6 +111,10 @@ Bug Fixes
  * Includes the fixes released in the 3.3.x series through 3.3.27; see
    ``brz-3.3.txt`` for details.
 
+ * gitea: An instance served under a subpath, such as
+   ``https://example.com/gitea/``, now works once logged in with that URL.
+   The subpath was read as part of the repository name. (Zainab Mehmut)
+
  * When ``brz.log`` cannot be opened, for example when ``BRZ_LOG`` names a
    directory that does not exist, commands show their messages again and
    no longer end with ``TypeError`` and exit code 3. (Zainab Mehmut)
