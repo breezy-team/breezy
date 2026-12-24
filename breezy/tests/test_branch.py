@@ -22,6 +22,7 @@ For concrete class tests see this file, and for meta-branch tests
 also see this file.
 """
 
+import shutil
 from io import StringIO
 
 from .. import bedding, config, controldir, errors, tests, trace, urlutils
@@ -466,6 +467,27 @@ class TestBranch7(TestBranch67, tests.TestCaseWithTransport):
         branch = branch.controldir.open_branch()
         revid = target.commit("foo")
         self.assertTrue(branch.repository.has_revision(revid))
+
+    def test_missing_fallback_mentions_stacked_branch(self):
+        """When the stacked-on branch cannot be opened, the error should
+        name the dependent branch so the user knows where the reference
+        comes from.
+        """
+        stacked = self.make_branch("stacked", format=self.get_format_name())
+        target = self.make_branch_and_tree("target", format=self.get_format_name())
+        stacked.set_stacked_on_url(target.branch.base)
+        stacked_url = stacked.user_url
+        target_url = target.branch.user_url
+        shutil.rmtree("target")
+        exc = self.assertRaises(errors.NotBranchError, stacked.controldir.open_branch)
+        self.assertEqual(
+            'Not a branch: "{}": branch {} is stacked on this location, '
+            "but it is missing (it may have been renamed or deleted).".format(
+                urlutils.unescape_for_display(target_url, "ascii"),
+                stacked_url,
+            ),
+            str(exc),
+        )
 
 
 class BzrBranch8(tests.TestCaseWithTransport):
