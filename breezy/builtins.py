@@ -6929,6 +6929,32 @@ class cmd_uncommit(Command):
             )
 
 
+class _NonInteractiveBreakLockUIPolicy:
+    """UI proxy that refuses lock-breaking prompts when not interactive."""
+
+    def __init__(self, wrapped_ui):
+        self.wrapped_ui = wrapped_ui
+
+    def __getattr__(self, name):
+        return getattr(self.wrapped_ui, name)
+
+    def _reject(self):
+        raise errors.CommandError(
+            gettext(
+                "stdin is not interactive; pass --force to break the lock "
+                "without confirmation"
+            )
+        )
+
+    def confirm_action(self, prompt, confirmation_id, prompt_kwargs):
+        if confirmation_id in ("breezy.lockdir.break", "breezy.lockdir.break_live"):
+            self._reject()
+        return self.wrapped_ui.confirm_action(prompt, confirmation_id, prompt_kwargs)
+
+    def get_boolean(self, prompt):
+        self._reject()
+
+
 class cmd_break_lock(Command):
     __doc__ = """Break a dead lock.
 
@@ -6956,19 +6982,14 @@ class cmd_break_lock(Command):
     def run(self, location=None, config=False, force=False):
         if location is None:
             location = "."
-        if not force and not ui.ui_factory.can_prompt():
-            raise errors.CommandError(
-                gettext(
-                    "stdin is not interactive; pass --force to break the lock "
-                    "without confirmation"
-                )
-            )
         if force:
             ui.ui_factory = ui.ConfirmationUserInterfacePolicy(
                 ui.ui_factory,
                 None,
                 {"breezy.lockdir.break": True, "breezy.lockdir.break_live": True},
             )
+        elif not ui.ui_factory.can_prompt():
+            ui.ui_factory = _NonInteractiveBreakLockUIPolicy(ui.ui_factory)
         if config:
             conf = _mod_config.LockableConfig(file_name=location)
             # Report the target so the user knows which config file was

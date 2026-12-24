@@ -90,11 +90,14 @@ class TestBreakLock(tests.TestCaseWithTransport):
             "break-lock master-repo/master-branch", retcode=3, stdin=""
         )
         self.assertEqual("", out)
+        target = urlutils.local_path_from_url(self.master_branch.controldir.user_url)
         self.assertEqual(
+            f"Checking for locks at {target}\n"
             "brz: ERROR: stdin is not interactive; pass --force to break the "
             "lock without confirmation\n",
             err,
         )
+        self.assertTrue(self.master_branch.get_physical_lock_status())
 
     def _discard_master_lock(self):
         try:
@@ -130,7 +133,7 @@ class TestBreakLock(tests.TestCaseWithTransport):
     def test_break_lock_reports_target(self):
         """``brz break-lock`` names the location even when no lock is held."""
         tree = self.make_branch_and_tree("unlocked-tree")
-        _out, err = self.run_bzr(["break-lock", "--force"], working_dir="unlocked-tree")
+        _out, err = self.run_bzr(["break-lock"], working_dir="unlocked-tree")
         target = urlutils.local_path_from_url(tree.controldir.user_url)
         self.assertEqual(f"Checking for locks at {target}\n", err)
 
