@@ -2489,10 +2489,17 @@ class GitLab(Forge):
             by checking for the X-Gitlab-Feature-Category header.
         """
         try:
-            (host, project) = parse_gitlab_url(url)
+            (_host, project) = parse_gitlab_url(url)
         except NotGitLabUrl as e:
             raise UnsupportedForge(url) from e
-        base_url = _https_url(host)
+        (scheme, _user, _password, host, port, _path) = urlutils.parse_url(url)
+        if scheme == "git+ssh":
+            # An SSH URL does not say where the web interface is, so assume
+            # HTTPS on the default port.
+            scheme, port = "https", None
+        if (scheme, port) in (("http", 80), ("https", 443)):
+            port = None
+        base_url = str(urlutils.URL(scheme, None, None, host, port, "/"))
         transport = get_transport(base_url, possible_transports=possible_transports)
         credentials = get_credentials_by_url(transport.base)
         if credentials is not None:
