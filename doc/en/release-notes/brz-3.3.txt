@@ -586,6 +586,11 @@ brz 3.3.27
    quietly skipped so the rest of the listing still renders.
    (#599567, Jelmer Vernooĳ)
 
+ * ``brz break-lock`` now refuses to run without ``--force`` when
+   stdin is not interactive, pointing at ``--force`` rather than
+   hanging forever on a prompt no one can answer (particularly
+   affected ``bzr+ssh`` sessions). (#217134, Jelmer Vernooĳ)
+
  * ``brz pull`` run in a directory with no local branch now suggests
    ``brz branch`` or ``brz init`` instead of reporting a bare
    ``Not a branch`` error, which was confusing when users meant to

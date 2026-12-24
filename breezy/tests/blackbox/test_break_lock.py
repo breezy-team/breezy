@@ -18,6 +18,7 @@
 
 from breezy import branch, config, controldir, errors, osutils, tests, urlutils
 from breezy.tests.script import run_script
+from breezy.tests.ui_testing import StringIOAsTTY
 
 
 class TestBreakLock(tests.TestCaseWithTransport):
@@ -116,6 +117,29 @@ class TestBreakLock(tests.TestCaseWithTransport):
         # lock should now be dead
         self.assertRaises(errors.LockBroken, self.master_branch.unlock)
 
+    def test_break_lock_non_interactive_without_force(self):
+        """Without an interactive stdin and ``--force``, break-lock bails out."""
+        self.master_branch.lock_write()
+        self.addCleanup(self._discard_master_lock)
+        out, err = self.run_bzr(
+            "break-lock master-repo/master-branch", retcode=3, stdin=""
+        )
+        self.assertEqual("", out)
+        target = urlutils.local_path_from_url(self.master_branch.controldir.user_url)
+        self.assertEqual(
+            f"Checking for locks at {target}\n"
+            "brz: ERROR: stdin is not interactive; pass --force to break the "
+            "lock without confirmation\n",
+            err,
+        )
+        self.assertTrue(self.master_branch.get_physical_lock_status())
+
+    def _discard_master_lock(self):
+        try:
+            self.master_branch.unlock()
+        except errors.LockBroken:
+            pass
+
     def test_break_lock_everything_locked(self):
         # if everything is locked, we should be able to unlock the lot.
         # however, we dont test breaking the working tree because we
@@ -128,7 +152,8 @@ class TestBreakLock(tests.TestCaseWithTransport):
         self.master_branch.lock_write()
         # run the break-lock
         # Two confirmations per lock for the branches and repositories.
-        self.run_bzr("break-lock checkout", stdin="y\n" * 8)
+        self.overrideEnv("BRZ_TEXTUI_INPUT", "line-based")
+        self.run_bzr("break-lock checkout", stdin=StringIOAsTTY("y\n" * 8))
         # a new tree instance should be lockable
         br = branch.Branch.open("checkout")
         br.lock_write()
@@ -161,8 +186,9 @@ class TestConfigBreakLock(tests.TestCaseWithTransport):
         self.assertTrue(self.config._lock.is_held)
 
     def test_break_lock(self):
+        self.overrideEnv("BRZ_TEXTUI_INPUT", "line-based")
         self.run_bzr(
             "break-lock --config {}".format(osutils.dirname(self.config_file_name)),
-            stdin="y\n" * 2,
+            stdin=StringIOAsTTY("y\n" * 2),
         )
         self.assertRaises(errors.LockBroken, self.config.unlock)

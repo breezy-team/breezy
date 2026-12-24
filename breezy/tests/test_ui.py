@@ -39,6 +39,13 @@ class TestUIConfiguration(tests.TestCaseInTempDir):
 
 
 class TestTextUIFactory(tests.TestCase):
+    def test_can_prompt_uses_factory_input(self):
+        interactive = ui_testing.TextUIFactory(ui_testing.StringIOAsTTY())
+        noninteractive = ui_testing.TextUIFactory("")
+        with interactive, noninteractive:
+            self.assertTrue(interactive.can_prompt())
+            self.assertFalse(noninteractive.can_prompt())
+
     def test_text_factory_confirm(self):
         # turns into reading a regular boolean
         with ui_testing.TestUIFactory("n\n") as ui:

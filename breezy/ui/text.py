@@ -193,6 +193,13 @@ class TextUIFactory(UIFactory):
         self.raw_stderr = _unwrap_stream(self.stderr)
         self.stderr = _wrap_out_stream(self.raw_stderr)
 
+    def can_prompt(self):
+        """Return whether this UI's input stream is a terminal."""
+        try:
+            return bool(_unwrap_stream(self.stdin).isatty())
+        except (AttributeError, ValueError):
+            return False
+
     def choose(self, msg, choices, default=None):
         r"""Prompt the user for a list of alternatives.
 
