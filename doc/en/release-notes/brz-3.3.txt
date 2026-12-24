@@ -88,6 +88,12 @@ brz 3.3.27
    look for plugins, after the installed-plugin list.
    (#176284, Jelmer Vernooĳ)
 
+ * user guide: "Using hooks" chapter now has a "Testing hooks"
+   section, and ``TestCase.install_named_hook`` provides a convenience
+   helper that installs a hook for the duration of a test and
+   uninstalls it automatically via ``addCleanup``.
+   (#897046, Jelmer Vernooĳ)
+
  * ``brz upgrade`` run from a subdirectory of a branch now walks up to
    find the enclosing control directory instead of failing with
    ``Not a branch``. (#95006, Jelmer Vernooĳ)
