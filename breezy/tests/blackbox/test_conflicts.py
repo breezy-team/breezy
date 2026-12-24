@@ -15,6 +15,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
 from breezy import tests
+from breezy.bzr.conflicts import ConflictList, DuplicateEntry
 from breezy.tests import features, script
 
 
@@ -80,6 +81,21 @@ $ brz conflicts  -d branch
 Text conflict in my_other_file
 Path conflict: mydir3 / mydir2
 Text conflict in myfile
+""")
+
+
+class TestConflictHints(script.TestCaseWithTransportAndScript):
+    def test_duplicate_entry_hint_uses_original_path(self):
+        tree = self.make_branch_and_tree("branch")
+        tree.set_conflicts(
+            ConflictList(
+                [DuplicateEntry("Moved existing file to", "file.moved", "file")]
+            )
+        )
+        self.run_script("""\
+$ brz conflicts -d branch
+Conflict adding file file.  Moved existing file to file.moved.  Use 'brz resolve file' once you have fixed it.
+$ brz conflicts --text -d branch
 """)
 
 
