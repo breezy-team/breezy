@@ -41,6 +41,10 @@ brz 3.3.27
    example when the start revision lives inside a merge).
    (#527871, Jelmer Vernooĳ)
 
+ * ``brz reconcile`` run from inside a branch now walks up to find
+   the enclosing control directory, instead of failing with
+   ``Not a branch``. (#182899, Jelmer Vernooĳ)
+
  * ``brz whoami`` rejects identities containing line breaks instead
    of silently storing them.  Such values would otherwise break
    testament generation for any revision they committed.
