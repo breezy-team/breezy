@@ -74,6 +74,21 @@ class TestAlias(tests.TestCaseWithTransport):
             out,
         )
 
+    def test_alias_applies_when_shortcut_used(self):
+        """Alias defined on a canonical command fires through a shortcut."""
+        config.GlobalConfig.from_string(
+            '[ALIASES]\ncommit="commit --strict"\n', save=True
+        )
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["a", "unknown"])
+        tree.add("a")
+        _out, err = self.run_bzr("ci -q -m msg", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: Commit refused because there are"
+            " unknown files in the working tree.\n",
+            err,
+        )
+
     def test_remove_unknown_alias(self):
         _out, err = self.run_bzr("alias --remove fooix", retcode=3)
         self.assertEqual('brz: ERROR: The alias "fooix" does not exist.\n', err)

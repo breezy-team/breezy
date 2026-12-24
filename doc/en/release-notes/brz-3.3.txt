@@ -810,6 +810,12 @@ brz 3.3.27
    into a regular branch", which assumed knowledge of the
    internals.  (#681015, Jelmer Vernooĳ)
 
+ * Aliases defined on a canonical command name now fire when the
+   user types one of its shortcuts (``ci`` for ``commit``, ``co``
+   for ``checkout``, ...).  The alias lookup falls back to the
+   resolved command's canonical name when no direct match exists.
+   (#438651, Jelmer Vernooĳ)
+
  * New user-guide chapter documenting colocated branches: when to
    use them, how to create/list/switch/delete, and how to refer to
    a specific colocated branch with ``co:`` or ``,branch=``.
