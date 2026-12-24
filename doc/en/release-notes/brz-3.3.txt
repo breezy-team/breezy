@@ -922,6 +922,12 @@ brz 3.3.27
    ``brz pull --local`` when the master branch is read-only, instead
    of raising a bare ``ReadOnlyError``. (#812786, Jelmer Vernooĳ)
 
+ * ``brz clean-tree --force`` now makes read-only files writable
+   when needed and retries deletion. This allows
+   ``brz clean-tree --detritus --force`` to remove write-protected
+   files on Windows.
+   (#832206, Jelmer Vernooĳ)
+
  * git: Honor the git signing settings when committing. ``commit.gpgsign``
    maps onto ``create_signatures``, ``user.signingkey`` onto
    ``gpg_signing_key`` and ``gpg.format`` onto the new

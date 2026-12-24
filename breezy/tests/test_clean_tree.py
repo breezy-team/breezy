@@ -115,3 +115,45 @@ class TestCleanTree(TestCaseInTempDir):
         # not turned into warnings.
         self.build_tree(["subdir1/"])
         self.assertRaises(OSError, clean_tree, ".", unknown=True, no_prompt=True)
+
+    def test_clean_tree_read_only_file(self):
+        """Only force mode retries deletion of a write-protected file.
+
+        The retry simulates the Windows semantics where ``os.unlink``
+        refuses to remove a read-only file until it is chmod'ed writable.
+        """
+        ControlDir.create_standalone_workingtree(".")
+        self.build_tree_contents([("ro-file", b"content")])
+
+        real_unlink = os.unlink
+        real_chmod = os.chmod
+        chmods = []
+
+        def readonly_unlink(path, **kwargs):
+            # Simulate Windows: refuse to delete if we haven't chmod'ed it.
+            if path.endswith("ro-file") and "ro-file" not in chmods:
+                raise OSError(errno.EACCES, "read-only", path)
+            return real_unlink(path, **kwargs)
+
+        def record_chmod(path, mode):
+            if path.endswith("ro-file"):
+                chmods.append("ro-file")
+            return real_chmod(path, mode)
+
+        self.overrideAttr(os, "unlink", readonly_unlink)
+        self.overrideAttr(os, "chmod", record_chmod)
+        clean_tree(".", unknown=True, no_prompt=True)
+        self.assertPathExists("ro-file")
+        self.assertEqual([], chmods)
+        self.run_bzr("clean-tree --force --dry-run")
+        self.assertPathExists("ro-file")
+        self.assertEqual([], chmods)
+        self.run_bzr("clean-tree --force")
+        self.assertPathDoesNotExist("ro-file")
+        self.assertEqual(["ro-file"], chmods)
+
+        chmods.clear()
+        self.build_tree(["nested/", "nested/ro-file"])
+        self.run_bzr("clean-tree --force")
+        self.assertPathDoesNotExist("nested")
+        self.assertEqual(["ro-file"], chmods)
