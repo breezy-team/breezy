@@ -18,7 +18,7 @@
 
 import socket
 
-from breezy import revision
+from breezy import osutils, revision
 from breezy.tests.per_workingtree import TestCaseWithWorkingTree
 
 
@@ -73,3 +73,55 @@ class TestChangesFrom(TestCaseWithWorkingTree):
         self.assertEqual([], d.copied)
         self.assertEqual([], d.modified)
         self.assertIn([x.path[1] for x in d.unversioned], [["socketpath"], []])
+
+    def test_dir_replaced_by_file(self):
+        osutils.rmtree("tree/b")
+        self.build_tree(["tree/b"])
+        d = self.tree.changes_from(self.tree.basis_tree(), want_unversioned=False)
+        if self.tree.has_versioned_directories():
+            self.assertEqual(["b"], [c.path[1] for c in d.kind_changed])
+            self.assertEqual([("directory", "file")], [c.kind for c in d.kind_changed])
+            self.assertEqual(["b/c"], [c.path[0] for c in d.removed])
+        else:
+            self.assertEqual(["b/c"], [c.path[0] for c in d.removed])
+            self.assertEqual([], d.kind_changed)
+        self.assertEqual([], d.unversioned)
+        self.assertEqual([], d.added)
+        self.assertEqual([], d.renamed)
+        self.assertEqual([], d.copied)
+        self.assertEqual([], d.modified)
+
+        d = self.tree.changes_from(self.tree.basis_tree(), want_unversioned=True)
+        if self.tree.has_versioned_directories():
+            self.assertEqual(["b"], [c.path[1] for c in d.kind_changed])
+            self.assertEqual([("directory", "file")], [c.kind for c in d.kind_changed])
+            self.assertEqual(["b/c"], [c.path[0] for c in d.removed])
+            self.assertEqual([], d.unversioned)
+        else:
+            self.assertEqual(["b"], [c.path[1] for c in d.unversioned])
+            self.assertEqual(["b", "b/c"], [c.path[0] for c in d.removed])
+            self.assertEqual([], d.kind_changed)
+        self.assertEqual([], d.added)
+        self.assertEqual([], d.renamed)
+        self.assertEqual([], d.copied)
+        self.assertEqual([], d.modified)
+
+    def test_dir_replaced_by_added_file(self):
+        osutils.rmtree("tree/b")
+        self.build_tree(["tree/b"])
+        if not self.tree.has_versioned_directories():
+            self.tree.add(["b"])
+        d = self.tree.changes_from(self.tree.basis_tree(), want_unversioned=True)
+        if self.tree.has_versioned_directories():
+            self.assertEqual(["b"], [c.path[1] for c in d.kind_changed])
+            self.assertEqual([("directory", "file")], [c.kind for c in d.kind_changed])
+            self.assertEqual(["b/c"], [c.path[0] for c in d.removed])
+            self.assertEqual([], d.added)
+        else:
+            self.assertEqual(["b"], [c.path[1] for c in d.added])
+            self.assertEqual(["b", "b/c"], [c.path[0] for c in d.removed])
+            self.assertEqual([], d.kind_changed)
+        self.assertEqual([], d.unversioned)
+        self.assertEqual([], d.renamed)
+        self.assertEqual([], d.copied)
+        self.assertEqual([], d.modified)

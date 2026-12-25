@@ -929,7 +929,7 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
         try:
             stat_value = os.lstat(abspath)
         except OSError as e:
-            if getattr(e, "errno", None) == errno.ENOENT:
+            if getattr(e, "errno", None) in (errno.ENOENT, errno.ENOTDIR):
                 stat_value = None
                 kind = None
                 executable = False

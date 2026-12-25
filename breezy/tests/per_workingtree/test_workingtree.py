@@ -166,6 +166,20 @@ class TestWorkingTree(TestCaseWithWorkingTree):
                 (result[0][0], result[0][1], result[0][2]),
             )
 
+    def test_list_files_dir_replaced_by_file(self):
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/d/", "tree/d/f"])
+        tree.add(["d", "d/f"])
+        tree.commit("initial")
+        osutils.rmtree("tree/d")
+        self.build_tree(["tree/d"])
+        with tree.lock_read():
+            result = [(path, v, kind) for path, v, kind, _ie in tree.list_files()]
+        if tree.has_versioned_directories():
+            self.assertEqual([("d", "V", "file")], result)
+        else:
+            self.assertEqual([("d", "?", "file")], result)
+
     def test_get_config_stack(self):
         # Smoke test that all working trees succeed getting a config
         wt = self.make_branch_and_tree(".")

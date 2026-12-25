@@ -917,6 +917,8 @@ def tree_delta_from_git_changes(
             newpath = None
         if oldpath is None and newpath is None:
             continue
+        if oldkind is None and newkind is None:
+            continue
         change = InventoryTreeChange(
             fileid,
             (oldpath_decoded, newpath_decoded),
