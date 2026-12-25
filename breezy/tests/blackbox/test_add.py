@@ -37,6 +37,11 @@ class TestAdd(tests.TestCaseWithTransport):
     def make_branch_and_tree(self, dir):
         return super().make_branch_and_tree(dir, format=self.branch_tree_format)
 
+    def expected_recommendations(self, *relpaths):
+        if self.branch_tree_format == "2a":
+            return ""
+        return self.upgrade_recommendations(self.branch_tree_format, *relpaths)
+
     def test_add_reports(self):
         """Add command prints the names of added files."""
         self.make_branch_and_tree(".")
@@ -147,7 +152,7 @@ class TestAdd(tests.TestCaseWithTransport):
         self.build_tree(["new/a", "new/b/", "new/b/c", "d"])
 
         out, err = self.run_bzr("add --file-ids-from ../base", working_dir="new")
-        self.assertEqual("", err)
+        self.assertEqual(self.expected_recommendations("new", "base"), err)
         self.assertEqualDiff(
             "adding a w/ file id from a\n"
             "adding b w/ file id from b\n"
@@ -169,7 +174,7 @@ class TestAdd(tests.TestCaseWithTransport):
         self.build_tree(["new/c", "new/d"])
 
         out, err = self.run_bzr("add --file-ids-from ../base/b", working_dir="new")
-        self.assertEqual("", err)
+        self.assertEqual(self.expected_recommendations("new", "base"), err)
         self.assertEqualDiff(
             "adding c w/ file id from b/c\nadding d w/ file id from b/d\n", out
         )
@@ -224,7 +229,8 @@ class TestAdd(tests.TestCaseWithTransport):
 
         _out, err = self.run_bzr("add .")
         self.assertEqual(
-            "".join(
+            self.expected_recommendations(".")
+            + "".join(
                 f"skipping {tree.abspath(name)!r} ({bad_names[name]})\n"
                 for name in sorted(bad_names)
             ),
@@ -236,7 +242,9 @@ class TestAdd(tests.TestCaseWithTransport):
             out, err = self.run_bzr(["add", "--no-recurse", name])
             self.assertEqual("", out)
             self.assertEqual(
-                f"skipping {tree.abspath(name)!r} ({control_character})\n", err
+                self.expected_recommendations(".")
+                + f"skipping {tree.abspath(name)!r} ({control_character})\n",
+                err,
             )
         self.assertNotInWorkingTree(["weird\x03name", bad_dir, child])
 
@@ -245,7 +253,7 @@ class TestAdd(tests.TestCaseWithTransport):
         name = "weird\x7fname"
         self.build_tree([name])
         _out, err = self.run_bzr("add .")
-        self.assertEqual("", err)
+        self.assertEqual(self.expected_recommendations("."), err)
         self.assertInWorkingTree(name)
         tree.commit("Add filename containing DEL")
         self.assertTrue(tree.basis_tree().is_versioned(name))
@@ -271,11 +279,15 @@ class TestAdd(tests.TestCaseWithTransport):
         self.make_branch_and_tree("tree1")
         self.make_branch_and_tree("tree2")
         self.build_tree(["tree1/a", "tree2/b"])
+        recommendation = "".join(
+            f"        2>{line}\n"
+            for line in self.expected_recommendations("tree1").splitlines()
+        )
         sr.run_script(
             self,
-            """
+            f"""
         $ brz add tree1/a tree2/b
-        2>brz: ERROR: Path "...tree2/b" is not a child of path "...tree1"
+{recommendation}        2>brz: ERROR: Path "...tree2/b" is not a child of path "...tree1"
         """,
         )
 
@@ -286,7 +298,7 @@ class TestAdd(tests.TestCaseWithTransport):
         self.build_tree(["\xa7/a", "\xa7/b"])
         out, err = self.run_bzr(["add", "a", "b"], working_dir="\xa7")
         self.assertEqual(out, "adding a\nadding b\n")
-        self.assertEqual(err, "")
+        self.assertEqual(err, self.expected_recommendations("\xa7"))
 
     def test_add_skip_large_files(self):
         """Test skipping files larger than add.maximum_file_size."""
@@ -303,7 +315,7 @@ class TestAdd(tests.TestCaseWithTransport):
         out, err = self.run_bzr(["add", "big2.txt"])
         results = sorted(out.rstrip("\n").split("\n"))
         self.assertEqual(["adding big2.txt"], results)
-        self.assertEqual("", err)
+        self.assertEqual(self.expected_recommendations("."), err)
         tree.branch.get_config_stack().set("add.maximum_file_size", 30)
         out = self.run_bzr("add")[0]
         results = sorted(out.rstrip("\n").split("\n"))
