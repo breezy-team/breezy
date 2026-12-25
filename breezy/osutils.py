@@ -1272,7 +1272,7 @@ def _cicp_canonical_relpath(base, path):
             break
         for entry in next_entries:
             if lbit == entry.name.lower():
-                current = entry.path
+                current = pathjoin(current, entry.name)
                 break
         else:
             # got to the end, nothing matched, so we just return the

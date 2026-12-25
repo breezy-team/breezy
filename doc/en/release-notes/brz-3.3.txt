@@ -929,6 +929,10 @@ brz 3.3.27
    can see who pulled from your transient server.
    (#138716, Jelmer Vernooĳ)
 
+ * On Windows, ``brz add`` of a file in an unversioned directory no
+   longer treats the whole path as a single file name.
+   (Jelmer Vernooĳ)
+
  * ``brz --profile-imports`` prints an error to stderr and exits with status
    1 when the optional ``profile_imports`` module isn't installed.
    (#588278, Jelmer Vernooĳ)
