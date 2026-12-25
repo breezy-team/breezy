@@ -234,7 +234,8 @@ def tree_files_for_add(file_list):
             view_files = tree.views.lookup_view()
             if view_files:
                 for filename in file_list:
-                    if not osutils.is_inside_any(view_files, filename):
+                    file_relpath = tree.relpath(osutils.dereference_path(filename))
+                    if not osutils.is_inside_any(view_files, file_relpath):
                         raise views.FileOutsideView(filename, view_files)
         file_list = file_list[:]
         file_list[0] = tree.abspath(relpath)
@@ -243,7 +244,7 @@ def tree_files_for_add(file_list):
         if tree.supports_views():
             view_files = tree.views.lookup_view()
             if view_files:
-                file_list = view_files
+                file_list = [tree.abspath(path) for path in view_files]
                 view_str = views.view_display_str(view_files)
                 note(
                     gettext("Operating on view %s; files outside it are ignored"),

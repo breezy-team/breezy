@@ -591,6 +591,10 @@ brz 3.3.27
    pulling from the wrong directory is now obvious.
    (#157027, Jelmer Vernooĳ)
 
+ * ``brz add`` in a subdirectory of a tree with a view now accepts files that
+   are inside the view, and adds the right files when none are named.
+   (#921666, Jelmer Vernooĳ)
+
  * Internal cleanup: drop stale Python 2.4 references from source
    comments, test docstrings, and the developer UI docs.
    (#837263, Jelmer Vernooĳ)
