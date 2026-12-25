@@ -516,6 +516,31 @@ class TestGitBlackBox(ExternalBase):
         self.assertEqual(err, "")
 
 
+class BzrIntoGitTests(ExternalBase):
+    def setUp(self):
+        super().setUp()
+        bzr_tree = self.make_branch_and_tree("bzr", format="bzr")
+        bzr_tree.commit("in bzr")
+        git_tree = self.make_branch_and_tree("git", format="git")
+        git_tree.commit("in git")
+
+    def assertLossyError(self, command):
+        self.run_bzr_error(
+            [
+                "brz: ERROR: It is not possible to losslessly copy revisions "
+                "from .*/bzr/ to .*/git/,branch=master\\.\n$"
+            ],
+            command,
+            working_dir="git",
+        )
+
+    def test_merge(self):
+        self.assertLossyError("merge ../bzr")
+
+    def test_pull(self):
+        self.assertLossyError("pull --overwrite ../bzr")
+
+
 class SendTests(ExternalBase):
     def test_existing_git_patch_requires_overwrite(self):
         parent = self.make_branch_and_tree("parent", format="git")
