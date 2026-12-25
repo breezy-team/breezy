@@ -2333,7 +2333,7 @@ class SelfTestHelper:
     def run_selftest(self, **kwargs):
         """Run selftest returning its output."""
         bio = BytesIO()
-        output = TextIOWrapper(bio, "utf-8")
+        output = TextIOWrapper(bio, "utf-8", newline="\n")
         old_transport = breezy.tests.default_transport
         old_root = tests.TestCaseWithMemoryTransport.TEST_ROOT
         tests.TestCaseWithMemoryTransport.TEST_ROOT = None
