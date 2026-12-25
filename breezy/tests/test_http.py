@@ -1255,7 +1255,12 @@ class TestHttpProxyWhiteBox(tests.TestCase):
     def test_invalid_proxy(self):
         """A proxy env variable without scheme."""
         self.overrideEnv("http_proxy", "host:1234")
-        self.assertRaises(urlutils.InvalidURL, self._proxied_request)
+        e = self.assertRaises(urlutils.InvalidURL, self._proxied_request)
+        self.assertEqual(
+            'Invalid url supplied to transport: "host:1234": '
+            'proxy settings should look like "http://host:port"',
+            str(e),
+        )
 
     def test_evaluate_proxy_bypass_true(self):
         """The host is not proxied."""
