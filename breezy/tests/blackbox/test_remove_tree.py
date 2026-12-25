@@ -212,13 +212,46 @@ class TestRemoveTree(TestCaseWithTransport):
         self.assertPathExists("branch1/.bzr/checkout")
 
     def test_remove_tree_notes_unversioned_leftovers(self):
-        """Brz remove-tree notes unversioned files it will leave behind.
-
-        revert in destroy_workingtree can't delete directories that
-        contain unknowns; the user previously saw a flood of "can't
-        delete X because it is not empty" messages with no guidance.
-        """
-        self.build_tree(["branch1/stray.pyc"])
+        """Brz remove-tree hints about clean-tree on non-empty dir conflicts."""
+        self.build_tree(["branch1/subdir/", "branch1/subdir/tracked"])
+        self.tree.add(["subdir", "subdir/tracked"])
+        self.tree.commit("add subdir")
+        self.build_tree(["branch1/subdir/stray.pyc"])
         _out, err = self.run_bzr("remove-tree branch1")
-        self.assertContainsString(err, "unversioned path(s) will be left behind")
-        self.assertContainsString(err, "brz clean-tree")
+        self.assertEqual(
+            "Conflict: can't delete subdir because it is not empty.  "
+            "Not deleting.\n"
+            "remove-tree: 1 directory could not be deleted because it "
+            "contains unversioned files; run "
+            "'brz clean-tree --unknown --ignored' before 'brz remove-tree' "
+            "if you want them gone.\n",
+            err,
+        )
+        self.assertPathExists("branch1/subdir/stray.pyc")
+        self.assertPathDoesNotExist("branch1/subdir/tracked")
+
+    def test_remove_tree_notes_multiple_non_empty_dirs(self):
+        """Pluralize the hint when multiple directories cannot be deleted."""
+        self.build_tree(
+            [
+                "branch1/sub1/",
+                "branch1/sub1/tracked",
+                "branch1/sub2/",
+                "branch1/sub2/tracked",
+            ]
+        )
+        self.tree.add(["sub1", "sub1/tracked", "sub2", "sub2/tracked"])
+        self.tree.commit("add subdirs")
+        self.build_tree(["branch1/sub1/stray.pyc", "branch1/sub2/stray.pyc"])
+        _out, err = self.run_bzr("remove-tree branch1")
+        self.assertEqual(
+            "Conflict: can't delete sub1 because it is not empty.  "
+            "Not deleting.\n"
+            "Conflict: can't delete sub2 because it is not empty.  "
+            "Not deleting.\n"
+            "remove-tree: 2 directories could not be deleted because they "
+            "contain unversioned files; run "
+            "'brz clean-tree --unknown --ignored' before 'brz remove-tree' "
+            "if you want them gone.\n",
+            err,
+        )

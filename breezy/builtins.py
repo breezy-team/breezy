@@ -610,30 +610,25 @@ class cmd_remove_tree(Command):
                     % location
                 )
 
-            # If the tree contains unknown files (eg. .pyc leftovers),
-            # revert can't empty the directories it's about to remove
-            # and the metadata delete leaves orphans behind.  Warn so
-            # users know to run `brz clean-tree` first instead of
-            # staring at a half-removed directory.
-            with working.lock_read():
-                leftovers = [
-                    change.path[1]
-                    for change in working.iter_changes(
-                        working.basis_tree(), want_unversioned=True
-                    )
-                    if change.versioned == (False, False)
-                ]
-            if leftovers:
+            conflicts = d.destroy_workingtree()
+            non_empty = [
+                c for c in (conflicts or ()) if c.typestring == "deleting parent"
+            ]
+            if non_empty:
                 note(
-                    gettext(
-                        "remove-tree: %d unversioned path(s) will be left "
-                        "behind; run 'brz clean-tree --unknown --ignored' "
-                        "first if you want them gone."
+                    ngettext(
+                        "remove-tree: %d directory could not be deleted "
+                        "because it contains unversioned files; run "
+                        "'brz clean-tree --unknown --ignored' before "
+                        "'brz remove-tree' if you want them gone.",
+                        "remove-tree: %d directories could not be deleted "
+                        "because they contain unversioned files; run "
+                        "'brz clean-tree --unknown --ignored' before "
+                        "'brz remove-tree' if you want them gone.",
+                        len(non_empty),
                     )
-                    % len(leftovers)
+                    % len(non_empty)
                 )
-
-            d.destroy_workingtree()
 
 
 class cmd_repair_workingtree(Command):

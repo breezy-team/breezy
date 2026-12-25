@@ -994,11 +994,12 @@ class BzrDirMeta1(BzrDir):
         wt = self.open_workingtree(recommend_upgrade=False)
         repository = wt.branch.repository
         empty = repository.revision_tree(_mod_revision.NULL_REVISION)
-        # We ignore the conflicts returned by wt.revert since we're about to
-        # delete the wt metadata anyway, all that should be left here are
+        # We don't abort on conflicts returned by wt.revert since we're about
+        # to delete the wt metadata anyway; all that should be left here are
         # detritus. But see bug #634470 about subtree .bzr dirs.
-        wt.revert(old_tree=empty)
+        conflicts = wt.revert(old_tree=empty)
         self.destroy_workingtree_metadata()
+        return conflicts
 
     def destroy_workingtree_metadata(self):
         self.transport.delete_tree("checkout")
