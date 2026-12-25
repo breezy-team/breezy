@@ -3618,6 +3618,15 @@ class LocationMatcher(SectionMatcher):
         _url, params = urlutils.split_segment_parameters(location)
         if location.startswith("file://"):
             location = urlutils.local_path_from_url(location)
+        else:
+            # Normalise percent-encoded sequences so that section headers
+            # like ``[sftp://host/~foo]`` match a branch at
+            # ``sftp://host/%7Efoo``.  Keep the scheme as-is so
+            # ``local_path_from_url`` would still do the right thing above.
+            try:
+                location = urlutils.unescape(location)
+            except urlutils.InvalidURL:
+                pass
         self.location = location
         branch_name = params.get("branch")
         if branch_name is None:

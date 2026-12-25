@@ -563,6 +563,11 @@ brz 3.3.27
    class, so plugins (e.g. foreign-vcs backends) can cheaply check
    whether a repository has any revisions. (#299117, Jelmer Vernooĳ)
 
+ * ``locations.conf`` sections that spell out a URL (e.g.
+   ``[sftp://host/~foo/bar]``) now match a branch URL with the
+   equivalent percent-encoded form (``sftp://host/%7Efoo/bar``).
+   (#85479, Jelmer Vernooĳ)
+
  * Unhide the user-facing ``added``, ``modified``, ``revision-info``
    and ``find-merge-base`` commands so they show up in ``brz help``.
    (#748141, Jelmer Vernooĳ)
