@@ -22,6 +22,12 @@ brz 3.3.27
    ``breezy.conf`` -- including the common ``last = log -r-1
    --show-diff`` recipe for "what did I just do?". (#136445, Jelmer Vernooĳ)
 
+ * ``brz remove-tree`` now prints a hint when directories could not
+   be deleted because they still contain unversioned files (the
+   "can't delete foo because it is not empty" conflicts), suggesting
+   ``brz clean-tree --unknown --ignored`` before ``brz remove-tree``
+   for users who want them gone. (#432816, Jelmer Vernooĳ)
+
  * ``brz rm .`` (or any path that resolves to the branch root) now
    errors with ``can not remove root of branch`` instead of silently
    doing nothing. (#263520, Jelmer Vernooĳ)

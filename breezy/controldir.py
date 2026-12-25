@@ -259,6 +259,8 @@ class ControlDir(ControlComponent):
         """Destroy the working tree at this ControlDir.
 
         Formats that do not support this may raise UnsupportedOperation.
+
+        :return: Any conflicts encountered while removing the working tree.
         """
         raise NotImplementedError(self.destroy_workingtree)
 

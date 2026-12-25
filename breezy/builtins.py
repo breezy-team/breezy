@@ -610,7 +610,25 @@ class cmd_remove_tree(Command):
                     % location
                 )
 
-            d.destroy_workingtree()
+            conflicts = d.destroy_workingtree()
+            non_empty = [
+                c for c in (conflicts or ()) if c.typestring == "deleting parent"
+            ]
+            if non_empty:
+                note(
+                    ngettext(
+                        "remove-tree: %d directory could not be deleted "
+                        "because it contains unversioned files; run "
+                        "'brz clean-tree --unknown --ignored' before "
+                        "'brz remove-tree' if you want them gone.",
+                        "remove-tree: %d directories could not be deleted "
+                        "because they contain unversioned files; run "
+                        "'brz clean-tree --unknown --ignored' before "
+                        "'brz remove-tree' if you want them gone.",
+                        len(non_empty),
+                    )
+                    % len(non_empty)
+                )
 
 
 class cmd_repair_workingtree(Command):
