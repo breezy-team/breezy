@@ -525,6 +525,9 @@ brz 3.3.27
    alternative resolutions via ``cp greet.OTHER`` or ``brz remerge
    --weave``). (#903755, Jelmer Vernooĳ)
 
+ * gitlab: The reason in ``GitLabConflict`` errors is now always text, rather
+   than the list or dictionary that GitLab returned. (#2193704, Jelmer Vernooĳ)
+
  * ``brz help hooks`` now opens with a short user-oriented description
    of what a hook is before dropping into the plugin-author reference.
    (#707272, Jelmer Vernooĳ)
