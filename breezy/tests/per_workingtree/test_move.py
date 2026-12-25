@@ -32,6 +32,23 @@ class TestMove(TestCaseWithWorkingTree):
         """Check that the tree has the correct layout."""
         self.assertThat(tree, HasLayout(expected))
 
+    def _make_nested_tree(self):
+        self.build_tree(["a/", "a/b/", "a/b/c"])
+        tree = self.make_branch_and_tree(".")
+        tree.add(["a", "a/b", "a/b/c"])
+        tree.commit("initial")
+        return tree
+
+    def test_move_into_itself(self):
+        tree = self._make_nested_tree()
+        self.assertRaises(errors.BzrMoveFailedError, tree.move, ["a"], "a/b")
+        self.assertTreeLayout(["", "a/", "a/b/", "a/b/c"], tree)
+
+    def test_rename_into_itself(self):
+        tree = self._make_nested_tree()
+        self.assertRaises(errors.BzrMoveFailedError, tree.rename_one, "a", "a/b/d")
+        self.assertTreeLayout(["", "a/", "a/b/", "a/b/c"], tree)
+
     def test_move_via_rm_and_add(self):
         """Move by remove and add-with-id."""
         self.build_tree(["a1", "b1"])

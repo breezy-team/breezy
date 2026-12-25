@@ -769,6 +769,9 @@ brz 3.3.27
    not versioned, no files are moved (previously a typo partway
    through left the tree half-renamed). (#177809, Jelmer Vernooĳ)
 
+ * ``brz mv`` now gives a clear error when moving a directory into itself or
+   when the move fails for another reason. (#371977, Jelmer Vernooĳ)
+
  * ``brz mv`` output appends ``/`` to directory sources/destinations,
    matching the way ``brz status`` renders renames.
    (#40507, Jelmer Vernooĳ)
