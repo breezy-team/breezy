@@ -168,11 +168,11 @@ class TestLockDir(TestCaseWithTransport):
         lf2 = LockDir(t, "test_lock")
         self.setup_log_reporter(lf2)
         lf1.attempt_lock()
-        # Pretend the lock was taken by a different process so the
-        # same-process fast-path doesn't fire.
+        # Pretend the lock was taken by a different, live process so that it
+        # is neither recognised as our own nor considered stale.
         info_path = lf1._held_dir + "/info"
         info = lockdir.LockHeldInfo.from_info_file_bytes(t.get_bytes(info_path))
-        info.info_dict["pid"] = 1
+        info.info_dict["pid"] = os.getppid()
         t.put_bytes_non_atomic(info_path, info.to_bytes())
         try:
             before = time.time()
