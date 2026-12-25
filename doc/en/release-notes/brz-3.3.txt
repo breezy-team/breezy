@@ -742,6 +742,11 @@ brz 3.3.27
    with a hint pointing at ``brz break-lock``.  (#317731,
    Jelmer Vernooĳ)
 
+ * git: Unlocking a ref of a local git repository on Windows no longer
+   fails with ``WinError 32``. The lock file was removed while it was
+   still open. It is now closed first.
+   (Zainab Mehmut)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
