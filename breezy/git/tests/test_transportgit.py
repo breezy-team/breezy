@@ -25,6 +25,7 @@ from dulwich.tests.test_object_store import PackBasedObjectStoreTests
 from dulwich.tests.utils import make_object
 
 from ...tests import TestCaseWithTransport
+from .. import transportgit
 from ..transportgit import (
     TransportGitFile,
     TransportObjectStore,
@@ -117,6 +118,28 @@ class TransportObjectStoreTests(PackBasedObjectStoreTests, TestCaseWithTransport
         other.add_objects([(blob, None)])
         self.assertEqual([pack._basename], [p._basename for p in other.packs])
         self.assertEqual(b"data", other[blob.id].data)
+
+    def _break_index_writing(self):
+        def write_pack_index(*args):
+            raise MemoryError
+
+        self.overrideAttr(transportgit, "write_pack_index", write_pack_index)
+
+    def test_add_pack_abort_after_move(self):
+        self._break_index_writing()
+        f, commit, abort = self.store.add_pack()
+        blob = make_object(Blob, data=b"data")
+        write_pack_objects(f.write, [blob], self.store.object_format)
+        self.assertRaises(MemoryError, commit)
+        abort()
+
+    def test_add_thin_pack_error_after_move(self):
+        self._break_index_writing()
+        pack = io.BytesIO()
+        blob = make_object(Blob, data=b"data")
+        write_pack_objects(pack.write, [blob], self.store.object_format)
+        pack.seek(0)
+        self.assertRaises(MemoryError, self.store.add_thin_pack, pack.read, pack.read)
 
     def test_add_thin_pack_reports_indexing_progress(self):
         blobs = [make_object(Blob, data=data) for data in (b"first", b"second")]

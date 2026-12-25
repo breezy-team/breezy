@@ -995,7 +995,9 @@ class TransportObjectStore(PackBasedObjectStore):
         except BaseException:
             f.close()
             if path:
-                os.remove(path)
+                # The pack may already have been moved into place.
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(path)
             raise
 
     def add_pack(self):
@@ -1037,6 +1039,8 @@ class TransportObjectStore(PackBasedObjectStore):
         def abort():
             f.close()
             if path:
-                os.remove(path)
+                # The pack may already have been moved into place.
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(path)
 
         return f, commit, abort
