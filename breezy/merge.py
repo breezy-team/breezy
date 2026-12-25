@@ -1018,16 +1018,11 @@ class Merge3Merger:
                 )
             )
 
-        for change in iterator:
+        changes = list(iterator)
+        this_paths = self._find_this_paths(changes)
+
+        for change, this_path in zip(changes, this_paths, strict=True):
             base_path, other_path = change.path
-            if base_path is not None:
-                this_path = _mod_tree.find_previous_path(
-                    self.base_tree, self.this_tree, base_path
-                )
-            else:
-                this_path = _mod_tree.find_previous_path(
-                    self.other_tree, self.this_tree, other_path
-                )
             paths3 = change.path + (this_path,)
 
             if all_inventory_trees:
@@ -1070,6 +1065,28 @@ class Merge3Merger:
                 executable3,
                 change.copied,
             )
+
+    def _find_this_paths(self, changes):
+        """Find the path in THIS for each of a list of changes.
+
+        Looks up all paths at once, since a single lookup can require a
+        snapshot of the whole working tree.
+        """
+        in_base = [c.path[0] for c in changes if c.path[0] is not None]
+        in_other = [c.path[1] for c in changes if c.path[0] is None]
+        from_base = from_other = {}
+        if in_base:
+            from_base = _mod_tree.find_previous_paths(
+                self.base_tree, self.this_tree, in_base
+            )
+        if in_other:
+            from_other = _mod_tree.find_previous_paths(
+                self.other_tree, self.this_tree, in_other
+            )
+        return [
+            from_base[c.path[0]] if c.path[0] is not None else from_other[c.path[1]]
+            for c in changes
+        ]
 
     def _entries_lca(self):
         """Gather per-file merge data for criss-cross (LCA) merges.
