@@ -886,6 +886,9 @@ brz 3.3.27
    means midnight at the start of that day, so you get the state
    *before* that day's commits, not after.  (#918665, Jelmer Vernooĳ)
 
+ * git: On filesystems without an executable bit, executable files are no
+   longer reported as having changed mode. (Jelmer Vernooĳ)
+
  * launchpad: ``get_forge_by_hostname`` now finds Launchpad for
    ``code.launchpad.net``, the host of merge proposal URLs. It used to
    raise ``UnsupportedForge``.
