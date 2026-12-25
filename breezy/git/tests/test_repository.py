@@ -25,7 +25,7 @@ import weakref
 import dulwich
 from dulwich.repo import Repo as GitRepo
 
-from ... import config, errors, gpg, revision
+from ... import config, errors, gpg, osutils, revision
 from ...repository import InterRepository, Repository
 from ...tests.features import ExecutableFeature
 from .. import dir, repository, tests
@@ -310,7 +310,7 @@ class SshSigningGitRepository(tests.TestCaseWithTransport):
     def setUp(self):
         super().setUp()
         self.wt = self.make_branch_and_tree("tree", format="git")
-        self.key = os.path.abspath("key")
+        self.key = osutils.abspath("key")
         subprocess.check_call(
             ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", self.key]
         )
@@ -335,7 +335,7 @@ class SshSigningGitRepository(tests.TestCaseWithTransport):
         with open("allowed_signers", "w") as f:
             f.write(f"* {pubkey}")
         self.set_git_config(
-            f'[gpg "ssh"]\n  allowedSignersFile = {os.path.abspath("allowed_signers")}\n'
+            f'[gpg "ssh"]\n  allowedSignersFile = {osutils.abspath("allowed_signers")}\n'
         )
 
     def verify(self, revid):
