@@ -3262,6 +3262,10 @@ foo:policy = appendpath
         self.assertEqual("example<", section.locals["branchname"])
 
     def test_branch_name_basename(self):
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable(
+                "'file:///parent/...' is not a valid Windows file URL"
+            )
         store = self.get_store(self)
         store._load_from_string(
             dedent("""\
@@ -3293,6 +3297,10 @@ class TestStartingPathMatcher(TestStore):
         self.assertSectionIDs([], self.get_url(), b"")
 
     def test_url_vs_local_paths(self):
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable(
+                "'file:///foo/...' is not a valid Windows file URL"
+            )
         # The matcher location is an url and the section names are local paths
         self.assertSectionIDs(
             ["/foo/bar", "/foo"],
@@ -3304,6 +3312,10 @@ class TestStartingPathMatcher(TestStore):
         )
 
     def test_local_path_vs_url(self):
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable(
+                "POSIX paths like '/foo' are not meaningful on Windows"
+            )
         # The matcher location is a local path and the section names are urls
         self.assertSectionIDs(
             ["file:///foo/bar", "file:///foo"],
