@@ -110,8 +110,8 @@ class GitWorkingTreeTests(TestCaseWithTransport):
         os.mkdir(".git/modules")
         self.make_branch(".git/modules/asub", format="git-bare")
         os.mkdir("asub")
-        with open("asub/.git", "w") as f:
-            f.write("gitdir: ../.git/modules/asub\n")
+        with open("asub/.git", "wb") as f:
+            f.write(b"gitdir: ../.git/modules/asub\n")
         subtree = _mod_workingtree.WorkingTree.open("asub")
         subtree.commit("Empty commit")
         self.tree.add(["asub"])
