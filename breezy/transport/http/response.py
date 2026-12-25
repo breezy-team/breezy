@@ -224,7 +224,7 @@ class RangeFile(ResponseFile):
             raise errors.InvalidHttpResponse(
                 self._path,
                 "Content-Range header missing in a multi-part response",
-                headers=self._headers,
+                headers=self._headers.items(),
             )
         self.set_range_from_header(content_range)
 

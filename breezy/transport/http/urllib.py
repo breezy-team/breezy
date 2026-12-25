@@ -1774,7 +1774,7 @@ class HTTPDefaultErrorHandler(urllib.request.HTTPDefaultErrorHandler):
                 req.get_full_url(),
                 code,
                 "Unable to handle http code: {}".format(msg),
-                headers=hdrs,
+                headers=hdrs.items(),
             )
 
 
