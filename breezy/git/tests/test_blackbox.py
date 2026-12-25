@@ -685,6 +685,34 @@ class SwitchTests(ExternalBase):
         self.assertTreesEqual(orig, target)
         self.assertTreesEqual(subtree, target_subtree)
 
+    def test_export_nested_after_branch(self):
+        orig = self.make_branch_and_tree("source", format="git")
+        subtree = self.make_branch_and_tree("lib", format="git")
+        self.build_tree(["lib/a"])
+        subtree.add(["a"])
+        subtree.commit("add subtree contents")
+        self.build_tree(["source/web/"])
+        nested = subtree.controldir.sprout("source/web/lib").open_workingtree()
+        self.build_tree_contents(
+            [
+                (
+                    "source/.gitmodules",
+                    """\
+[submodule "some name"]
+    path = web/lib
+    url = {}
+""".format(subtree.user_url),
+                )
+            ]
+        )
+        orig.add_reference(nested)
+        orig.add([".gitmodules"])
+        orig.commit("add subtree", recursive=None)
+
+        self.run_bzr("branch source target")
+        self.run_bzr("export --recurse-nested out target")
+        self.assertFileEqual(b"contents of lib/a\n", "out/web/lib/a")
+
     def test_branch_with_nested_tree_scp_url(self):
         import dulwich.client
 
