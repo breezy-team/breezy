@@ -73,6 +73,7 @@ from ..errors import (
 from ..lock import LogicalLockResult
 from ..trace import warning
 from ..transport import FileExists, NoSuchFile
+from .mapping import decode_git_path
 
 
 class _TransportGitFile:
@@ -425,14 +426,19 @@ class TransportRefsContainer(RefsContainer):
         except NotLocalUrl:
             # This is racy, but what can we do?
             if transport.has(lockname):
-                raise LockContention(name)
+                raise LockContention(
+                    decode_git_path(name), f"{lockname} already exists"
+                )
             transport.put_bytes(lockname, b"Locked by brz-git")
             return LogicalLockResult(lambda: transport.delete(lockname))
         else:
             try:
                 gf = TransportGitFile(transport, urlutils.quote_from_bytes(name), "wb")
             except FileLocked as e:
-                raise LockContention(name, e)
+                raise LockContention(
+                    decode_git_path(name),
+                    f"{os.fsdecode(e.lockfilename)} already exists",
+                ) from e
             else:
 
                 def unlock():

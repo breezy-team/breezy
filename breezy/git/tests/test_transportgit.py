@@ -24,7 +24,9 @@ from dulwich.pack import write_pack_objects
 from dulwich.tests.test_object_store import PackBasedObjectStoreTests
 from dulwich.tests.utils import make_object
 
+from ...errors import LockContention
 from ...tests import TestCaseWithTransport
+from ...transport.memory import MemoryTransport
 from .. import transportgit
 from ..transportgit import (
     TransportGitFile,
@@ -167,6 +169,26 @@ class TransportRefContainerTests(TestCaseWithTransport):
     def setUp(self):
         TestCaseWithTransport.setUp(self)
         self._refs = TransportRefsContainer(self.get_transport())
+
+    def test_lock_ref_already_locked(self):
+        lock = self._refs.lock_ref(b"refs/heads/master")
+        self.addCleanup(lock.unlock)
+        e = self.assertRaises(LockContention, self._refs.lock_ref, b"refs/heads/master")
+        self.assertEqual("refs/heads/master", e.lock)
+        self.assertEqual(
+            ": {} already exists".format(
+                self.get_transport().local_abspath("refs/heads/master.lock")
+            ),
+            e.msg,
+        )
+
+    def test_lock_ref_already_locked_remote(self):
+        refs = TransportRefsContainer(MemoryTransport())
+        lock = refs.lock_ref(b"refs/heads/master")
+        self.addCleanup(lock.unlock)
+        e = self.assertRaises(LockContention, refs.lock_ref, b"refs/heads/master")
+        self.assertEqual("refs/heads/master", e.lock)
+        self.assertEqual(": refs/heads/master.lock already exists", e.msg)
 
     def test_packed_refs_missing(self):
         self.assertEqual({}, self._refs.get_packed_refs())
