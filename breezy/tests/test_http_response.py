@@ -495,6 +495,13 @@ class TestRangeFileVarious(tests.TestCase):
         f.seek(-1, 2)
         self.assertRaises(ValueError, f.seek, 0, 14)
 
+    def test_missing_content_range(self):
+        f = response.RangeFile(
+            "foo", BytesIO(b"--separator\r\nContent-Type: text/plain\r\n\r\n")
+        )
+        e = self.assertRaises(errors.InvalidHttpResponse, f.set_boundary, b"separator")
+        self.assertEqual([("Content-Type", "text/plain")], e.headers)
+
     def test_range_syntax(self):
         """Test the Content-Range scanning."""
         f = response.RangeFile("foo", BytesIO())

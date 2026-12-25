@@ -586,6 +586,11 @@ brz 3.3.27
    suggest setting ``smtp_username``.
    (#264710, Jelmer Vernooĳ)
 
+ * HTTP errors now always provide response headers as a list of name and value
+   pairs. Unhandled status codes and multi-part responses without a
+   ``Content-Range`` header used to provide an ``HTTPMessage``.
+   (#2193754, Jelmer Vernooĳ)
+
  * ``Not a branch`` errors with non-ASCII paths now show the actual
    characters (e.g. ``Not a branch: "/tmp/Тест/"``) instead of
    ``%XX`` percent-escaped bytes.  (#680508, Jelmer Vernooĳ)

@@ -52,6 +52,7 @@ from ..transport.http.urllib import (
     BasicAuthHandler,
     HTTPAuthHandler,
     HTTPConnection,
+    HTTPDefaultErrorHandler,
     HTTPSConnection,
     HttpTransport,
     ProxyHandler,
@@ -2469,3 +2470,18 @@ class TestAuthOnRedirected(http_utils.TestCaseWithRedirectedWebserver):
         self.assertEqual("", ui.ui_factory.stdin.readline())
         # stdout should be empty, stderr will contains the prompts
         self.assertEqual("", ui.ui_factory.stdout.getvalue())
+
+
+class DefaultErrorHandlerTests(tests.TestCase):
+    def test_headers(self):
+        hdrs = parse_headers(io.BytesIO(b"Foo: 1\r\nFoo: 2\r\n\r\n"))
+        e = self.assertRaises(
+            errors.UnexpectedHttpStatus,
+            HTTPDefaultErrorHandler().http_error_default,
+            Request("GET", "http://example.com/"),
+            None,
+            500,
+            "Internal Server Error",
+            hdrs,
+        )
+        self.assertEqual([("Foo", "1"), ("Foo", "2")], e.headers)
