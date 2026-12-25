@@ -12,7 +12,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
         include:
           - os: macos-latest
             python-version: "3.13"
@@ -66,15 +66,7 @@ jobs:
           PYTHONHASHSEED: random
           BRZ_PLUGIN_PATH: -site:-user
           PYTHONPATH: .
-        if: "matrix.os == 'ubuntu-latest'"
-      - name: Test suite run (Mac OS)
-        run: |
-          ./brz selftest --subunit2 | subunit-filter --fixup-expected-failures=xfail.macos -s --passthrough | subunit2pyunit
-        env:
-          PYTHONHASHSEED: random
-          BRZ_PLUGIN_PATH: -site:-user
-          PYTHONPATH: .
-        if: "matrix.os == 'macos-latest'"
+        if: "matrix.os != 'windows-latest'"
       - name: Test suite run (Windows)
         run: |
           python -m breezy selftest -v
