@@ -1689,7 +1689,8 @@ def walkdirs(top, prefix="", fsdecode=os.fsdecode):
         try:
             for entry in os.scandir(top):
                 name = fsdecode(entry.name)
-                statvalue = entry.stat(follow_symlinks=False)
+                # DirEntry.stat() omits the inode and device on Windows.
+                statvalue = os.lstat(entry.path)
                 kind = file_kind_from_stat_mode(statvalue.st_mode)
                 dirblock.append((relprefix + name, name, kind, statvalue, entry.path))
         except NotADirectoryError:
