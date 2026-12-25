@@ -262,6 +262,9 @@ brz 3.3.27
    of ``brz help launchpad``, so the Sphinx-generated plugin page
    is useful on its own.  (#486994, Jelmer Vernooĳ)
 
+ * git: ``brz add`` on Windows no longer records files in subdirectories
+   under names with a backslash. (Jelmer Vernooĳ)
+
  * Bound-branch failures during ``brz commit`` now also suggest
    ``brz unbind`` as an escape hatch, not just ``--local``.
    (#680134, Jelmer Vernooĳ)
