@@ -4885,9 +4885,9 @@ class cmd_commit(Command):
             """Callback to get commit message."""
             if file:
                 encoding = message_encoding or osutils.get_user_encoding()
-                with open(file, "rb") as f:
+                with open(file, encoding=encoding) as f:
                     try:
-                        my_message = f.read().decode(encoding)
+                        my_message = f.read()
                     except UnicodeDecodeError as exc:
                         raise errors.CommandError(
                             gettext(
