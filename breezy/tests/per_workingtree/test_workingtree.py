@@ -18,6 +18,7 @@
 
 import errno
 import os
+import sys
 from io import StringIO
 
 from ... import branch as _mod_branch
@@ -1289,6 +1290,8 @@ class TestIllegalPaths(TestCaseWithWorkingTree):
         if osutils.normalizes_filenames():
             # You *can't* create an illegal filename on OSX.
             raise tests.TestNotApplicable("OSX normalizes filenames")
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable("Windows filenames are Unicode")
         self.requireFeature(features.UTF8Filesystem)
         # We require a UTF8 filesystem, because otherwise we would need to get
         # tricky to figure out how to create an illegal filename.

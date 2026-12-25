@@ -212,6 +212,11 @@ class TestXDGConfigDir(tests.TestCaseInTempDir):
 class TestDefaultMailDomain(tests.TestCaseInTempDir):
     """Test retrieving default domain from mailname file."""
 
+    def setUp(self):
+        super().setUp()
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable("/etc/mailname is not used on Windows")
+
     def test_default_mail_domain_simple(self):
         with open("simple", "w") as f:
             f.write("domainname.com\n")

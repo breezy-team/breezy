@@ -18,6 +18,7 @@
 
 import inspect
 import re
+import sys
 
 from .. import controldir, errors, osutils, tests, urlutils
 
@@ -464,6 +465,10 @@ class TestErrors(tests.TestCase):
         """A ``file://`` URL with percent-encoded non-ASCII decodes
         to the readable local path in the error message.
         """
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable(
+                "file:///tmp/... is not a valid Windows file URL"
+            )
         err = errors.NotBranchError("file:///tmp/%D0%A2%D0%B5%D1%81%D1%82/")
         self.assertEqual('Not a branch: "/tmp/Тест/".', str(err))
 
