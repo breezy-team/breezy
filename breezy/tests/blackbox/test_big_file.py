@@ -24,7 +24,6 @@ memory.
 import contextlib
 import errno
 import os
-import resource
 import sys
 
 from breezy import tests
@@ -32,7 +31,6 @@ from breezy import tests
 BIG_FILE_SIZE = 1024 * 1024 * 500
 BIG_FILE_CHUNK_SIZE = 1024
 
-RESOURCE = resource.RLIMIT_AS
 LIMIT = 1024 * 1024 * 100
 
 
@@ -50,10 +48,12 @@ def make_big_file(path):
 def limit_memory(size):
     if sys.platform in ("win32", "darwin"):
         raise NotImplementedError
-    previous = resource.getrlimit(RESOURCE)
-    resource.setrlimit(RESOURCE, (size, resource.RLIM_INFINITY))
+    import resource
+
+    previous = resource.getrlimit(resource.RLIMIT_AS)
+    resource.setrlimit(resource.RLIMIT_AS, (size, resource.RLIM_INFINITY))
     yield
-    resource.setrlimit(RESOURCE, previous)
+    resource.setrlimit(resource.RLIMIT_AS, previous)
 
 
 class TestAdd(tests.TestCaseWithTransport):
