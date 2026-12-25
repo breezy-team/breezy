@@ -1720,7 +1720,7 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                     self._index_del_entry(index, old_subpath)
                     self._versioned_dirs = None
             if new_path is not None and ie.kind != "directory":
-                self._index_add_entry(new_path, ie.kind)
+                self._index_add_entry(new_path, ie.kind, executable=ie.executable)
         self.flush()
         self._set_merges_from_parent_ids([])
 
@@ -1809,12 +1809,17 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                         )
                     raise
             if kind != "directory":
+                executable = None
                 (index, _from_index_path) = self._lookup_index(from_path)
                 try:
+                    if not self._supports_executable():
+                        entry = index[from_path]
+                        entry = getattr(entry, "this", entry)
+                        executable = mode_is_executable(entry.mode)
                     self._index_del_entry(index, from_path)
                 except KeyError:
                     pass
-                self._index_add_entry(to_rel, kind)
+                self._index_add_entry(to_rel, kind, executable=executable)
             else:
                 todo = [
                     (p, i)

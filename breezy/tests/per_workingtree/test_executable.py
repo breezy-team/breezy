@@ -178,6 +178,19 @@ class TestExecutable(TestCaseWithWorkingTree):
         self.assertIsNot(None, b_executable)
         self.assertFalse(b_executable)
 
+    def test_commit_unsupported_executable(self):
+        self.wt._supports_executable = lambda: False
+        os.chmod("b1/a", 0o644)
+        self.wt.commit("adding a,b")
+        self.check_exist(self.wt)
+
+    def test_rename_unsupported_executable(self):
+        self.wt._supports_executable = lambda: False
+        os.chmod("b1/a", 0o644)
+        self.wt.rename_one("a", "c")
+        with self.wt.lock_read():
+            self.assertTrue(self.wt.is_executable("c"))
+
     def test_use_exec_from_basis(self):
         self.wt._supports_executable = lambda: False
         self.addCleanup(self.wt.lock_read().unlock)

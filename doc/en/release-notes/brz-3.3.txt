@@ -994,6 +994,9 @@ brz 3.3.27
  * ``-r`` now accepts SVN/git-style ``rN`` revision references, so
    ``brz log -r r1234`` works like ``-r 1234``. (#302865, Jelmer Vernooĳ)
 
+ * git: Committing or moving an executable file on Windows no longer makes
+   the next commit record it as not executable. (Jelmer Vernooĳ)
+
  * ``brz branch`` grows a ``--create-prefix`` flag, matching
    ``brz push --create-prefix``.  Creates any missing parent
    directories of the destination so ``brz branch src a/b/c/dest``
