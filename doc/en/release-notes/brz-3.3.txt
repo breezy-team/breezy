@@ -181,6 +181,10 @@ brz 3.3.27
    anyone with scripts.  Using both is an error.
    (#243362, Jelmer Vernooĳ)
 
+ * On Windows, a file that is locked by another process is now reported
+   as lock contention, and one that can't be opened as a failure to lock,
+   rather than with a raw ``PermissionError``. (Jelmer Vernooĳ)
+
  * ``brz remove-tree --force`` now works on a control directory
    whose branch has disappeared: it drops the orphaned
    ``.bzr/checkout`` metadata instead of erroring with
