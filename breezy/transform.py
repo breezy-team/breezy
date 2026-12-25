@@ -782,6 +782,24 @@ def revert(
     return conflicts
 
 
+def _is_from_commit(working_tree, path, merge_modified):
+    """Check whether a path came from a commit, rather than from the user."""
+    # Merges that are not recorded as a parent only leave their files behind.
+    if any(osutils.is_inside(path, modified) for modified in merge_modified):
+        return True
+    for revision_id in working_tree.get_parent_ids():
+        try:
+            parent_tree = working_tree.branch.repository.revision_tree(revision_id)
+        except errors.NoSuchRevision:
+            # A ghost; there is nothing to compare with.
+            continue
+        with parent_tree.lock_read():
+            inter = InterTree.get(parent_tree, working_tree)
+            if inter.find_source_path(path) is not None:
+                return True
+    return False
+
+
 def _alter_files(
     es,
     working_tree,
@@ -839,6 +857,15 @@ def _alter_files(
                     else:
                         if wt_sha1 != basis_tree.get_file_sha1(basis_path):
                             keep_content = True
+            elif (
+                wt_kind in ("directory", "symlink")
+                and target_kind is None
+                and not target_versioned
+                and wt_path != ""
+            ):
+                keep_content = not _is_from_commit(
+                    working_tree, wt_path, merge_modified
+                )
             if wt_kind is not None:
                 if not keep_content:
                     tt.delete_contents(trans_id)
