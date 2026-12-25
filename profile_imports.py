@@ -25,9 +25,7 @@ _parent_stack: list[tuple[int, str]] = []
 _total_stack: dict[tuple[int, str], list[tuple[int, str]]] = {}
 _info: dict[tuple[int, str], list] = {}
 _cur_id = 0
-_timer = time.time
-if sys.platform == "win32":
-    _timer = time.clock
+_timer = time.perf_counter
 
 
 def stack_add(name, frame_name, frame_lineno, scope_name=None):
@@ -102,6 +100,15 @@ def log_stack_info(out_file, sorted=True, hide_fast=True):
         todo.extend(c_times)
 
 
+def _skip_module_frames(frame, module):
+    """Find the closest caller of a frame that is outside of a module."""
+    while frame.f_back is not None and frame.f_globals.get("__name__", "").endswith(
+        module
+    ):
+        frame = frame.f_back
+    return frame
+
+
 _real_import = __import__
 
 
@@ -128,18 +135,15 @@ def timed_import(name, globals=None, locals=None, fromlist=None, level=0):
                 scope_name = scope_name[loc:]
 
     # Figure out the frame that is doing the importing
-    frame = sys._getframe(1)
+    frame = sys._getframe()
+    if frame.f_back is not None:
+        # Imports from native code don't have a calling frame.
+        frame = frame.f_back
     frame_name = frame.f_globals.get("__name__", "<unknown>")
     extra = ""
-    if frame_name.endswith("demandload"):
-        # If this was demandloaded, we have 3 frames to ignore
-        extra = "(demandload) "
-        frame = sys._getframe(4)
-        frame_name = frame.f_globals.get("__name__", "<unknown>")
-    elif frame_name.endswith("lazy_import"):
-        # If this was lazily imported, we have 3 frames to ignore
+    if frame_name.endswith("lazy_import"):
         extra = "[l] "
-        frame = sys._getframe(4)
+        frame = _skip_module_frames(frame, "lazy_import")
         frame_name = frame.f_globals.get("__name__", "<unknown>")
     if fromlist:
         extra += " [{}]".format(", ".join(map(str, fromlist)))
@@ -174,9 +178,8 @@ def timed_compile(*args, **kwargs):
 
     extra = ""
     if frame_name.endswith("lazy_regex"):
-        # If this was lazily compiled, we have 3 more frames to ignore
         extra = "[l] "
-        frame = sys._getframe(5)
+        frame = _skip_module_frames(frame, "lazy_regex")
         frame_name = frame.f_globals.get("__name__", "<unknown>")
     frame_lineno = frame.f_lineno
     this = stack_add(extra + _repr_regexp(args[0]), frame_name, frame_lineno)
