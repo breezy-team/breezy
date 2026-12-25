@@ -160,6 +160,13 @@ def send(
             submit_branch,
         )
         if output is None:
+            if directive.multiple_output_files:
+                raise errors.CommandError(
+                    gettext(
+                        "This format uses more than one output file, which can "
+                        "not be mailed. Use --output to specify a directory."
+                    )
+                )
             directive.compose_merge_request(mail_client, mail_to, body, branch, tree)
         else:
             if directive.multiple_output_files:

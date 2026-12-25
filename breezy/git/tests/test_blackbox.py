@@ -517,6 +517,19 @@ class TestGitBlackBox(ExternalBase):
 
 
 class SendTests(ExternalBase):
+    def test_mail(self):
+        parent = self.make_branch_and_tree("parent", format="git")
+        parent.commit("initial commit")
+        tree = parent.controldir.sprout("branch").open_workingtree()
+        tree.commit("last commit")
+        self.run_bzr_error(
+            [
+                r"This format uses more than one output file, which can "
+                r"not be mailed\. Use --output to specify a directory\."
+            ],
+            ["send", "-f", "branch", "--format=git", "parent"],
+        )
+
     def test_existing_git_patch_requires_overwrite(self):
         parent = self.make_branch_and_tree("parent", format="git")
         parent.commit("initial commit")
