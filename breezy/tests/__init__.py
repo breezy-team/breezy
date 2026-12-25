@@ -1410,7 +1410,7 @@ class TestCase(testtools.TestCase):
         )
 
     def assertEqualStat(self, expected, actual):
-        """Assert that two stat results agree on size, mtime, ctime, and mode.
+        """Assert that two stat results agree on size, mtime, ctime (except on Windows), and mode.
 
         :param expected: A stat result.
         :param actual: A stat result.
@@ -1418,7 +1418,11 @@ class TestCase(testtools.TestCase):
         """
         self.assertEqual(expected.st_size, actual.st_size, "st_size did not match")
         self.assertEqual(expected.st_mtime, actual.st_mtime, "st_mtime did not match")
-        self.assertEqual(expected.st_ctime, actual.st_ctime, "st_ctime did not match")
+        # On Windows, fstat() and lstat() can disagree about this.
+        if sys.platform != "win32":
+            self.assertEqual(
+                expected.st_ctime, actual.st_ctime, "st_ctime did not match"
+            )
         self.assertEqual(expected.st_mode, actual.st_mode, "st_mode did not match")
 
     def assertLength(self, length, obj_with_len):
