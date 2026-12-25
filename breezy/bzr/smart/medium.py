@@ -201,7 +201,7 @@ class SmartMedium:
         ui.ui_factory.report_transport_activity(self, bytes, direction)
 
 
-_bad_file_descriptor = (errno.EBADF,)
+_bad_file_descriptor: tuple[int, ...] = (errno.EBADF,)
 if sys.platform == "win32":
     # Given on Windows if you pass a closed socket to select.select. Probably
     # also given if you pass a file handle to select.
