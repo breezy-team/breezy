@@ -16,6 +16,8 @@
 
 """Tests for control directory implementations - tests a controldir format."""
 
+import sys
+
 import breezy.branch
 from breezy import branch as _mod_branch
 from breezy import (
@@ -1720,6 +1722,11 @@ class TestBreakLock(TestCaseWithControlDir):
         # dont have a tree reference class, nor is one needed;
         # the worst case if this code unlocks twice is an extra question
         # being asked.
+        if sys.platform == "win32":
+            raise TestNotApplicable(
+                "Windows cannot break a lock file held by another instance "
+                "in the same process once a handle on it is open"
+            )
         tree = self.make_branch_and_tree(".")
         tree.lock_write()
         # Allow two confirmations per lock for tree, branch and repository.
