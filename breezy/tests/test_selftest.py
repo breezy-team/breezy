@@ -652,6 +652,8 @@ class TestTestCaseInTempDir(tests.TestCaseInTempDir):
         cwd = osutils.getcwd()
         self.assertIsSameRealPath(self.test_dir, cwd)
         self.assertIsSameRealPath(self.test_home_dir, os.environ["HOME"])
+        self.assertIsSameRealPath(self.test_home_dir, os.path.expanduser("~"))
+        self.assertIsSameRealPath(self.test_home_dir, os.environ["USERPROFILE"])
 
     def test_assertEqualStat_equal(self):
         from ..bzr.tests.test_dirstate import _FakeStat

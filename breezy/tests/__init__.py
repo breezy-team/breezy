@@ -2940,6 +2940,8 @@ class TestCaseWithMemoryTransport(TestCase):
     def overrideEnvironmentForTesting(self):
         test_home_dir = self.test_home_dir
         self.overrideEnv("HOME", test_home_dir)
+        # os.path.expanduser() ignores HOME on Windows.
+        self.overrideEnv("USERPROFILE", test_home_dir)
         self.overrideEnv("BRZ_HOME", test_home_dir)
         self.overrideEnv("GNUPGHOME", os.path.join(test_home_dir, ".gnupg"))
 
