@@ -110,7 +110,7 @@ class ExecuteRemoteHelperTests(TestCaseWithTransport):
             b"git-remote-bzr is experimental and has not been optimized "
             b"for performance. Use 'brz fast-export' and 'git fast-import' "
             b"for large repositories.\n",
-            err,
+            err.replace(b"\r\n", b"\n"),
         )
 
 
