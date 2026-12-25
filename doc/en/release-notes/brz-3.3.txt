@@ -327,6 +327,10 @@ brz 3.3.27
    splitting URLs across lines in ``brz help formats`` and
    ``brz help urlspec``. (#179927, Jelmer Vernooĳ)
 
+ * git: Working trees on case-insensitive filesystems are now recognised
+   as such, so paths given in a different case are found.
+   (Jelmer Vernooĳ)
+
  * ``brz help glossary`` now defines ``push`` and ``pull``, so
    users new to decentralised VCS terminology can look up the
    difference between the two.  (#174105, Jelmer Vernooĳ)

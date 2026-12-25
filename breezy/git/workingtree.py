@@ -420,7 +420,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
 
     def _detect_case_handling(self):
         try:
-            self._transport.stat(".git/cOnFiG")
+            self._transport.stat("cOnFiG")
         except _mod_transport.NoSuchFile:
             self.case_sensitive = True
         else:
