@@ -426,8 +426,10 @@ MIN_ABS_PATHLENGTH = 1
 
 
 if sys.platform == "win32":
+    from . import win32utils
+
     abspath = _win32_abspath
-    realpath = _win32_realpath
+    realpath = _win32_realpath  # type: ignore[assignment]
     pathjoin = _win32_pathjoin
     normpath = _win32_normpath
     getcwd = _win32_getcwd
@@ -454,7 +456,7 @@ if sys.platform == "win32":
         """Replacer for shutil.rmtree: could remove readonly dirs/files."""
         return shutil.rmtree(path, ignore_errors, onerror)
 
-    _get_home_dir = win32utils.get_home_location
+    _get_home_dir = win32utils.get_home_location  # type: ignore[assignment]
     getuser_unicode = win32utils.get_user_name
 
 elif sys.platform == "darwin":
