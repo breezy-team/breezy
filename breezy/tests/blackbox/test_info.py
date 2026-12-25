@@ -147,7 +147,7 @@ Location:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "standalone"), err)
 
         # Standalone branch - verbose mode
         out, err = self.run_bzr("info standalone -v")
@@ -184,7 +184,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "standalone"), err)
 
         # Standalone branch - really verbose mode
         out, err = self.run_bzr("info standalone -vv")
@@ -222,7 +222,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "standalone"), err)
         tree1.commit("commit one")
         rev = branch1.repository.get_revision(branch1.last_revision())
         datestring_first = osutils.format_date(rev.timestamp, rev.timezone)
@@ -243,7 +243,7 @@ Related branches:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "branch"), err)
 
         out, err = self.run_bzr("info branch --verbose")
         self.assertEqualDiff(
@@ -286,7 +286,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "branch"), err)
 
         # Branch and bind to standalone, needs upgrade to metadir
         # (creates backup as unknown)
@@ -337,7 +337,9 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(
+            self.upgrade_recommendations("knit", "bound", "standalone"), err
+        )
 
         # Checkout standalone (same as above, but does not have parent set)
         branch4 = controldir.ControlDir.create_branch_convenience(
@@ -383,7 +385,9 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(
+            self.upgrade_recommendations("knit", "checkout", "standalone"), err
+        )
 
         # Lightweight checkout (same as above, different branch and repository)
         branch1.create_checkout("lightcheckout", lightweight=True)
@@ -429,7 +433,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "standalone"), err)
 
         # Update initial standalone branch
         self.build_tree(["standalone/b"])
@@ -480,7 +484,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "branch"), err)
 
         # Out of date bound branch
         out, err = self.run_bzr("info -v bound")
@@ -526,7 +530,9 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(
+            self.upgrade_recommendations("knit", "bound", "standalone"), err
+        )
 
         # Out of date checkout
         out, err = self.run_bzr("info -v checkout")
@@ -569,7 +575,9 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(
+            self.upgrade_recommendations("knit", "checkout", "standalone"), err
+        )
 
         # Out of date lightweight checkout
         out, err = self.run_bzr("info lightcheckout --verbose")
@@ -612,7 +620,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "standalone"), err)
 
     def test_info_standalone_no_tree(self):
         # create standalone branch without a working tree
@@ -672,7 +680,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Create branch inside shared repository
         repo.controldir.root_transport.mkdir("branch")
@@ -702,7 +710,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Create lightweight checkout
         transport.mkdir("tree")
@@ -715,6 +723,7 @@ Repository:
             shared_repo=repo,
             repo_branch=branch1,
             verbose=True,
+            upgrade_recommendations=self.upgrade_recommendations("knit", "repo"),
         )
 
         # Create normal checkout
@@ -725,6 +734,9 @@ Repository:
             verbose=True,
             light_checkout=False,
             repo_branch=branch1,
+            upgrade_recommendations=self.upgrade_recommendations(
+                "knit", "tree/checkout", "repo"
+            ),
         )
         # Update lightweight checkout
         self.build_tree(["tree/lightcheckout/a"])
@@ -771,7 +783,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Out of date checkout
         out, err = self.run_bzr("info -v tree/checkout")
@@ -811,7 +823,9 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(
+            self.upgrade_recommendations("knit", "tree/checkout", "repo"), err
+        )
 
         # Update checkout
         tree3.update()
@@ -855,7 +869,9 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(
+            self.upgrade_recommendations("knit", "tree/checkout", "repo"), err
+        )
         tree3.commit("commit two")
 
         # Out of date lightweight checkout
@@ -902,7 +918,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Show info about shared branch
         out, err = self.run_bzr("info repo/branch --verbose")
@@ -931,7 +947,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Show info about repository with revisions
         out, err = self.run_bzr("info -v repo")
@@ -952,7 +968,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
     def test_info_shared_repository_with_trees(self):
         format = controldir.format_registry.make_controldir("knit")
@@ -981,7 +997,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Create two branches
         repo.controldir.root_transport.mkdir("branch1")
@@ -1026,7 +1042,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Update first branch
         self.build_tree(["repo/branch1/a"])
@@ -1073,7 +1089,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Out of date second branch
         out, err = self.run_bzr("info repo/branch2 --verbose")
@@ -1114,7 +1130,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Update second branch
         tree2 = branch2.controldir.open_workingtree()
@@ -1160,7 +1176,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Show info about repository with revisions
         out, err = self.run_bzr("info -v repo")
@@ -1183,7 +1199,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
     def test_info_shared_repository_with_tree_in_root(self):
         format = controldir.format_registry.make_controldir("knit")
@@ -1212,7 +1228,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
         # Create branch in root of repository
         control = repo.controldir
@@ -1253,7 +1269,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
     def test_info_repository_hook(self):
         format = controldir.format_registry.make_controldir("knit")
@@ -1285,7 +1301,7 @@ more info
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(self.upgrade_recommendations("knit", "repo"), err)
 
     def test_info_unshared_repository_with_colocated_branches(self):
         format = controldir.format_registry.make_controldir("development-colo")
@@ -1317,6 +1333,7 @@ Location:
         verbose=False,
         light_checkout=True,
         checkout_root=None,
+        upgrade_recommendations="",
     ):
         """Check the output of info in a checkout.
 
@@ -1340,6 +1357,7 @@ Location:
             pack repositories do not have any public API for obtaining an
             exclusive repository wide lock.
         :param verbose: verbosity level: 2 or higher to show committers
+        :param upgrade_recommendations: Expected recommendations to upgrade.
         """
 
         def friendly_location(url):
@@ -1445,7 +1463,7 @@ Repository:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(upgrade_recommendations, err)
 
     def test_info_locking(self):
         transport = self.get_transport()
@@ -1575,7 +1593,9 @@ Related branches:
 """,
             out,
         )
-        self.assertEqual("", err)
+        self.assertEqual(
+            self.upgrade_recommendations("1.6", "newbranch", "mainline"), err
+        )
 
     def test_info_revinfo_optional(self):
         self.make_branch_and_tree(".")

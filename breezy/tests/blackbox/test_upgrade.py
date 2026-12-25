@@ -288,14 +288,17 @@ class UpgradeRecommendedTests(TestCaseWithTransport):
         _out, err = self.run_bzr("status a")
         self.assertContainsRe(err, "brz upgrade .*[/\\\\]a")
 
-    def test_no_upgrade_recommendation_from_bzrdir(self):
-        # we should only get a recommendation to upgrade when we're accessing
-        # the actual workingtree, not when we only open a bzrdir that contains
-        # an old workngtree
+    def test_recommend_upgrade_repository(self):
+        # opening an old repository gives a single warning, even when the
+        # working tree isn't opened
         self.run_bzr("init --format=knit a")
         _out, err = self.run_bzr("revno a")
-        if err.find("upgrade") > -1:
-            self.fail(f"message shouldn't suggest upgrade:\n{err}")
+        self.assertEqual(self.upgrade_recommendations("knit", "a"), err)
+
+    def test_no_recommendation_while_upgrading(self):
+        self.run_bzr("init --format=knit a")
+        _out, err = self.run_bzr("upgrade a")
+        self.assertEqual("", err)
 
     def test_upgrade_shared_repo(self):
         self.make_repository("repo", format="2a", shared=True)

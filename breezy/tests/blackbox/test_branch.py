@@ -452,7 +452,11 @@ class TestBranchStacked(tests.TestCaseWithTransport):
         # mainline.
         out, err = self.run_bzr(["branch", "branch", "newbranch"])
         self.assertEqual("", out)
-        self.assertEqual("Branched 2 revisions.\n", err)
+        self.assertEqual(
+            self.upgrade_recommendations("1.9", "branch", "target", "newbranch")
+            + "Branched 2 revisions.\n",
+            err,
+        )
         # it should have preserved the branch format, and so it should be
         # capable of supporting stacking, but not actually have a stacked_on
         # branch configured
@@ -477,7 +481,8 @@ class TestBranchStacked(tests.TestCaseWithTransport):
         out, err = self.run_bzr(["branch", "branch", "--stacked", "branch2"])
         self.assertEqual("", out)
         self.assertEqual(
-            "Created new stacked branch referring to {}.\n".format(
+            self.upgrade_recommendations("1.9", "branch", "target", "branch2")
+            + "Created new stacked branch referring to {}.\n".format(
                 branch_tree.branch.base
             ),
             err,
@@ -525,7 +530,8 @@ class TestBranchStacked(tests.TestCaseWithTransport):
         _out, err = self.run_bzr(["branch", "--stacked", "trunk", "shallow"])
         # We should notify the user that we upgraded their format
         self.assertEqualDiff(
-            "Source repository format does not support stacking;"
+            self.upgrade_recommendations("pack-0.92", "trunk")
+            + "Source repository format does not support stacking;"
             " creating target with format:\n"
             "  Packs 5 (adds stacking support, requires bzr 1.6)\n"
             "Source branch format does not support stacking;"
@@ -533,7 +539,8 @@ class TestBranchStacked(tests.TestCaseWithTransport):
             "  Branch format 7\n"
             "Doing on-the-fly conversion from RepositoryFormatKnitPack1() to RepositoryFormatKnitPack5().\n"
             "This may take some time. Upgrade the repositories to the same format for better performance.\n"
-            f"Created new stacked branch referring to {trunk.base}.\n",
+            + self.upgrade_recommendations("1.6", "shallow")
+            + f"Created new stacked branch referring to {trunk.base}.\n",
             err,
         )
 
@@ -542,7 +549,8 @@ class TestBranchStacked(tests.TestCaseWithTransport):
         _out, err = self.run_bzr(["branch", "--stacked", "trunk", "shallow"])
         # We should notify the user that we upgraded their format
         self.assertEqualDiff(
-            "Source repository format does not support stacking;"
+            self.upgrade_recommendations("rich-root-pack", "trunk")
+            + "Source repository format does not support stacking;"
             " creating target with format:\n"
             "  Packs 5 rich-root (adds stacking support, requires bzr 1.6.1)\n"
             "Source branch format does not support stacking;"
@@ -550,7 +558,8 @@ class TestBranchStacked(tests.TestCaseWithTransport):
             "  Branch format 7\n"
             "Doing on-the-fly conversion from RepositoryFormatKnitPack4() to RepositoryFormatKnitPack5RichRoot().\n"
             "This may take some time. Upgrade the repositories to the same format for better performance.\n"
-            f"Created new stacked branch referring to {trunk.base}.\n",
+            + self.upgrade_recommendations("1.6.1-rich-root", "shallow")
+            + f"Created new stacked branch referring to {trunk.base}.\n",
             err,
         )
 

@@ -31,6 +31,7 @@ from breezy import (
     osutils,
     tests,
     transport,
+    ui,
     uncommit,
     urlutils,
     workingtree,
@@ -440,7 +441,8 @@ class TestPush(tests.TestCaseWithTransport):
         )
         self.assertEqual("", out)
         self.assertEqual(
-            "Created new stacked branch referring to {}.\n".format(
+            self.upgrade_recommendations("1.9", "branch", "target", "published")
+            + "Created new stacked branch referring to {}.\n".format(
                 trunk_tree.branch.base
             ),
             err,
@@ -466,7 +468,8 @@ class TestPush(tests.TestCaseWithTransport):
         )
         self.assertEqual("", out)
         self.assertEqual(
-            "Created new stacked branch referring to {}.\n".format(
+            self.upgrade_recommendations("1.9", "branch", "target", "published")
+            + "Created new stacked branch referring to {}.\n".format(
                 trunk_tree.branch.base
             ),
             err,
@@ -483,7 +486,8 @@ class TestPush(tests.TestCaseWithTransport):
         )
         self.assertEqual("", out)
         self.assertEqual(
-            "Created new stacked branch referring to {}.\n".format(
+            self.upgrade_recommendations("1.9", "branch", "target", "published")
+            + "Created new stacked branch referring to {}.\n".format(
                 trunk_tree.branch.base
             ),
             err,
@@ -507,7 +511,19 @@ class TestPush(tests.TestCaseWithTransport):
         )
         self.assertEqual("", out)
         self.assertEqual(
-            "Created new stacked branch referring to {}.\n".format(trunk_public_url),
+            self.upgrade_recommendations("1.9", "branch", "target")
+            + ui.ui_factory.format_user_warning(
+                "recommend_upgrade",
+                {
+                    "current_format_name": (
+                        trunk_public.repository._format.get_format_description()
+                    ),
+                    "basedir": trunk_public_url + "/",
+                },
+            )
+            + "\n"
+            + self.upgrade_recommendations("1.9", "published")
+            + f"Created new stacked branch referring to {trunk_public_url}.\n",
             err,
         )
         self.assertPublished(branch_tree.last_revision(), trunk_public_url)

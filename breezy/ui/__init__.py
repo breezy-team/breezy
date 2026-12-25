@@ -206,6 +206,7 @@ class UIFactory:
         """Initialize the UIFactory."""
         self._task_stack: list[ProgressTask] = []
         self.suppressed_warnings: set[str] = set()
+        self._recommended_upgrades: set[str] = set()
         self._quiet = False
 
     def __enter__(self):
@@ -434,10 +435,16 @@ class UIFactory:
     def recommend_upgrade(self, current_format_name, basedir):
         """Recommend the user upgrade a control directory.
 
+        The recommendation is only shown once for each location.
+
         Args:
           current_format_name: Description of the current format
           basedir: Location of the control dir
         """
+        if basedir is not None:
+            if basedir in self._recommended_upgrades:
+                return
+            self._recommended_upgrades.add(basedir)
         self.show_user_warning(
             "recommend_upgrade",
             current_format_name=current_format_name,
@@ -596,6 +603,7 @@ class CannedInputUIFactory(SilentUIFactory):
         Args:
             responses: List of pre-configured responses to return.
         """
+        super().__init__()
         self.responses = responses
 
     def __repr__(self):

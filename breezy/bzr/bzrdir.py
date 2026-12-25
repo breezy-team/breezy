@@ -1212,7 +1212,7 @@ class BzrDirMeta1(BzrDir):
         if name is None:
             name = self._get_selected_branch()
         format = self.find_branch_format(name=name)
-        format.check_support_status(unsupported)
+        format.check_support_status(unsupported, basedir=self.root_transport.base)
         if possible_transports is None:
             possible_transports = []
         else:
@@ -1231,7 +1231,7 @@ class BzrDirMeta1(BzrDir):
         from .repository import RepositoryFormatMetaDir
 
         format = RepositoryFormatMetaDir.find_format(self)
-        format.check_support_status(unsupported)
+        format.check_support_status(unsupported, basedir=self.root_transport.base)
         return format.open(self, _found=True)
 
     def open_workingtree(self, unsupported=False, recommend_upgrade=True):
