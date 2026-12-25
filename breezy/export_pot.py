@@ -98,9 +98,13 @@ class _ModuleContext:
         """Get new context from module object and parse source for linenos."""
         sourcepath = inspect.getsourcefile(module)
         # TODO: fix this to do the right thing rather than rely on cwd
-        relpath = os.path.relpath(sourcepath)
+        try:
+            path = os.path.relpath(sourcepath)
+        except ValueError:
+            # The source is on a different drive on Windows.
+            path = sourcepath
         return cls(
-            relpath,
+            path,
             _source_info=_parse_source(
                 "".join(inspect.findsource(module)[0]), module.__file__
             ),

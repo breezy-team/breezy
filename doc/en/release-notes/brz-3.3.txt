@@ -293,6 +293,9 @@ brz 3.3.27
    pre-fills a documentation bug report on Launchpad, including
    the page name.  (#489225, Jelmer Vernooĳ)
 
+ * ``brz export-pot`` can now be run from a different drive than the one
+   Breezy is on. (Jelmer Vernooĳ)
+
  * ``brz status`` no longer fails with ``No such file`` for the shelf
    directory in a working tree the user cannot write to.
    (Zainab Mehmut)
