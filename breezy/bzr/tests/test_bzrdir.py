@@ -1826,3 +1826,18 @@ class TestBzrProberHttpStatus(TestCase):
             "http://example.invalid/.bzr/branch-format", 503
         )
         self.assertRaises(errors.UnexpectedHttpStatus, self._probe_raising, err)
+
+
+class BzrProberBadHttpRequestTests(TestCase):
+    def test_hgweb(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                self.send_error(400, "method not found")
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        self.assertRaises(
+            NotBranchError,
+            bzr.BzrProber().probe_transport,
+            HttpTransport(server.get_url()),
+        )

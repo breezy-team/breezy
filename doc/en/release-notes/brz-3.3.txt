@@ -533,6 +533,11 @@ brz 3.3.27
    ``brz branch SRC .``) know what to do next.
    (#686262, Jelmer Vernooĳ)
 
+ * git, bzr: Decline an hgweb URL that answers the probes with
+   ``400 method not found``, so the Mercurial prober gets a turn.
+   ``brz branch`` stopped with ``UnexpectedHttpStatus`` before this.
+   (Zainab Mehmut)
+
  * Clarify ``--overwrite`` help on ``pull`` and ``push``: the flag
    replaces revision history, not working-tree files, so say so.
    (#45405, Jelmer Vernooĳ)
