@@ -27,7 +27,7 @@ class TestPatch(TestCaseWithTransport):
         self.run_bzr("commit -m hello")
         with open("myfile", "w") as f:
             f.write("goodbye")
-        with open("mypatch", "w") as f:
+        with open("mypatch", "w", newline="") as f:
             f.write(self.run_bzr("diff -p1", retcode=1)[0])
         self.run_bzr("revert")
         self.assertFileEqual("hello", "myfile")

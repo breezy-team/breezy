@@ -521,11 +521,11 @@ class TestDiff(DiffBase):
     def test_moved_away(self):
         # pad.lv/1880354
         tree = self.make_branch_and_tree(".")
-        self.build_tree_contents([("a", "asdf\n")])
+        self.build_tree_contents([("a", b"asdf\n")])
         tree.add(["a"])
         tree.commit("add a")
         tree.rename_one("a", "b")
-        self.build_tree_contents([("a", "qwer\n")])
+        self.build_tree_contents([("a", b"qwer\n")])
         tree.add("a")
         output, _error = self.run_bzr("diff -p0", retcode=1)
         self.assertEqualDiff(

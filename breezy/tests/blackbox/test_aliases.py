@@ -40,13 +40,13 @@ c2=cat -r 1 -r2
         str2 = "bar\n"
 
         tree = self.make_branch_and_tree(".")
-        self.build_tree_contents([("a", str1)])
+        self.build_tree_contents([("a", str1.encode())])
         tree.add("a")
         tree.commit(message="1")
 
         self.assertEqual(bzr("c a"), str1)
 
-        self.build_tree_contents([("a", str2)])
+        self.build_tree_contents([("a", str2.encode())])
         tree.commit(message="2")
 
         self.assertEqual(bzr("c a"), str2)

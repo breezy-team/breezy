@@ -24,6 +24,11 @@ from breezy.tests import TestCaseWithTransport
 
 
 class TestCommands(TestCaseWithTransport):
+    def assertIgnoreFile(self, path, patterns):
+        # New ignore files are created with native newlines.
+        expected = "".join(pattern + os.linesep for pattern in patterns)
+        self.check_file_contents(path, expected.encode())
+
     def test_ignore_absolutes(self):
         """'ignore' with an absolute path returns an error."""
         self.make_branch_and_tree(".")
@@ -40,7 +45,7 @@ class TestCommands(TestCaseWithTransport):
         self.run_bzr("init")
         self.build_tree(["dir1/", "dir1/foo", "dir2/", "dir2/bar", "dir3/", "dir3/baz"])
         self.run_bzr(["ignore", "dir1", "dir2/", "dir4\\"])
-        self.check_file_contents(".bzrignore", b"dir1\ndir2\ndir4\n")
+        self.assertIgnoreFile(".bzrignore", ["dir1", "dir2", "dir4"])
         self.assertEqual(self.run_bzr("unknowns")[0], "dir3\n")
 
     def test_ignore_patterns(self):
@@ -66,14 +71,14 @@ class TestCommands(TestCaseWithTransport):
         self.assertEqual(list(tree.unknowns()), ["foo.blah"])
         self.run_bzr("ignore *.blah")
         self.assertEqual(list(tree.unknowns()), [])
-        self.check_file_contents(".bzrignore", b"*.blah\n")
+        self.assertIgnoreFile(".bzrignore", ["*.blah"])
 
         # 'ignore' works when then .bzrignore file already exists
         self.build_tree_contents([("garh", b"garh")])
         self.assertEqual(list(tree.unknowns()), ["garh"])
         self.run_bzr("ignore garh")
         self.assertEqual(list(tree.unknowns()), [])
-        self.check_file_contents(".bzrignore", b"*.blah\ngarh\n")
+        self.assertIgnoreFile(".bzrignore", ["*.blah", "garh"])
 
     def test_ignore_multiple_arguments(self):
         """'ignore' works with multiple arguments."""
@@ -82,7 +87,7 @@ class TestCommands(TestCaseWithTransport):
         self.assertEqual(list(tree.unknowns()), ["a", "b", "c", "d"])
         self.run_bzr("ignore a b c")
         self.assertEqual(list(tree.unknowns()), ["d"])
-        self.check_file_contents(".bzrignore", b"a\nb\nc\n")
+        self.assertIgnoreFile(".bzrignore", ["a", "b", "c"])
 
     def test_ignore_no_arguments(self):
         """``ignore`` with no arguments lists ignore patterns."""
@@ -186,7 +191,7 @@ class TestCommands(TestCaseWithTransport):
         """Test --directory option."""
         self.make_branch_and_tree("a")
         self.run_bzr(["ignore", "--directory=a", "README"])
-        self.check_file_contents("a/.bzrignore", b"README\n")
+        self.assertIgnoreFile("a/.bzrignore", ["README"])
 
     def test_ignored_invalid_pattern(self):
         """Ensure graceful handling for invalid ignore pattern.
