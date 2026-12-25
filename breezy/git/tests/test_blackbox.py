@@ -18,6 +18,7 @@
 """Black-box tests for bzr-git."""
 
 import os
+import shutil
 
 from dulwich.repo import Repo as GitRepo
 
@@ -539,6 +540,37 @@ class BzrIntoGitTests(ExternalBase):
 
     def test_pull(self):
         self.assertLossyError("pull --overwrite ../bzr")
+
+
+class DirectoryToFileTests(ExternalBase):
+    def setUp(self):
+        super().setUp()
+        self.tree = self.make_branch_and_tree(".", format="git")
+        self.build_tree(["d/", "d/f", "g"])
+        self.tree.add(["d", "d/f", "g"])
+        self.tree.commit("initial")
+        shutil.rmtree("d")
+        self.build_tree(["d"])
+
+    def test_status(self):
+        out, err = self.run_bzr("status --short")
+        self.assertEqual("?   d\n-D  d/\n-D  d/f\n", out)
+        self.assertEqual("", err)
+
+    def test_commit_unversioned(self):
+        self.tree.commit("remove d/f")
+        basis = self.tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual({"", "g"}, set(basis.all_versioned_paths()))
+
+    def test_commit_added(self):
+        self.tree.add(["d"])
+        self.tree.commit("replace d")
+        basis = self.tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual({"", "d", "g"}, set(basis.all_versioned_paths()))
+            self.assertEqual("file", basis.kind("d"))
+        self.assertEqual([b"d", b"g"], sorted(GitRepo(".").open_index()))
 
 
 class SendTests(ExternalBase):

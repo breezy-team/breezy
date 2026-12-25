@@ -749,6 +749,9 @@ brz 3.3.27
    proposals) a few times when the server returns a transient error,
    rather than failing the whole listing. (Jelmer Vernooĳ)
 
+ * git: Fix a crash in commands like ``brz status`` and ``brz commit`` when a
+   versioned directory was replaced by a file. (Jelmer Vernooĳ)
+
  * ``Contents conflict`` messages now say *why* they fired --
    "file kinds disagree, or binary files differ" -- so users can
    distinguish them from the better-understood text conflict.
