@@ -547,6 +547,10 @@ brz 3.3.27
    ``brz branch SRC .``) know what to do next.
    (#686262, Jelmer Vernooĳ)
 
+ * git: When a fetch fails after the new pack was moved into place, report the
+   actual error rather than a missing temporary pack file.
+   (#2193677, Jelmer Vernooĳ)
+
  * Clarify ``--overwrite`` help on ``pull`` and ``push``: the flag
    replaces revision history, not working-tree files, so say so.
    (#45405, Jelmer Vernooĳ)
