@@ -14,13 +14,15 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
+import json
 from datetime import datetime
 
 from breezy.errors import RedirectRequested, UnexpectedHttpStatus
-from breezy.forge import NoSuchProject
+from breezy.forge import MergeProposalExists, NoSuchProject
 from breezy.plugins.gitlab import forge
 from breezy.plugins.gitlab.forge import (
     GitLab,
+    GitLabConflict,
     NotGitLabUrl,
     NotMergeRequestUrl,
     _https_url,
@@ -180,6 +182,64 @@ class GetProjectTests(TestCase):
             ],
             transport.calls,
         )
+
+
+class ConflictTests(TestCase):
+    def _gitlab(self, path, message):
+        data = json.dumps({"message": message}).encode()
+        url = "https://gitlab.example.com/api/v4/" + path
+        return GitLab(FakeTransport({url: FakeResponse(409, data)}), "token")
+
+    def test_fork_project(self):
+        gl = self._gitlab(
+            "projects/group%2Fproj/fork",
+            {"name": ["has already been taken"], "path": ["is reserved", "is bad"]},
+        )
+        e = self.assertRaises(GitLabConflict, gl.fork_project, "group/proj")
+        self.assertEqual(
+            "name has already been taken; path is reserved, is bad", e.reason
+        )
+
+    def test_update_merge_request(self):
+        gl = self._gitlab("projects/1/merge_requests/2", "Some conflict")
+        e = self.assertRaises(GitLabConflict, gl._update_merge_request, 1, 2, {})
+        self.assertEqual("Some conflict", e.reason)
+
+    def test_create_merge_request(self):
+        gl = self._gitlab(
+            "projects/1/merge_requests",
+            ["Another open merge request already exists for this source branch: !5"],
+        )
+        e = self.assertRaises(
+            GitLabConflict,
+            gl._create_mergerequest,
+            "title",
+            1,
+            2,
+            "source",
+            "target",
+            "description",
+        )
+        self.assertEqual(
+            "Another open merge request already exists for this source branch: !5",
+            e.reason,
+        )
+
+    def test_merge_request_exists(self):
+        path = "projects/group%2Fproj/merge_requests/5"
+        url = "https://gitlab.example.com/api/v4/" + path
+        mr = {"web_url": "https://gitlab.example.com/group/proj/-/merge_requests/5"}
+        gl = GitLab(
+            FakeTransport({url: FakeResponse(200, json.dumps(mr).encode())}), "token"
+        )
+        e = self.assertRaises(
+            MergeProposalExists,
+            gl._handle_merge_request_conflict,
+            "Another open merge request already exists for this source branch: !5",
+            "https://gitlab.example.com/fork/proj",
+            "group/proj",
+        )
+        self.assertEqual(mr["web_url"], e.existing_proposal.get_web_url())
 
 
 class DeleteProjectTests(TestCase):

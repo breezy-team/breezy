@@ -122,6 +122,22 @@ class GitlabLoginError(errors.BzrError):
         self.error = error
 
 
+def _conflict_reason(response) -> str:
+    """Return the reason for a conflict response as text.
+
+    GitLab reports it as a string, a list of strings or a dictionary with a
+    list of strings per field.
+    """
+    message = json.loads(response.data).get("message")
+    if isinstance(message, dict):
+        return "; ".join(
+            "{} {}".format(field, ", ".join(errs)) for field, errs in message.items()
+        )
+    if isinstance(message, list):
+        return "; ".join(message)
+    return message or response.reason
+
+
 class GitLabConflict(errors.BzrError):
     _fmt = "Conflict during operation: %(reason)s"
 
@@ -564,8 +580,7 @@ class GitLab(Forge):
         if response.status == 404:
             raise ForkingDisabled(project_name)
         if response.status == 409:
-            resp = json.loads(response.data)
-            raise GitLabConflict(resp.get("message"))
+            raise GitLabConflict(_conflict_reason(response))
         if response.status not in (200, 201):
             _unexpected_status(url, response)
         # The response should be valid JSON, but let's ignore it
@@ -582,10 +597,10 @@ class GitLab(Forge):
         return project
 
     def _handle_merge_request_conflict(self, message, source_url, target_project):
-        m = re.fullmatch(
+        m = re.match(
             r"Another open merge request already exists for "
             r"this source branch: \!([0-9]+)",
-            message[0],
+            message,
         )
         if m:
             merge_id = int(m.group(1))
@@ -678,7 +693,7 @@ class GitLab(Forge):
         if response.status == 200:
             return json.loads(response.data)
         if response.status == 409:
-            raise GitLabConflict(json.loads(response.data).get("message"))
+            raise GitLabConflict(_conflict_reason(response))
         if response.status == 403:
             raise errors.PermissionDenied(response.text)
         _unexpected_status(url, response)
@@ -738,7 +753,7 @@ class GitLab(Forge):
         if response.status == 403:
             raise errors.PermissionDenied(response.text)
         if response.status == 409:
-            raise GitLabConflict(json.loads(response.data).get("message"))
+            raise GitLabConflict(_conflict_reason(response))
         if response.status == 422:
             data = json.loads(response.data)
             raise GitLabUnprocessable(data.get("error") or data.get("message"), data)
