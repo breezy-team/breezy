@@ -523,3 +523,23 @@ master
             2>Tree is up to date at revision 0 of branch ...
             """,
         )
+
+
+class TestUpdateToNullRevision(tests.TestCaseWithTransport):
+    def test_update_r0(self):
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/file"])
+        tree.add(["file"])
+        tree.commit("one")
+
+        self.run_bzr("update -r0 tree")
+        tree = tree.controldir.open_workingtree()
+        self.assertEqual([], tree.get_parent_ids())
+        self.assertPathDoesNotExist("tree/file")
+        self.assertEqual("", self.run_bzr("status --short tree")[0])
+
+        self.run_bzr("update tree")
+        tree = tree.controldir.open_workingtree()
+        self.assertEqual([tree.branch.last_revision()], tree.get_parent_ids())
+        self.assertFileEqual(b"contents of tree/file\n", "tree/file")
+        self.assertEqual("", self.run_bzr("status --short tree")[0])

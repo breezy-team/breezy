@@ -797,6 +797,9 @@ brz 3.3.27
    ``BZR_REMOTE_PATH`` or ``bzr_remote_path`` is easy to spot.
    (#497052, Jelmer Vernooĳ)
 
+ * ``brz update -r0`` no longer fails with "WorkingTree.set_root_id with
+   fileid=None". (#903501, Jelmer Vernooĳ)
+
  * ``brz remove-tree`` error messages now include the offending
    location, so passing multiple paths makes it clear which one
    had no working tree, which was a lightweight checkout, or which
