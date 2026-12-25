@@ -645,10 +645,12 @@ def _reparent_children(tt, old_parent, new_parent):
 
 
 def _reparent_transform_children(tt, old_parent, new_parent):
-    by_parent = tt.by_parent()
-    for child in by_parent[old_parent]:
+    # Make sure that children that only exist in the tree have a trans id.
+    list(tt.iter_tree_children(old_parent))
+    children = tt.by_parent().get(old_parent, set())
+    for child in children:
         tt.adjust_path(tt.final_name(child), new_parent, child)
-    return by_parent[old_parent]
+    return children
 
 
 def new_by_entry(path, tt, entry, parent_id, tree):
@@ -960,7 +962,8 @@ def resolve_duplicate(tt, path_tree, c_type, last_trans_id, trans_id, name):
         _reparent_transform_children(tt, existing_file, new_file)
         tt.delete_contents(existing_file)
         tt.unversion_file(existing_file)
-        tt.cancel_creation(existing_file)
+        if existing_file in tt._new_contents:
+            tt.cancel_creation(existing_file)
     else:
         new_name = tt.final_name(existing_file) + ".moved"
         tt.adjust_path(new_name, final_parent, existing_file)

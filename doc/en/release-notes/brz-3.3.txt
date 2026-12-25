@@ -262,6 +262,10 @@ brz 3.3.27
    of ``brz help launchpad``, so the Sphinx-generated plugin page
    is useful on its own.  (#486994, Jelmer Vernooĳ)
 
+ * git: Merging no longer fails with ``KeyError`` when a directory that was
+   moved ends up at the same path as a new directory.
+   (#2193392, Jelmer Vernooĳ)
+
  * git: ``brz add`` on Windows no longer records files in subdirectories
    under names with a backslash. (Jelmer Vernooĳ)
 
