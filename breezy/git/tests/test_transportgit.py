@@ -18,6 +18,7 @@
 
 import io
 import os
+import sys
 
 from dulwich.objects import Blob
 from dulwich.pack import write_pack_objects
@@ -25,7 +26,7 @@ from dulwich.tests.test_object_store import PackBasedObjectStoreTests
 from dulwich.tests.utils import make_object
 
 from ...errors import LockBroken, LockContention
-from ...tests import TestCaseWithTransport
+from ...tests import TestCaseWithTransport, TestNotApplicable
 from ..transportgit import (
     TransportGitFile,
     TransportObjectStore,
@@ -166,6 +167,10 @@ class TransportRefContainerTests(TestCaseWithTransport):
         self.assertRaises(LockContention, self._refs.lock_ref, b"refs/heads/master")
         lock.unlock()
         self.assertFalse(self.get_transport().has("refs/heads/master.lock"))
+
+    def test_unlock_broken_ref_lock(self):
+        if sys.platform == "win32":
+            raise TestNotApplicable("Windows can't delete an open lock file")
         lock = self._refs.lock_ref(b"refs/heads/master")
         self.get_transport().delete("refs/heads/master.lock")
         self.assertRaises(LockBroken, lock.unlock)
