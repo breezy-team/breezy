@@ -926,6 +926,9 @@ brz 3.3.27
    1 when the optional ``profile_imports`` module isn't installed.
    (#588278, Jelmer Vernooĳ)
 
+ * git: Open a working tree whose ``.git`` directory cannot be read.
+   (Zainab Mehmut)
+
  * ``brz merge --uncommitted URL`` now refuses up front instead of
    connecting to the remote end and failing after probing, since
    ``--uncommitted`` requires a local working tree.
