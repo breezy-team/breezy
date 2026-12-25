@@ -582,6 +582,10 @@ brz 3.3.27
    suggest setting ``smtp_username``.
    (#264710, Jelmer Vernooĳ)
 
+ * http: brz no longer fails with ``Unexpected HTTP status 501`` through
+   an HTTPS proxy once the server closes the connection. It now sends a
+   new ``CONNECT`` to the proxy when it reconnects. (Zainab Mehmut)
+
  * ``Not a branch`` errors with non-ASCII paths now show the actual
    characters (e.g. ``Not a branch: "/tmp/Тест/"``) instead of
    ``%XX`` percent-escaped bytes.  (#680508, Jelmer Vernooĳ)
