@@ -253,6 +253,14 @@ class ChangesBetweenGitTreeAndWorkingCopyTests(TestCaseWithTransport):
             expected_extras = set()
         self.assertEqual(set(expected_extras), set(extras))
 
+    def test_unsupported_executable(self):
+        self.build_tree(["a"])
+        self.wt.add(["a"])
+        self.wt.commit("add a")
+        os.chmod("a", 0o755)
+        self.overrideAttr(self.wt, "_supports_executable", lambda: False)
+        self.expectDelta([])
+
     def test_empty(self):
         self.expectDelta(
             [

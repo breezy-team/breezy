@@ -2004,7 +2004,7 @@ def snapshot_workingtree(
                         blob = None
                     if blob is not None:
                         target.store.add_object(blob)
-                blobs[path] = (live_entry.sha, cleanup_mode(live_entry.mode))
+                blobs[path] = (live_entry.sha, cleanup_mode(mode))
     if want_unversioned:
         iter_extras = target._iter_files_recursive(  # type: ignore
             include_dirs=False,
