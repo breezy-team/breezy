@@ -56,13 +56,11 @@ from .. import (
     osutils,
     revisiontree,
     trace,
-    urlutils,
 )
 from .. import transport as _mod_transport
 from .. import tree as _mod_tree
 from ..bzr.inventorytree import InventoryTreeChange
 from ..revision import CURRENT_REVISION, NULL_REVISION
-from ..transport import get_transport
 from ..tree import MissingNestedTree
 from .mapping import (
     decode_git_path,
@@ -71,7 +69,6 @@ from .mapping import (
     mode_is_executable,
     mode_kind,
 )
-from .urls import git_url_to_bzr_url
 
 
 class GitTreeDirectory(_mod_tree.TreeDirectory):
@@ -387,34 +384,17 @@ class GitRevisionTree(revisiontree.RevisionTree, GitTree):
     def _get_submodule_repository(self, relpath):
         if not isinstance(relpath, bytes):
             raise TypeError(relpath)
-        try:
-            url, section = self._submodule_info()[relpath]
-        except KeyError:
-            nested_repo_transport = None
-        else:
-            nested_repo_transport = self._repository.controldir.control_transport.clone(
+        controldir = self._repository.controldir
+        nested_repo_transport = controldir.user_transport.clone(
+            decode_git_path(relpath)
+        )
+        if relpath in self._submodule_info():
+            _url, section = self._submodule_info()[relpath]
+            modules_transport = controldir.control_transport.clone(
                 posixpath.join("modules", decode_git_path(section))
             )
-            if not nested_repo_transport.has("."):
-                nested_url = urlutils.join(
-                    self._repository.controldir.user_url,
-                    git_url_to_bzr_url(decode_git_path(url)),
-                )
-                nested_repo_transport = get_transport(nested_url)
-        if nested_repo_transport is None:
-            nested_repo_transport = self._repository.controldir.user_transport.clone(
-                decode_git_path(relpath)
-            )
-        else:
-            nested_repo_transport = self._repository.controldir.control_transport.clone(
-                posixpath.join("modules", decode_git_path(section))
-            )
-            if not nested_repo_transport.has("."):
-                nested_repo_transport = (
-                    self._repository.controldir.user_transport.clone(
-                        posixpath.join(decode_git_path(section), ".git")
-                    )
-                )
+            if modules_transport.has("."):
+                nested_repo_transport = modules_transport
         try:
             nested_controldir = _mod_controldir.ControlDir.open_from_transport(
                 nested_repo_transport
