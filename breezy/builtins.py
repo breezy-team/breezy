@@ -3817,7 +3817,11 @@ class cmd_touching_revisions(Command):
             touching_revs = log.find_touching_revisions(
                 tree.branch.repository, tree.branch.last_revision(), tree, relpath
             )
+            last_revno = tree.branch.revno()
             for revno, _revision_id, what in reversed(list(touching_revs)):
+                if revno > last_revno:
+                    # Uncommitted change in the working tree
+                    continue
                 self.outf.write(f"{revno:6d} {what}\n")
 
 
