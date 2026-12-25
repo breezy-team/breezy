@@ -204,6 +204,9 @@ brz 3.3.27
    branch does not look like a no-op.
    (#532318, Jelmer Vernooĳ)
 
+ * Merging or pulling a Bazaar branch into a git branch now gives a clear
+   error instead of a traceback. (#2193473, Jelmer Vernooĳ)
+
  * ``brz commit --show-diff -x PATH`` now hides ``PATH`` from the
    diff shown in the message editor, matching the commit scope.
    (#268135, Jelmer Vernooĳ)

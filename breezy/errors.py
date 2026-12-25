@@ -2093,11 +2093,9 @@ class LossyPushToSameVCS(BzrError):
 
 class NoRoundtrippingSupport(BzrError):
     _fmt = (
-        "Roundtripping is not supported between %(source_branch)r and "
-        "%(target_branch)r."
+        "It is not possible to losslessly copy revisions from %(source_url)s "
+        "to %(target_url)s."
     )
-
-    internal_error = True
 
     def __init__(
         self,
@@ -2106,6 +2104,8 @@ class NoRoundtrippingSupport(BzrError):
     ) -> None:
         self.source_branch = source_branch
         self.target_branch = target_branch
+        self.source_url = source_branch.user_url
+        self.target_url = target_branch.user_url
 
 
 class RecursiveBind(BzrError):
