@@ -1093,7 +1093,9 @@ class ProxyHandler(urllib.request.ProxyHandler):
 
         parsed_url = transport.ConnectedTransport._split_url(proxy)
         if not parsed_url.host:
-            raise urlutils.InvalidURL(proxy, "No host component")
+            raise urlutils.InvalidURL(
+                proxy, 'proxy settings should look like "http://host:port"'
+            )
 
         if request.proxy_auth == {}:
             # No proxy auth parameter are available, we are handling the first
