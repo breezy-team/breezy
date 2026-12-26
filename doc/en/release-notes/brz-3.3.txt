@@ -666,6 +666,10 @@ brz 3.3.27
    hanging forever on a prompt no one can answer (particularly
    affected ``bzr+ssh`` sessions). (#217134, Jelmer Vernooĳ)
 
+ * selftest: ``test_outside_wt`` now skips cleanly instead of failing
+   when Breezy detects a control directory at or above the system temp
+   directory. (#674373, Jelmer Vernooĳ)
+
  * ``brz pull`` run in a directory with no local branch now suggests
    ``brz branch`` or ``brz init`` instead of reporting a bare
    ``Not a branch`` error, which was confusing when users meant to
