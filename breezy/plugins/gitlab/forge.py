@@ -44,6 +44,7 @@ _DEFAULT_FILES = ["/etc/python-gitlab.cfg", "~/.python-gitlab.cfg"]
 DEFAULT_PAGE_SIZE = 50
 # Server errors that are worth retrying when fetching a page of a listing.
 TRANSIENT_STATUSES = (500, 502, 503, 504)
+MAX_API_REDIRECTS = 5
 LIST_PAGE_RETRIES = 3
 LIST_PAGE_RETRY_DELAY = 5
 DEFAULT_PREFERRED_SCHEMES = ["ssh", "http"]
@@ -474,13 +475,24 @@ class GitLab(Forge):
         return urlutils.join(self.base_url, "api", "v4", path)
 
     def _api_request(self, method, path, fields=None, body=None):
-        return self.transport.request(
-            method,
-            self._api_url(path),
-            headers=self.headers,
-            fields=fields,
-            body=body,
-        )
+        url = self._api_url(path)
+        for _ in range(MAX_API_REDIRECTS + 1):
+            try:
+                return self.transport.request(
+                    method,
+                    url,
+                    headers=self.headers,
+                    fields=fields,
+                    body=body,
+                )
+            except errors.RedirectRequested as e:
+                # GitLab redirects lookups of a project that has moved to
+                # its numeric id. Anything else is not ours to follow.
+                if method != "GET" or not e.target.startswith(self._api_url("")):
+                    raise
+                mutter("following API redirect from %s to %s", url, e.target)
+                url = e.target
+        raise errors.TooManyRedirections(url)
 
     def __init__(self, transport, private_token):
         self.transport = transport

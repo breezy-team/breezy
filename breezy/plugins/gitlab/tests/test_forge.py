@@ -17,7 +17,11 @@
 import json
 from datetime import datetime
 
-from breezy.errors import RedirectRequested, UnexpectedHttpStatus
+from breezy.errors import (
+    RedirectRequested,
+    TooManyRedirections,
+    UnexpectedHttpStatus,
+)
 from breezy.forge import MergeProposalExists, NoSuchProject
 from breezy.plugins.gitlab import forge
 from breezy.plugins.gitlab.forge import (
@@ -182,6 +186,51 @@ class GetProjectTests(TestCase):
             ],
             transport.calls,
         )
+
+
+class ApiRedirectTests(TestCase):
+    old = "https://gitlab.example.com/api/v4/projects/foo%2Fbar"
+    new = "https://gitlab.example.com/api/v4/projects/123"
+
+    def test_moved_project(self):
+        transport = FakeTransport(
+            {
+                self.old: RedirectRequested(self.old, self.new, is_permanent=True),
+                self.new: FakeResponse(200, b'{"path_with_namespace": "new/bar"}'),
+            }
+        )
+        gl = GitLab(transport, "token")
+        self.assertEqual({"path_with_namespace": "new/bar"}, gl._get_project("foo/bar"))
+        self.assertEqual([("GET", self.old), ("GET", self.new)], transport.calls)
+
+    def test_redirect_outside_api(self):
+        target = "https://gitlab.example.com/users/sign_in"
+        transport = FakeTransport(
+            {self.old: RedirectRequested(self.old, target, is_permanent=False)}
+        )
+        gl = GitLab(transport, "token")
+        e = self.assertRaises(RedirectRequested, gl._get_project, "foo/bar")
+        self.assertEqual(target, e.target)
+        self.assertEqual([("GET", self.old)], transport.calls)
+
+    def test_redirect_loop(self):
+        transport = FakeTransport(
+            {
+                self.old: RedirectRequested(self.old, self.new, is_permanent=True),
+                self.new: RedirectRequested(self.new, self.old, is_permanent=True),
+            }
+        )
+        gl = GitLab(transport, "token")
+        self.assertRaises(TooManyRedirections, gl._get_project, "foo/bar")
+
+    def test_post_not_followed(self):
+        url = "https://gitlab.example.com/api/v4/projects/foo%2Fbar/fork"
+        transport = FakeTransport(
+            {url: RedirectRequested(url, self.new + "/fork", is_permanent=True)}
+        )
+        gl = GitLab(transport, "token")
+        self.assertRaises(RedirectRequested, gl.fork_project, "foo/bar")
+        self.assertEqual([("POST", url)], transport.calls)
 
 
 class ConflictTests(TestCase):
