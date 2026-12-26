@@ -115,6 +115,7 @@ def find_touching_revisions(repository, last_revision, last_tree, last_path):
             this_verifier = this_tree.get_file_verifier(this_path)
         elif this_path is None and last_path is not None:
             yield revno, revision_id, "added " + last_path
+            return
         elif this_path != last_path:
             yield revno, revision_id, ("renamed {} => {}".format(this_path, last_path))
             this_verifier = this_tree.get_file_verifier(this_path)
@@ -126,8 +127,6 @@ def find_touching_revisions(repository, last_revision, last_tree, last_path):
         last_verifier = this_verifier
         last_path = this_path
         last_tree = this_tree
-        if last_path is None:
-            return
         revno -= 1
 
 

@@ -131,6 +131,7 @@ def load_tests(loader, basic_tests, pattern):
         "test_tags",
         "test_testament",
         "test_too_much",
+        "test_touching_revisions",
         "test_uncommit",
         "test_unknowns",
         "test_update",
