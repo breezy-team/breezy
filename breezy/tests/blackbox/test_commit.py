@@ -25,7 +25,7 @@ import tempfile
 
 from testtools.matchers import DocTestMatches
 
-from ... import ignores, msgeditor, osutils
+from ... import errors, ignores, msgeditor, osutils
 from ...controldir import ControlDir
 from .. import TestCaseWithTransport, features, test_foreign
 from ..test_bedding import override_whoami
@@ -492,6 +492,25 @@ brz: ERROR: No changes to commit.\
                 "",
                 "brz: ERROR: Working tree is out of date, please run 'brz update'.\n",
             ),
+        )
+
+    def test_bound_commit_when_local_is_ahead(self):
+        """Committing in a checkout that is ahead of its master reports that."""
+        master = self.make_branch_and_tree("master")
+        self.build_tree_contents([("master/a", b"base\n")])
+        master.add("a")
+        master.commit("base")
+        checkout = master.branch.create_checkout("co", lightweight=False)
+        self.build_tree_contents([("co/a", b"modified1\n")])
+        self.run_bzr("commit --local -m local-only", working_dir="co")
+        self.build_tree_contents([("co/a", b"modified2\n")])
+        self.assertRaises(errors.BoundBranchAhead, checkout.commit, "second")
+        _out, err = self.run_bzr("commit -m second", working_dir="co", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: Local branch is ahead of master.  "
+            "Push the local branch to the master (``brz push``), "
+            "or pass ``--local`` to commit to this branch only.\n",
+            err,
         )
 
     def test_local_commit_unbound(self):

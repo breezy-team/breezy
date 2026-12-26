@@ -555,6 +555,10 @@ class Commit:
         master_revid = self.master_branch.last_revision()
         local_revid = self.branch.last_revision()
         if local_revid != master_revid:
+            # The local branch is ahead if its history contains the master's tip.
+            graph = self.branch.repository.get_graph()
+            if graph.is_ancestor(master_revid, local_revid):
+                raise errors.BoundBranchAhead()
             raise errors.BoundBranchOutOfDate(self.branch, self.master_branch)
 
         # Now things are ready to change the master branch
