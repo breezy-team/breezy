@@ -1459,7 +1459,10 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
             return annotations
 
     def _rename_one(self, from_rel, to_rel):
-        os.rename(self.abspath(from_rel), self.abspath(to_rel))
+        try:
+            os.rename(self.abspath(from_rel), self.abspath(to_rel))
+        except OSError as e:
+            raise errors.BzrMoveFailedError(from_rel, to_rel, e.strerror) from e
 
     def _build_checkout_with_index(self):
         build_index_from_tree(
