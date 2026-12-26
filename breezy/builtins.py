@@ -5515,18 +5515,6 @@ class cmd_selftest(Command):
                     )
                 ) from exc
             self.additional_selftest_args["runner_class"] = SubUnitBzrRunnerv1
-            # On Windows, disable automatic conversion of '\n' to '\r\n' in
-            # stdout, which would corrupt the subunit stream.
-            # FIXME: This has been fixed in subunit trunk (>0.0.5) so the
-            # following code can be deleted when it's sufficiently deployed
-            # -- vila/mgz 20100514
-            if (
-                sys.platform == "win32"
-                and getattr(sys.stdout, "fileno", None) is not None
-            ):
-                import msvcrt
-
-                msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
         if subunit2:
             try:
                 from .tests import SubUnitBzrRunnerv2
