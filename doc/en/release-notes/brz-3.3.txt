@@ -440,6 +440,11 @@ brz 3.3.27
    user error pointing at the network, instead of being blurred into
    the generic environment-error message.  (#270329, Jelmer Vernooĳ)
 
+ * http: a proxy URL without a port, such as
+   ``http://proxy.example.com`` in ``https_proxy``, was reached on port
+   443 for HTTPS URLs. An ``http://`` proxy URL without a port now uses
+   port 80. (Zainab Mehmut)
+
  * ``brz info -v`` on a remote branch now reports the negotiated
    smart server protocol version alongside the local format info.
    (#308472, Jelmer Vernooĳ)
