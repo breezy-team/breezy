@@ -19,18 +19,35 @@
 
 import tempfile
 
-from breezy import osutils, tests
+from breezy import commands, errors, osutils, plugin, tests
+from breezy.controldir import ControlDir
 
 
 class TestOutsideWT(tests.ChrootedTestCase):
     """Test that brz gives proper errors outside of a working tree."""
 
-    def test_cwd_log(self):
-        # Watch out for tricky test dir (on OSX /tmp -> /private/tmp)
+    def _make_tmp_dir_outside_any_branch(self):
+        """Make a scratch directory and skip if Breezy finds a control directory."""
+        # Watch out for tricky test dir (on OSX /tmp -> /private/tmp).
         tmp_dir = osutils.realpath(tempfile.mkdtemp())
-        # We expect a read-to-root attempt to occur.
-        self.permit_url("file:///")
         self.addCleanup(osutils.rmtree, tmp_dir)
+        # Register the format probers that brz loads when running a command.
+        commands._register_builtin_commands()
+        plugin.load_plugins()
+        # Both this probe and the commands under test can search up to the root.
+        self.permit_url("file:///")
+        try:
+            control_dir, _ = ControlDir.open_containing(tmp_dir)
+        except errors.NotBranchError:
+            return tmp_dir
+        except (errors.UnknownFormatError, errors.UnsupportedFormatError) as exc:
+            self.skipTest(f"Cannot probe for a containing control directory: {exc}")
+        self.skipTest(
+            f"Temporary directory is inside {control_dir.root_transport.base}"
+        )
+
+    def test_cwd_log(self):
+        tmp_dir = self._make_tmp_dir_outside_any_branch()
         _out, err = self.run_bzr("log", retcode=3, working_dir=tmp_dir)
         self.assertEqual('brz: ERROR: Not a branch: "{}/".\n'.format(tmp_dir), err)
 
@@ -43,14 +60,7 @@ class TestOutsideWT(tests.ChrootedTestCase):
         tree = self.make_branch_and_tree("branch1")
         tree.commit("nothing")
         tree.commit("nothing")
-        # A directory we can run commands from which we hope is not contained
-        # in a brz tree (though if there is one at or above $TEMPDIR, this is
-        # false and may cause test failures).
-        # Watch out for tricky test dir (on OSX /tmp -> /private/tmp)
-        tmp_dir = osutils.realpath(tempfile.mkdtemp())
-        self.addCleanup(osutils.rmtree, tmp_dir)
-        # We expect a read-to-root attempt to occur.
-        self.permit_url("file:///")
+        tmp_dir = self._make_tmp_dir_outside_any_branch()
         expected_error = 'brz: ERROR: Not a branch: "{}/branch2/".\n'.format(tmp_dir)
         # -r X..Y
         out, err = self.run_bzr(
