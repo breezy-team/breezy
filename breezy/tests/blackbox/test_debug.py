@@ -16,7 +16,26 @@
 
 """Blackbox tests for -D debug options."""
 
+import os
+
 from breezy import tests
+
+
+class TestProfileImports(tests.TestCaseInTempDir):
+    def test_profile_imports(self):
+        try:
+            import profile_imports
+        except ModuleNotFoundError as e:
+            raise tests.TestSkipped("profile_imports is not installed") from e
+        # The module isn't installed along with breezy.
+        path = os.path.dirname(os.path.abspath(profile_imports.__file__))
+        if os.environ.get("PYTHONPATH"):
+            path += os.pathsep + os.environ["PYTHONPATH"]
+        out, err = self.run_brz_subprocess(
+            ["--profile-imports", "rocks"], env_changes={"PYTHONPATH": path}
+        )
+        self.assertEqual(b"It sure does!", out.strip())
+        self.assertContainsRe(err, b"breezy.builtins")
 
 
 class TestDebugOption(tests.TestCaseInTempDir):

@@ -771,6 +771,8 @@ brz 3.3.27
    of ``unnamed`` when no registered alias matches the combination
    of branch/repository/tree formats. (#202083, Jelmer Vernooĳ)
 
+ * ``brz --profile-imports`` works again. (Jelmer Vernooĳ)
+
  * ``CombinedGraphIndex`` no longer shares its underlying index list
    with the caller; auto-reordering or ``insert_index`` can no
    longer corrupt a plugin that passed a list it still holds.
