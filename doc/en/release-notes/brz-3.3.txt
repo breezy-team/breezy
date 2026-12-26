@@ -350,6 +350,10 @@ brz 3.3.27
    as such, so paths given in a different case are found.
    (Jelmer Vernooĳ)
 
+ * ``brz revert`` no longer deletes newly added symlinks and directories, but
+   only stops versioning them, as it already did for files.
+   (#590786, Jelmer Vernooĳ)
+
  * ``brz help glossary`` now defines ``push`` and ``pull``, so
    users new to decentralised VCS terminology can look up the
    difference between the two.  (#174105, Jelmer Vernooĳ)
