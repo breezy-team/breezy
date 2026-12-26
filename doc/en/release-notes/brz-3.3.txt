@@ -615,6 +615,10 @@ brz 3.3.27
    comments, test docstrings, and the developer UI docs.
    (#837263, Jelmer Vernooĳ)
 
+ * Committing a tree no longer creates empty commits in its unchanged nested
+   trees when pointless commits are allowed, such as with
+   ``brz commit --unchanged``. (Jelmer Vernooĳ)
+
  * ``UnsupportedFormatError`` now tells users both how to upgrade an
    older format (``brz upgrade``) and how to handle a newer one
    (upgrade Breezy or install a missing plugin). (#447207,

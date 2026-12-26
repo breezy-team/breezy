@@ -795,7 +795,8 @@ class Commit:
                 timestamp=self.timestamp,
                 timezone=self.timezone,
                 committer=self.committer,
-                allow_pointless=self.allow_pointless,
+                # Only commit nested trees that have changes.
+                allow_pointless=False,
                 strict=self.strict,
                 verbose=self.verbose,
                 local=self.local,

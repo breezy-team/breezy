@@ -448,6 +448,18 @@ class TestCommit(TestCaseWithWorkingTree):
         self.assertEqual(child_revid, subtree.last_revision())
         self.assertEqual(rev_id, tree.last_revision())
 
+    def test_nested_unchanged_is_not_committed(self):
+        tree = self.make_branch_and_tree(".")
+        if not tree.supports_tree_reference():
+            # inapplicable test.
+            return
+        subtree = self.make_branch_and_tree("subtree")
+        child_revid = subtree.commit("")
+        tree.add(["subtree"])
+        rev_id = tree.commit("added reference", allow_pointless=True)
+        self.assertEqual(child_revid, subtree.last_revision())
+        self.assertEqual(rev_id, tree.last_revision())
+
 
 class TestCommitProgress(TestCaseWithWorkingTree):
     def setUp(self):
