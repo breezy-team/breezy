@@ -77,6 +77,19 @@ class TestPush(tests.TestCaseWithTransport):
             ),
         )
 
+    def test_push_falls_back_to_bound_master(self):
+        """`brz push` on a bound branch defaults to its master."""
+        master = self.make_branch_and_tree("master")
+        master.commit("init")
+        co = master.branch.create_checkout("co")
+        self.build_tree(["co/a"])
+        co.add(["a"])
+        co.commit("local", local=True)
+        _out, err = self.run_bzr(["push"], working_dir="co")
+        self.assertContainsRe(err, r"Using bound master location")
+        # Pushing again (after it was saved) still works.
+        self.run_bzr(["push"], working_dir="co")
+
     def test_push_remember(self):
         """Push changes from one branch to another and test push location."""
         transport = self.get_transport()

@@ -425,6 +425,13 @@ brz 3.3.27
    whole tree is no longer read again for every changed file.
    (#2193395, Jelmer Vernooĳ)
 
+ * ``brz push`` on a bound branch (heavyweight checkout) now
+   defaults to pushing to its master branch when no push location
+   has been remembered.  Previously it refused with "No push
+   location known or specified", surprising users who had
+   committed ``--local`` while offline.
+   (#821412, Jelmer Vernooĳ)
+
  * ``brz whoami --tree`` is now accepted as an alias for
    ``--branch`` so people reaching for the tree-oriented spelling
    don't get told the flag doesn't exist. (#185298, Jelmer Vernooĳ)
