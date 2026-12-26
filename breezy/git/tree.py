@@ -917,6 +917,8 @@ def tree_delta_from_git_changes(
             newpath = None
         if oldpath is None and newpath is None:
             continue
+        if oldkind is None and newkind is None:
+            continue
         change = InventoryTreeChange(
             fileid,
             (oldpath_decoded, newpath_decoded),
@@ -1693,12 +1695,15 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
 
     def update_basis_by_delta(self, revid, delta):
         # TODO(jelmer): This shouldn't be called, it's inventory specific.
-        for old_path, new_path, _file_id, ie in delta:
+        # Remove entries first, since a removed directory can have the same path
+        # as an added file.
+        for old_path, _new_path, _file_id, _ie in delta:
             if old_path is not None:
                 (index, old_subpath) = self._lookup_index(encode_git_path(old_path))
                 if old_subpath in index:
                     self._index_del_entry(index, old_subpath)
                     self._versioned_dirs = None
+        for _old_path, new_path, _file_id, ie in delta:
             if new_path is not None and ie.kind != "directory":
                 self._index_add_entry(new_path, ie.kind, executable=ie.executable)
         self.flush()
@@ -1946,9 +1951,9 @@ def snapshot_workingtree(
     """
     extras = set()
     blobs = {}
-    # Report dirified directories to commit_tree first, so that they can be
-    # replaced with non-empty directories if they have contents.
-    dirified = []
+    # Report entries that changed between file and directory to commit_tree
+    # first, so that they can be replaced with what is there now.
+    replaced = []
     trust_executable = target._supports_executable()  # type: ignore
     for path, index_entry in target._recurse_index_entries():
         index_entry = getattr(index_entry, "this", index_entry)
@@ -1958,6 +1963,10 @@ def snapshot_workingtree(
             if e.errno == errno.ENOENT:
                 # Entry was removed; keep it listed, but mark it as gone.
                 blobs[path] = (ZERO_SHA, 0)
+            elif e.errno == errno.ENOTDIR:
+                # A parent directory was replaced by a file. List the entry as
+                # gone first, so that the file takes precedence.
+                replaced.append((path, ZERO_SHA, 0))
             else:
                 raise
         else:
@@ -1967,7 +1976,7 @@ def snapshot_workingtree(
                 if S_ISGITLINK(index_entry.mode):
                     blobs[path] = (index_entry.sha, index_entry.mode)
                 else:
-                    dirified.append((path, Tree().id, stat.S_IFDIR))
+                    replaced.append((path, Tree().id, stat.S_IFDIR))
                     target.store.add_object(Tree())
             else:
                 mode = live_entry.mode
@@ -2012,5 +2021,5 @@ def snapshot_workingtree(
             blobs[np] = (obj.id, cleanup_mode(st.st_mode))
             extras.add(np)
     return commit_tree(
-        target.store, dirified + [(p, s, m) for (p, (s, m)) in blobs.items()]
+        target.store, replaced + [(p, s, m) for (p, (s, m)) in blobs.items()]
     ), extras
