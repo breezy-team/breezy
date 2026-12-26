@@ -582,5 +582,5 @@ class TestTagging(TestCaseWithTransport):
         self.assertContainsRe(
             err,
             "brz: ERROR: Tags not supported by BzrBranch5\\(.*\\/tree\\/\\); "
-            "you may be able to use 'brz upgrade \\/.*\\/tree\\/'.",
+            "you may be able to use 'brz upgrade .*\\/tree\\/'.",
         )

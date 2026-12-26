@@ -23,7 +23,7 @@ class TestCatRevision(TestCaseWithTransport):
         wt = self.make_branch_and_tree(".")
 
         out, _err = self.run_bzr("resolve-location {}".format(wt.branch.user_url))
-        self.assertEqual(out, "{}\n".format(wt.branch.user_url.replace("file://", "")))
+        self.assertEqual(out, f"{wt.basedir}/\n")
 
     def test_parent_missing(self):
         self.make_branch_and_tree(".")

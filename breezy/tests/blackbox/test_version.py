@@ -147,7 +147,7 @@ class TestVersionBzrLogLocation(TestCaseInTempDir):
                     uni_val, enc
                 )
             )
-        brz_log = os.path.join(self.test_base_dir, uni_val)
+        brz_log = osutils.pathjoin(self.test_base_dir, uni_val)
         self.overrideEnv("BRZ_LOG", brz_log)
         out, _err = self.run_brz_subprocess("version")
         uni_out = out.decode(enc)
