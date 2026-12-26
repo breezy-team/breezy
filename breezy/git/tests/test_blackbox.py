@@ -601,6 +601,32 @@ class ShallowTests(ExternalBase):
             "  message\n",
         )
 
+    def test_log_last_revision(self):
+        expected = (
+            "------------------------------------------------------------\n"
+            "revision-id: git-v1:" + self.repo.head().decode("ascii") + "\n"
+            "git commit: " + self.repo.head().decode("ascii") + "\n"
+            "committer: Somebody <user@example.com>\n"
+            "timestamp: Mon 2018-05-14 20:36:05 +0000\n"
+            "message:\n"
+            "  message\n"
+        )
+        for spec in ["-1", "last:1", "last:"]:
+            output, error = self.run_bzr(["log", "-r", spec, "gitr"])
+            self.assertEqual(error, "")
+            self.assertEqual(output, expected)
+
+    def test_switch(self):
+        self.repo.refs[b"refs/heads/other"] = self.repo.head()
+        output, error = self.run_bzr(["switch", "-d", "gitr", "other"])
+        self.assertEqual(output, "")
+        self.assertEqual(
+            error,
+            "Tree is up to date at revision git-v1:"
+            + self.repo.head().decode("ascii")
+            + ".\nSwitched to branch other\n",
+        )
+
     def test_version_info_rio(self):
         output, error = self.run_bzr(["version-info", "--rio", "gitr"])
         self.assertEqual(error, "")

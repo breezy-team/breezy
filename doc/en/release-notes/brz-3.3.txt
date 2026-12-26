@@ -469,6 +469,10 @@ brz 3.3.27
    ``last:1``.  Case-insensitive, so ``brz diff -r 15..HEAD`` works too.
    (#84667, Jelmer Vernooĳ)
 
+ * ``-r -N`` and ``-r last:N`` now work in a shallow git clone, and
+   ``annotate``, ``info``, ``revision-info``, ``switch``, ``uncommit``
+   and ``replay -r`` no longer crash there. (Zainab Mehmut)
+
  * ``brz diff`` now uses the local timezone for the timestamps in
    patch headers, matching what ``brz log`` reports, instead of
    always rendering them in UTC.
