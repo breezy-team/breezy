@@ -16,6 +16,8 @@
 
 """Tests for branch break-lock behaviour."""
 
+import sys
+
 from breezy import branch as _mod_branch
 from breezy import errors, tests, ui
 from breezy.tests import per_branch
@@ -59,6 +61,12 @@ class TestBreakLock(per_branch.TestCaseWithBranch):
         # break_lock when locked should unlock the branch and repo
         self.branch.lock_write()
         ui.ui_factory = ui.CannedInputUIFactory([True] * 4)
+        if sys.platform == "win32" and "Git" in type(self.branch).__name__:
+            self.branch.unlock()
+            raise tests.TestNotApplicable(
+                "Windows cannot break a git ref lock from another instance "
+                "while the holder keeps its handle open"
+            )
         try:
             self.unused_branch.break_lock()
         except NotImplementedError:
