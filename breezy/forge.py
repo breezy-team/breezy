@@ -112,6 +112,13 @@ class SourceNotDerivedFromTarget(errors.BzrError):
         )
 
 
+MERGE_METHOD_MERGE = "merge"
+MERGE_METHOD_REBASE = "rebase"
+MERGE_METHOD_SQUASH = "squash"
+
+MERGE_METHODS = [MERGE_METHOD_MERGE, MERGE_METHOD_REBASE, MERGE_METHOD_SQUASH]
+
+
 class MergeProposal:
     """A merge proposal.
 
@@ -193,8 +200,20 @@ class MergeProposal:
         """
         raise NotImplementedError(self.is_closed)
 
-    def merge(self, commit_message=None, auto=False):
-        """Merge this merge proposal."""
+    def merge(
+        self,
+        commit_message=None,
+        auto=False,
+        method=MERGE_METHOD_MERGE,
+        remove_source_branch: bool = False,
+    ):
+        """Merge this merge proposal.
+
+        :param commit_message: Optional commit message.
+        :param auto: Merge automatically once the forge allows it.
+        :param method: One of the MERGE_METHOD_* constants.
+        :param remove_source_branch: Delete the source branch after merging.
+        """
         raise NotImplementedError(self.merge)
 
     def can_be_merged(self):
