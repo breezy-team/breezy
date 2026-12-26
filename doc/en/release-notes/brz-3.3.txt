@@ -403,6 +403,11 @@ brz 3.3.27
    ``authentication.conf`` ``[proxy]`` section.
    (#802908, Jelmer Vernooĳ)
 
+ * http: When an HTTPS proxy refuses the ``CONNECT`` request, brz no
+   longer fails with ``AttributeError: 'HTTPSHandler' object has no
+   attribute 'host'``. It now reports a connection error that names
+   the host and the proxy. (Zainab Mehmut)
+
  * Reword the "Doing on-the-fly conversion" warning to point at
    ``brz upgrade`` explicitly, instead of just saying "upgrade the
    repositories to the same format".
