@@ -974,6 +974,11 @@ brz 3.3.27
    ``bugs``) remain managed by brz.
    (#86652, Jelmer Vernooĳ)
 
+ * ``brz pull`` prints a warning when the working tree still has
+   unresolved conflicts after a successful pull, so they are not
+   silently carried through to the next commit.
+   (#290350, Jelmer Vernooĳ)
+
  * Resolving an ``lp:`` URL when all candidate URLs require a
    Launchpad login and none is configured now suggests
    ``brz launchpad-login`` instead of raising the opaque
