@@ -983,6 +983,10 @@ brz 3.3.27
    to get this was a Python one-liner.
    (#83874, Jelmer Vernooĳ)
 
+ * ``brz touching-revisions`` no longer crashes on a file that was not
+   committed yet, and only lists changes that were committed.
+   (Jelmer Vernooĳ)
+
  * ``brz serve`` now prints a ``note``-level line (``accepted connection
    from HOST:PORT``) for each incoming smart-server connection, so you
    can see who pulled from your transient server.
