@@ -20,7 +20,7 @@
 import stat
 
 from dulwich.diff_tree import TreeChange as DulwichTreeChange
-from dulwich.objects import Blob, TreeEntry
+from dulwich.objects import ZERO_SHA, Blob, Tree, TreeEntry
 
 from breezy.bzr.inventorytree import InventoryTreeChange as TreeChange
 from breezy.delta import TreeDelta
@@ -115,6 +115,105 @@ class ChangesFromGitChangesTests(TestCase):
                     )
                 ]
             ),
+        )
+
+    def test_dir_replaced_by_file(self):
+        oldf = Blob.from_string(b"f")
+        oldd = Tree()
+        oldd.add(b"f", REG_MODE, oldf.id)
+        newd = Blob.from_string(b"d")
+        changes = [
+            DulwichTreeChange(
+                type="delete",
+                old=TreeEntry(b"d", stat.S_IFDIR, oldd.id),
+                new=None,
+            ),
+            DulwichTreeChange(
+                type="delete",
+                old=TreeEntry(b"d/f", REG_MODE, oldf.id),
+                new=None,
+            ),
+            DulwichTreeChange(
+                type="add",
+                old=None,
+                new=TreeEntry(b"d", REG_MODE, newd.id),
+            ),
+        ]
+        self.assertEqual(
+            [
+                TreeChange(
+                    b"git:d",
+                    ("d", None),
+                    True,
+                    (True, False),
+                    (b"TREE_ROOT", None),
+                    ("d", None),
+                    ("directory", None),
+                    (False, None),
+                    False,
+                ),
+                TreeChange(
+                    b"git:d/f",
+                    ("d/f", None),
+                    True,
+                    (True, False),
+                    (b"git:d", None),
+                    ("f", None),
+                    ("file", None),
+                    (False, None),
+                    False,
+                ),
+                TreeChange(
+                    b"git:d",
+                    (None, "d"),
+                    True,
+                    (False, True),
+                    (None, b"TREE_ROOT"),
+                    (None, "d"),
+                    (None, "file"),
+                    (None, False),
+                    False,
+                ),
+            ],
+            self.transform(changes),
+        )
+        self.assertEqual(
+            [
+                TreeChange(
+                    b"git:d",
+                    ("d", None),
+                    True,
+                    (True, False),
+                    (b"TREE_ROOT", None),
+                    ("d", None),
+                    ("directory", None),
+                    (False, None),
+                    False,
+                ),
+                TreeChange(
+                    b"git:d/f",
+                    ("d/f", None),
+                    True,
+                    (True, False),
+                    (b"git:d", None),
+                    ("f", None),
+                    ("file", None),
+                    (False, None),
+                    False,
+                ),
+                TreeChange(
+                    None,
+                    (None, "d"),
+                    True,
+                    (False, False),
+                    (None, b"TREE_ROOT"),
+                    (None, "d"),
+                    (None, "file"),
+                    (None, False),
+                    False,
+                ),
+            ],
+            self.transform(changes, target_extras={b"d"}),
         )
 
     def test_rename_no_changes(self):
@@ -700,6 +799,38 @@ class DeltaFromGitChangesTests(TestCase):
                 ("a", "a"),
                 ("file", "symlink"),
                 (False, False),
+                False,
+            )
+        )
+        self.assertEqual(expected_delta, delta)
+
+    def test_ephemeral_missing_entry_ignored(self):
+        oldf = Blob.from_string(b"f")
+        delta = self.transform(
+            [
+                DulwichTreeChange(
+                    type="delete",
+                    old=TreeEntry(b"d/f", REG_MODE, oldf.id),
+                    new=None,
+                ),
+                DulwichTreeChange(
+                    type="add",
+                    old=None,
+                    new=TreeEntry(b"d/f", 0, ZERO_SHA),
+                ),
+            ]
+        )
+        expected_delta = TreeDelta()
+        expected_delta.removed.append(
+            TreeChange(
+                b"git:d/f",
+                ("d/f", None),
+                True,
+                (True, False),
+                (b"git:d", None),
+                ("f", None),
+                ("file", None),
+                (False, None),
                 False,
             )
         )
