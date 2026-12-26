@@ -634,6 +634,9 @@ brz 3.3.27
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
 
+ * ``brz commit -F`` no longer crashes if the message file has CRLF line
+   endings. (Jelmer Vernooĳ)
+
  * ``brz unknowns`` now prints paths verbatim instead of wrapping
    names with "unusual" characters (spaces, ``+``, ``#``, ...) in
    double quotes, matching ``brz modified`` and ``brz added``.

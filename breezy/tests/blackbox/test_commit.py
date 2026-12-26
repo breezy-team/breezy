@@ -215,6 +215,14 @@ brz: ERROR: No changes to commit.\
         finally:
             osutils.get_terminal_encoding = default_get_terminal_enc
 
+    def test_message_file_crlf(self):
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([("a", b"a"), ("msg", b"line one\r\nline two\r\n")])
+        tree.add("a")
+        self.run_bzr(["commit", "-F", "msg", "a"])
+        rev = tree.branch.repository.get_revision(tree.last_revision())
+        self.assertEqual("line one\nline two\n", rev.message)
+
     def test_non_ascii_file_unversioned_utf8(self):
         self.requireFeature(features.UnicodeFilenameFeature)
         tree = self.make_branch_and_tree(".")
