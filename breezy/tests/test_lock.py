@@ -22,6 +22,20 @@ from dromedary import errors as transport_errors
 from .. import lock, tests
 
 
+class TestLockFunctions(tests.TestCaseInTempDir):
+    def setUp(self):
+        super().setUp()
+        self.build_tree(["a-lock-file"])
+
+    def test_read_lock(self):
+        r_lock = lock.ReadLock("a-lock-file")
+        r_lock.unlock()
+
+    def test_write_lock(self):
+        w_lock = lock.WriteLock("a-lock-file")
+        w_lock.unlock()
+
+
 class TestOSLock(tests.TestCaseInTempDir):
     read_lock = _transport_rs.ReadLock
     write_lock = _transport_rs.WriteLock

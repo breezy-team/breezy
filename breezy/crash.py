@@ -237,7 +237,7 @@ def _write_apport_report_to_file(exc_info):
     pr["Locale"] = os.environ.get("LANG", "C")
     pr["BrzPlugins"] = _format_plugin_list()
     pr["PythonLoadedModules"] = _format_module_list()
-    pr["BrzDebugFlags"] = pprint.pformat(debug.debug_flags)
+    pr["BrzDebugFlags"] = pprint.pformat(debug.get_debug_flags())
 
     # actually we'd rather file directly against the upstream product, but
     # apport does seem to count on there being one in there; we might need to

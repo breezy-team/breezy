@@ -138,6 +138,10 @@ Bug Fixes
    label that neither the repository nor its organization has.
    (Zainab Mehmut)
 
+ * Fix the use of debug flags in ``breezy.lock.ReadLock`` and ``WriteLock``,
+   apport crash reports and the progress bar, which failed with an
+   ``AttributeError``. (#2193778, Jelmer Vernooĳ)
+
  * launchpad: Fix authorization engine creation against newer
    launchpadlib, which made ``Launchpad.authorization_engine_factory``
    take keyword arguments only. Enumerating forges raised ``TypeError``

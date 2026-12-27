@@ -55,7 +55,7 @@ def ReadLock(path):
     Returns:
         A read lock instance.
     """
-    return _transport_rs.ReadLock(path, "strict_locks" in debug.debug_flags)
+    return _transport_rs.ReadLock(path, debug.debug_flag_enabled("strict_locks"))
 
 
 def WriteLock(path):
@@ -67,7 +67,7 @@ def WriteLock(path):
     Returns:
         A write lock instance.
     """
-    return _transport_rs.WriteLock(path, "strict_locks" in debug.debug_flags)
+    return _transport_rs.WriteLock(path, debug.debug_flag_enabled("strict_locks"))
 
 
 LockToken = bytes
