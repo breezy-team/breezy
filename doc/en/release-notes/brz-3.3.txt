@@ -1105,6 +1105,8 @@ brz 3.3.27
    works without a prior ``mkdir -p``.
    (#655341, Jelmer Vernooĳ)
 
+ * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
+   (Jelmer Vernooĳ)
 
 brz 3.3.26
 ##########

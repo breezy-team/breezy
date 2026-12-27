@@ -371,6 +371,10 @@ class HookPoint:
         for entry in entries_to_remove:
             self._callbacks.remove(entry)
 
+    def clear(self):
+        """Uninstall all callbacks."""
+        self._callbacks.clear()
+
     def __iter__(self):
         return (callback.get_obj() for callback, name in self._callbacks)
 
