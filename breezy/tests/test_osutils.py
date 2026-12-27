@@ -216,6 +216,15 @@ class TestDeleteAny(tests.TestCaseInTempDir):
         osutils.delete_any("f")
         osutils.delete_any("d")
 
+    def test_delete_any_symlink_to_directory(self):
+        self.requireFeature(features.SymlinkFeature(self.test_dir))
+        self.build_tree(["d/", "d/f"])
+        os.symlink("d", "link")
+
+        osutils.delete_any("link")
+        self.assertFalse(os.path.lexists("link"))
+        self.assertPathExists("d/f")
+
 
 class TestUmask(tests.TestCaseInTempDir):
     def test_get_umask(self):

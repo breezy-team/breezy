@@ -145,6 +145,9 @@ Bug Fixes
  * The quilt plugin's hook that (un)applies patches before a merge now runs;
    it was installed on a hook point that does not exist. (Jelmer Vernooĳ)
 
+ * Fix commands that delete a symlink to a directory, such as ``brz rm``,
+   which failed with "Not a directory". (#2194090, Jelmer Vernooĳ)
+
  * Hooks installed lazily for ``breezy.forge.MergeProposalBuilder.hooks``
    now reach it. (Jelmer Vernooĳ)
 

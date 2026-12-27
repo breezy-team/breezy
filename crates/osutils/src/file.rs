@@ -207,7 +207,14 @@ pub fn delete_any<P: AsRef<Path>>(path: P) -> std::io::Result<()> {
         // - unlink raises different exceptions on different OSes (linux: EISDIR, win32:
         // EACCES, OSX: EPERM) when invoked on a directory.
 
-        if path.is_dir() {
+        let file_type = std::fs::symlink_metadata(path)?.file_type();
+        #[cfg(windows)]
+        let is_dir =
+            file_type.is_dir() || std::os::windows::fs::FileTypeExt::is_symlink_dir(&file_type);
+        #[cfg(not(windows))]
+        let is_dir = file_type.is_dir();
+
+        if is_dir {
             std::fs::remove_dir(path)
         } else {
             std::fs::remove_file(path)
