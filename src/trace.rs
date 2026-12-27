@@ -3,6 +3,7 @@ use std::fs::{File, OpenOptions};
 use std::io::Read;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::sync::RwLock;
 
@@ -175,6 +176,7 @@ pub struct BreezyTraceLogger<F> {
     file: Mutex<F>,
     start_time: chrono::DateTime<chrono::Local>,
     short: bool,
+    failing: AtomicBool,
 }
 
 impl<F: Write> BreezyTraceLogger<F> {
@@ -184,8 +186,14 @@ impl<F: Write> BreezyTraceLogger<F> {
     ///
     /// * `file` - The file to write log messages to.
     /// * `short` - If true, use a shorter log format without timestamps.
-    pub fn new(mut file: F, short: bool) -> Self {
+    pub fn new(file: F, short: bool) -> Self {
         let start_time = chrono::Local::now();
+        let logger = Self {
+            file: Mutex::new(file),
+            short,
+            start_time,
+            failing: AtomicBool::new(false),
+        };
         if !short {
             let start_time = breezy_osutils::time::format_local_date(
                 start_time.timestamp(),
@@ -194,14 +202,9 @@ impl<F: Write> BreezyTraceLogger<F> {
                 None,
                 true,
             );
-            file.write_all((start_time + "\n").as_bytes())
-                .expect("failed to write to trace file");
+            logger.write_entry(&(start_time + "\n"));
         }
-        Self {
-            file: Mutex::new(file),
-            short,
-            start_time,
-        }
+        logger
     }
 
     /// Writes a message to the log file with a timestamp.
@@ -211,16 +214,31 @@ impl<F: Write> BreezyTraceLogger<F> {
     /// * `msg` - The message to log.
     pub fn mutter(&self, msg: &str) {
         let elapsed = chrono::Local::now().signed_duration_since(self.start_time);
-
-        let mut file = self.file.lock().unwrap();
-        writeln!(
-            file,
-            "{:.3}  {msg}",
+        self.write_entry(&format!(
+            "{:.3}  {msg}\n",
             elapsed.num_seconds() as f64 + elapsed.num_microseconds().unwrap() as f64 / 1_000_000.0
-        )
-        .expect("failed to write to trace file");
+        ));
+    }
 
-        file.flush().expect("failed to flush trace file");
+    /// Writes an entry to the log file.
+    ///
+    /// Failing to log should not make the operation that is being logged fail,
+    /// so only warn about it, once until writing works again.
+    fn write_entry(&self, entry: &str) {
+        let result = {
+            let mut file = self.file.lock().unwrap();
+            file.write_all(entry.as_bytes()).and_then(|()| file.flush())
+        };
+        match result {
+            Ok(()) => self.failing.store(false, Ordering::Relaxed),
+            Err(e) => {
+                // The warning can end up in this logger as well, so mark it as
+                // failing first.
+                if !self.failing.swap(true, Ordering::Relaxed) {
+                    warn!(target: "brz", "failed to write to trace file: {}", e);
+                }
+            }
+        }
     }
 }
 
@@ -262,27 +280,16 @@ impl<F: Write + Send> log::Log for BreezyTraceLogger<F> {
                 log::Level::Trace => "TRACE",
             };
             if self.short {
-                self.file
-                    .lock()
-                    .unwrap()
-                    .write_all(format!("{:>8}  {}\n", level, record.args()).as_bytes())
-                    .expect("failed to write to trace file");
+                self.write_entry(&format!("{:>8}  {}\n", level, record.args()));
             } else {
-                self.file
-                    .lock()
-                    .unwrap()
-                    .write_all(
-                        format!(
-                            "[{:5}] {}.{:03} {}: {}\n",
-                            std::process::id(),
-                            now.format("%Y-%m-%d %H:%M:%S"),
-                            now.timestamp_subsec_millis(),
-                            level,
-                            record.args()
-                        )
-                        .as_bytes(),
-                    )
-                    .expect("failed to write to trace file");
+                self.write_entry(&format!(
+                    "[{:5}] {}.{:03} {}: {}\n",
+                    std::process::id(),
+                    now.format("%Y-%m-%d %H:%M:%S"),
+                    now.timestamp_subsec_millis(),
+                    level,
+                    record.args()
+                ));
             }
         }
     }

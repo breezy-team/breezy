@@ -24,7 +24,7 @@ import os
 import re
 import sys
 import tempfile
-from io import StringIO
+from io import BytesIO, StringIO
 
 from .. import debug, errors, trace
 from ..trace import (
@@ -265,6 +265,27 @@ class TestTrace(TestCase):
         )
         # this frame should be the final one
         self.assertEndsWith(log, ' "a string")\n')
+
+    def test_mutter_write_failure(self):
+        """A failed write is reported, and later messages are still written."""
+
+        class FailingFile(BytesIO):
+            failing = False
+
+            def write(self, data):
+                if self.failing:
+                    raise OSError(errno.ENOSPC, "No space left on device")
+                return super().write(data)
+
+        f = FailingFile()
+        memento = push_log_file(f)
+        self.addCleanup(pop_log_file, memento)
+        f.failing = True
+        mutter("lost")
+        logging.getLogger("brz").debug("lost as well")
+        f.failing = False
+        mutter("kept")
+        self.assertEqual(["kept"], re.findall("lost|kept", f.getvalue().decode()))
 
     def test_mutter_never_fails(self):
         """Even with unencodable input mutter should not raise errors."""
