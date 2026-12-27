@@ -878,6 +878,10 @@ brz 3.3.27
    ``pre_change_branch_tip``, ``merge_file_content``, etc.) versus
    the post-event observer hooks.  (#247847, Jelmer Vernooĳ)
 
+ * git: The error for a ref that is already locked now names the ref and the
+   lock file as plain text, rather than showing a bytes object and a tuple.
+   (#2193735, Jelmer Vernooĳ)
+
  * ``brz pull`` accepts ``--log-format`` to override the formatter
    used for the verbose listing of pulled revisions, matching
    ``brz log``'s ``--log-format``. (#53872, Jelmer Vernooĳ)
