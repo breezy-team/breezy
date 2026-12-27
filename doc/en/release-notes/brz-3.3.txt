@@ -603,6 +603,11 @@ brz 3.3.27
    and ``find-merge-base`` commands so they show up in ``brz help``.
    (#748141, Jelmer Vernooĳ)
 
+ * ``brz help pull`` now warns that ``--overwrite`` discards local
+   commits not in the source branch; the previous wording ("replace
+   your local changes") left users thinking only working-tree
+   changes were affected.  (#800771, Jelmer Vernooĳ)
+
  * ``trace.mutter`` no longer re-raises when the underlying trace
    file is closed or returns ``[Errno 22] Invalid argument``; this
    stops a closed stderr (common when breezy is embedded in a GUI)

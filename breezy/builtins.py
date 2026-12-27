@@ -1355,6 +1355,9 @@ class cmd_pull(Command):
     match the remote one, use pull --overwrite. This will work even if the two
     branches have diverged.
 
+    WARNING: ``pull --overwrite`` discards any local commits not in the source
+    branch. Use ``brz merge`` instead if you want to keep them.
+
     If there is no default location set, the first pull will set it (use
     --no-remember to avoid setting it). After that, you can omit the
     location to use the default.  To change the default, use --remember. The
