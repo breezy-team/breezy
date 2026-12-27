@@ -111,6 +111,10 @@ Bug Fixes
  * Includes the fixes released in the 3.3.x series through 3.3.27; see
    ``brz-3.3.txt`` for details.
 
+ * A failed write to ``brz.log``, for example on a full disk, now gives a
+   warning rather than a panic, and later messages are logged again once
+   writing works. (#2193497, Jelmer Vernooĳ)
+
  * When ``brz.log`` cannot be opened, for example when ``BRZ_LOG`` names a
    directory that does not exist, commands show their messages again and
    no longer end with ``TypeError`` and exit code 3. (Zainab Mehmut)
