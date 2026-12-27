@@ -514,7 +514,7 @@ class TextProgressView:
                 completion_fraction = (
                     self._last_task._overall_completion_fraction() or 0
                 )
-            if completion_fraction < self._fraction and debug.debug_flags_enabled(
+            if completion_fraction < self._fraction and debug.debug_flag_enabled(
                 "progress"
             ):
                 debug.set_trace()

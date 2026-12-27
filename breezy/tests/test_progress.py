@@ -93,6 +93,14 @@ class TestTextProgressView(tests.TestCase):
             out.getvalue(),
         )
 
+    def test_render_progress_backwards(self):
+        _out, view = self.make_view()
+        view.enable_bar = True
+        task = self.make_task(None, view, "reticulating splines", 10, 20)
+        view.show_progress(task)
+        task.current_cnt = 5
+        self.assertEqual("[####-               ] ", view._render_bar())
+
     def test_render_progress_nested(self):
         """Tasks proportionally contribute to overall progress."""
         _out, view = self.make_view()
