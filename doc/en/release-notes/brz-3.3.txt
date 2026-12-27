@@ -12,6 +12,10 @@ brz 3.3.27
 
  * Drop support for Python 3.10. (Jelmer Vernooĳ)
 
+ * gitlab: Listing or creating merge proposals for a project that has merge
+   requests turned off now raises ``MergeRequestsDisabled`` rather than
+   ``PermissionDenied``. (Jelmer Vernooĳ)
+
  * user guide: the "Resolving conflicts" chapter now documents the
    ``bzr.mergetool.<name>`` configuration keys and the ``{base}``,
    ``{this}``, ``{other}``, ``{result}``, and ``{this_temp}``

@@ -154,6 +154,23 @@ class ForkingDisabled(errors.BzrError):
         self.project = project
 
 
+class MergeRequestsDisabled(errors.BzrError):
+    _fmt = "Merge requests on project %(project)s are disabled."
+
+    def __init__(self, project):
+        self.project = project
+
+
+def _check_merge_requests_enabled(project):
+    """Raise MergeRequestsDisabled if a project takes no merge requests.
+
+    GitLab answers requests for the merge requests of such a project with a
+    plain 403.
+    """
+    if project.get("merge_requests_enabled") is False:
+        raise MergeRequestsDisabled(project["path_with_namespace"])
+
+
 class MergeRequestConflict(Exception):
     """Raised when a merge requests conflicts."""
 
@@ -888,6 +905,7 @@ class GitLab(Forge):
             raise DifferentGitLabInstances(source_host, target_host)
         source_project = self._get_project(source_project_name)
         target_project = self._get_project(target_project_name)
+        _check_merge_requests_enabled(target_project)
         state = mp_status_to_status(status)
         for mr in self._list_merge_requests(project=target_project["id"], state=state):
             if (
@@ -1074,6 +1092,7 @@ class GitlabMergeProposalBuilder(MergeProposalBuilder):
         # Note that commit_message is ignored, since Gitlab doesn't support it.
         source_project = self.gl._get_project(self.source_project_name)
         target_project = self.gl._get_project(self.target_project_name)
+        _check_merge_requests_enabled(target_project)
         if title is None:
             title = determine_title(description)
         if work_in_progress:
