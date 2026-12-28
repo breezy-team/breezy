@@ -30,6 +30,7 @@ from ...forge import (
     MergeProposal,
     MergeProposalBuilder,
     MergeProposalExists,
+    MergeRequestsDisabled,
     NoSuchProject,
     PrerequisiteBranchUnsupported,
     SourceNotDerivedFromTarget,
@@ -149,13 +150,6 @@ class GitLabConflict(errors.BzrError):
 
 class ForkingDisabled(errors.BzrError):
     _fmt = "Forking on project %(project)s is disabled."
-
-    def __init__(self, project):
-        self.project = project
-
-
-class MergeRequestsDisabled(errors.BzrError):
-    _fmt = "Merge requests on project %(project)s are disabled."
 
     def __init__(self, project):
         self.project = project

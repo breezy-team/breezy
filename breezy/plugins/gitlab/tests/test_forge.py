@@ -22,13 +22,12 @@ from breezy.errors import (
     TooManyRedirections,
     UnexpectedHttpStatus,
 )
-from breezy.forge import MergeProposalExists, NoSuchProject
+from breezy.forge import MergeProposalExists, MergeRequestsDisabled, NoSuchProject
 from breezy.plugins.gitlab import forge
 from breezy.plugins.gitlab.forge import (
     GitLab,
     GitLabConflict,
     GitlabMergeProposalBuilder,
-    MergeRequestsDisabled,
     NotGitLabUrl,
     NotMergeRequestUrl,
     _https_url,
