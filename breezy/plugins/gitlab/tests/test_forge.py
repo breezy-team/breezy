@@ -27,6 +27,8 @@ from breezy.plugins.gitlab import forge
 from breezy.plugins.gitlab.forge import (
     GitLab,
     GitLabConflict,
+    GitlabMergeProposalBuilder,
+    MergeRequestsDisabled,
     NotGitLabUrl,
     NotMergeRequestUrl,
     _https_url,
@@ -289,6 +291,50 @@ class ConflictTests(TestCase):
             "group/proj",
         )
         self.assertEqual(mr["web_url"], e.existing_proposal.get_web_url())
+
+
+class FakeBranch:
+    def __init__(self, user_url, name):
+        self.user_url = user_url
+        self.name = name
+
+
+class MergeRequestsDisabledTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.source = FakeBranch("https://gitlab.example.com/fork/proj", "fix")
+        self.target = FakeBranch("https://gitlab.example.com/group/proj", "main")
+        base = "https://gitlab.example.com/api/v4/projects/"
+        self.gl = GitLab(
+            FakeTransport(
+                {
+                    base + "fork%2Fproj": FakeResponse(
+                        200, b'{"id": 2, "path_with_namespace": "fork/proj"}'
+                    ),
+                    base + "group%2Fproj": FakeResponse(
+                        200,
+                        b'{"id": 1, "path_with_namespace": "group/proj", '
+                        b'"merge_requests_enabled": false}',
+                    ),
+                }
+            ),
+            "token",
+        )
+
+    def test_iter_proposals(self):
+        e = self.assertRaises(
+            MergeRequestsDisabled,
+            list,
+            self.gl.iter_proposals(self.source, self.target, "open"),
+        )
+        self.assertEqual("group/proj", e.project)
+
+    def test_create_proposal(self):
+        builder = GitlabMergeProposalBuilder(self.gl, self.source, self.target)
+        e = self.assertRaises(
+            MergeRequestsDisabled, builder.create_proposal, "Fix a thing"
+        )
+        self.assertEqual("group/proj", e.project)
 
 
 class DeleteProjectTests(TestCase):
