@@ -2945,6 +2945,28 @@ class TestCaseWithMemoryTransport(TestCase):
         except errors.UninitializableFormat as err:
             raise TestSkipped(f"Format {format} is not initializable.") from err
 
+    def upgrade_recommendations(self, format, *relpaths):
+        """Return the text recommending an upgrade of each location.
+
+        Args:
+          format: Name of the control directory format in use there
+          relpaths: Locations, in the order they are reported
+        """
+        repository_format = controldir.format_registry.make_controldir(
+            format
+        ).repository_format
+        return "".join(
+            ui.ui_factory.format_user_warning(
+                "recommend_upgrade",
+                {
+                    "current_format_name": repository_format.get_format_description(),
+                    "basedir": self.get_transport(relpath).base,
+                },
+            )
+            + "\n"
+            for relpath in relpaths
+        )
+
     def make_repository(self, relpath, shared=None, format=None):
         """Create a repository on our default transport at relpath.
 

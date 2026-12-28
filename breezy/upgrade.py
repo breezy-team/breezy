@@ -183,13 +183,21 @@ def smart_upgrade(control_dirs, format, clean_up=False, dry_run=False):
     all_attempted = []
     all_succeeded = []
     all_exceptions = []
-    for control_dir in control_dirs:
-        attempted, succeeded, exceptions = _smart_upgrade_one(
-            control_dir, format, clean_up=clean_up, dry_run=dry_run
-        )
-        all_attempted.extend(attempted)
-        all_succeeded.extend(succeeded)
-        all_exceptions.extend(exceptions)
+    # The user is already upgrading, so don't tell them to.
+    suppressed_warnings = ui.ui_factory.suppressed_warnings
+    saved_warning = "recommend_upgrade" in suppressed_warnings
+    suppressed_warnings.add("recommend_upgrade")
+    try:
+        for control_dir in control_dirs:
+            attempted, succeeded, exceptions = _smart_upgrade_one(
+                control_dir, format, clean_up=clean_up, dry_run=dry_run
+            )
+            all_attempted.extend(attempted)
+            all_succeeded.extend(succeeded)
+            all_exceptions.extend(exceptions)
+    finally:
+        if not saved_warning:
+            suppressed_warnings.discard("recommend_upgrade")
     return all_attempted, all_succeeded, all_exceptions
 
 

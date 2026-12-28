@@ -265,6 +265,21 @@ class DefaultControlComponentFormatTests(tests.TestCase):
             ui.ui_factory.stderr.getvalue(),
         )
 
+    def test_recommend_upgrade_once_per_location(self):
+        ui.ui_factory = tests.TestUIFactory()
+        format = OldControlComponentFormat()
+        for basedir in ["a", "b", "a"]:
+            format.check_support_status(allow_unsupported=False, basedir=basedir)
+        self.assertEqual(
+            "".join(
+                "An old format that is slow is deprecated and a better format "
+                "is available.\nIt is recommended that you upgrade by running "
+                f"the command\n  brz upgrade {basedir}\n"
+                for basedir in ["a", "b"]
+            ),
+            ui.ui_factory.stderr.getvalue(),
+        )
+
 
 class IsControlFilenameTest(tests.TestCase):
     def test_is_bzrdir(self):
