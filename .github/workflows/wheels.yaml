@@ -78,9 +78,6 @@ jobs:
           profile: minimal
           toolchain: nightly
           override: true
-      - name: Install native dependencies (MacOS)
-        run: brew install swig gpgme
-        if: runner.os == 'macOS'
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
