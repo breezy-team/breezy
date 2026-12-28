@@ -199,7 +199,7 @@ class TestTagging(TestCaseWithTransport):
         tree.commit(allow_pointless=True, message="first", rev_id=b"first-revid")
         self.run_bzr("tag -rrevid:first-revid -d branch mytag")
         _out, err = self.run_bzr("untag -d branch mytag")
-        self.assertContainsRe(err, r"Deleted tag mytag\.")
+        self.assertEqual("Deleted tag mytag.\n", err)
         self.assertEqual({}, Branch.open("branch").tags.get_tag_dict())
 
     def test_branch_push_pull_merge_copies_tags(self):

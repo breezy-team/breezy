@@ -72,9 +72,11 @@ class TestTrace(TestCase):
             raise socket.gaierror(-2, "Name or service not known")
         except socket.gaierror:
             err = _format_exception()
-        self.assertContainsRe(err, r"DNS lookup failed")
-        self.assertContainsRe(err, r"network connection")
-        self.assertNotIn("Breezy has encountered an internal error", err)
+        self.assertEqual(
+            "brz: ERROR: DNS lookup failed: [Errno -2] Name or service not known\n"
+            "Check your network connection and the host name.\n",
+            err,
+        )
 
     def test_format_interrupt_exception(self):
         try:

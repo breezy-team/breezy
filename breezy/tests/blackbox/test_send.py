@@ -109,8 +109,9 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         self.assertBundleContains([b"rev3"], [])
 
         err = self.run_send(["--remember"], rc=3)[1]
-        self.assertContainsRe(
-            err, "--remember requires a branch or --mail-to to be specified."
+        self.assertEqual(
+            "brz: ERROR: --remember requires a branch or --mail-to to be specified.\n",
+            err,
         )
 
     def test_revision_branch_interaction(self):
