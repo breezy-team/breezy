@@ -8,6 +8,10 @@ on:
 
 env:
   PYO3_USE_ABI3_FORWARD_COMPATIBILITY: "1"
+  # Shared by define-matrix and build-wheels so the printed identifiers
+  # match what gets built.
+  CIBW_SKIP: "*musllinux* *-win32"
+  CIBW_ARCHS_MACOS: x86_64 arm64 universal2
 
 jobs:
   define-matrix:
@@ -35,7 +39,8 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" = "refs/heads/main" ]] || [[ "$GITHUB_REF" = "refs/heads/master" ]] || [[ "$GITHUB_REF" = "refs/tags/"* ]]; then
             echo 'linux=${{ steps.all-build-identifiers.outputs.linux }}' >> $GITHUB_OUTPUT
-            echo 'macos=${{ steps.all-build-identifiers.outputs.macos }}' >> $GITHUB_OUTPUT
+            # macOS runners are scarce, so build all of those wheels in one job.
+            echo 'macos=macosx' >> $GITHUB_OUTPUT
           else
             echo "linux=$(echo -n '${{ steps.all-build-identifiers.outputs.linux }}' | awk '{print $NF}')" >> $GITHUB_OUTPUT
             echo "macos=$(echo -n '${{ steps.all-build-identifiers.outputs.macos }}' | awk '{print $NF}')" >> $GITHUB_OUTPUT
@@ -43,8 +48,8 @@ jobs:
       - name: Output build identifiers
         id: json-identifiers
         run: |
-          echo "linux=$(echo -n '${{ steps.select-build-identifiers.outputs.linux }}' | jq -R -s -c 'split(" ") | map(select(length > 0)) | [.[] | {os: "ubuntu-latest", "build-identifier": .}]')" >> $GITHUB_OUTPUT
-          echo "macos=$(echo -n '${{ steps.select-build-identifiers.outputs.macos }}' | jq -R -s -c 'split(" ") | map(select(length > 0)) | [.[] | {os: "macos-latest", "build-identifier": .}]')" >> $GITHUB_OUTPUT
+          echo "linux=$(echo -n '${{ steps.select-build-identifiers.outputs.linux }}' | jq -R -s -c 'split(" ") | map(select(length > 0)) | [.[] | {os: (if endswith("aarch64") then "ubuntu-24.04-arm" else "ubuntu-latest" end), "build-identifier": .}]')" >> $GITHUB_OUTPUT
+          echo "macos=$(echo -n '${{ steps.select-build-identifiers.outputs.macos }}' | jq -R -s -c 'split(" ") | map(select(length > 0)) | [.[] | {os: "macos-15-intel", "build-identifier": .}]')" >> $GITHUB_OUTPUT
       - name: Merge build identifiers
         id: merged-identifiers
         run: |
@@ -65,31 +70,27 @@ jobs:
           python-version: '3.11'
       - name: Install native dependencies (Ubuntu)
         run: sudo apt-get update && sudo apt-get install -y libgpgme-dev libgpg-error-dev
-        if: "matrix.os == 'ubuntu-latest'"
+        if: runner.os == 'Linux'
       - name: set up rust
-        if: matrix.os != 'ubuntu'
+        if: runner.os != 'Linux'
         uses: actions-rs/toolchain@v1
         with:
           profile: minimal
           toolchain: nightly
           override: true
-      - name: Install native dependencies (MacOS)
-        run: brew install swig gpgme
-        if: "matrix.os == 'macos-latest'"
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install setuptools wheel 'cibuildwheel>=3.0'
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-        if: "matrix.os == 'ubuntu-latest'"
       - name: Build wheels
         run: python -m cibuildwheel --output-dir wheelhouse
         env:
-          CIBW_SKIP: "*musllinux* *-win32"
-          CIBW_ARCHS_MACOS: x86_64 arm64 universal2
+          CIBW_BUILD: "*${{ matrix.build-identifier }}*"
           CIBW_SKIP_LINUX: '*-musllinux_*'
           CIBW_ENVIRONMENT: 'PATH="$HOME/.cargo/bin:$PATH" PYO3_USE_ABI3_FORWARD_COMPATIBILITY="1" MACOSX_DEPLOYMENT_TARGET="10.15"'
+          # Statically link liblzma rather than the Homebrew dylib, whose
+          # minimum target outpaces MACOSX_DEPLOYMENT_TARGET and breaks delocate.
+          CIBW_ENVIRONMENT_MACOS: 'PATH="$HOME/.cargo/bin:$PATH" PYO3_USE_ABI3_FORWARD_COMPATIBILITY="1" MACOSX_DEPLOYMENT_TARGET="10.15" LZMA_API_STATIC="1"'
           CIBW_BEFORE_BUILD: >
             pip install -U setuptools-rust &&
             curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain=nightly --profile=minimal -y &&
@@ -99,7 +100,7 @@ jobs:
           CIBW_BEFORE_BUILD_MACOS: >
             pip install -U setuptools-rust &&
             curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain=nightly --profile=minimal -y &&
-            rustup target add x86_64-apple-darwin &&
+            rustup target add aarch64-apple-darwin &&
             rustup show
       - name: Upload wheels
         uses: actions/upload-artifact@v4
