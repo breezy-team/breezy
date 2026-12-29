@@ -1383,6 +1383,12 @@ class DiskTreeTransform(TreeTransformBase):
         os.mkdir(self._limbo_name(trans_id))
         unique_add(self._new_contents, trans_id, "directory")
 
+    def create_tree_reference(self, reference_revision, trans_id):
+        """Schedule creation of a new tree reference."""
+        os.mkdir(self._limbo_name(trans_id))
+        unique_add(self._new_reference_revision, trans_id, reference_revision)
+        unique_add(self._new_contents, trans_id, "tree-reference")
+
     def create_symlink(self, target, trans_id):
         """Schedule creation of a new symbolic link.
 
@@ -1860,6 +1866,7 @@ class InventoryTreeTransform(DiskTreeTransform):
             self._new_parent,
             new_file_id,
             self._new_executability,
+            self._new_reference_revision,
         ]:
             changed_ids.update(id_set)
         # removing implies a kind change
@@ -1920,8 +1927,8 @@ class InventoryTreeTransform(DiskTreeTransform):
                 if trans_id in self._new_reference_revision:
                     new_entry = inventory.TreeReference(
                         file_id,
-                        self._new_name[trans_id],
-                        self.final_file_id(self._new_parent[trans_id]),
+                        self.final_name(trans_id),
+                        parent_file_id,
                         None,
                         self._new_reference_revision[trans_id],
                     )
