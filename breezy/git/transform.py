@@ -1602,7 +1602,7 @@ class GitTreeTransform(DiskTreeTransform):
                     for (
                         submodule_path,
                         _submodule_url,
-                        _submodule_name,
+                        submodule_name,
                     ) in self._tree._submodule_config():
                         if decode_git_path(submodule_path) == path:
                             break

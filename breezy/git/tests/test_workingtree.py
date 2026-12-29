@@ -18,6 +18,7 @@
 """Tests for Git working trees."""
 
 import os
+import shutil
 import stat
 
 from dulwich.diff_tree import RenameDetector, tree_changes
@@ -104,6 +105,23 @@ class GitWorkingTreeTests(TestCaseWithTransport):
             entry = self.tree.index[b"asub"]
             self.assertEqual(entry.mode, S_IFGITLINK)
         self.assertEqual([], list(subtree.unknowns()))
+
+    def test_revert_missing_submodule(self):
+        subtree = self.make_branch_and_tree("asub", format="git")
+        subtree.commit("Empty commit")
+        self.build_tree_contents(
+            [
+                (
+                    ".gitmodules",
+                    '[submodule "sub"]\n\tpath = asub\n\turl = http://example.com/\n',
+                )
+            ]
+        )
+        self.tree.add([".gitmodules", "asub"])
+        self.tree.commit("Add submodule")
+        shutil.rmtree("asub")
+        self.tree.revert()
+        self.assertFileEqual("gitdir: ../.git/modules/sub\n", "asub/.git")
 
     def test_add_submodule_file(self):
         os.mkdir(".git/modules")
