@@ -1705,7 +1705,12 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                     self._versioned_dirs = None
         for _old_path, new_path, _file_id, ie in delta:
             if new_path is not None and ie.kind != "directory":
-                self._index_add_entry(new_path, ie.kind, executable=ie.executable)
+                self._index_add_entry(
+                    new_path,
+                    ie.kind,
+                    reference_revision=getattr(ie, "reference_revision", None),
+                    executable=ie.executable,
+                )
         self.flush()
         self._set_merges_from_parent_ids([])
 

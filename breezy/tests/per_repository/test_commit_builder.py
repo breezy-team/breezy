@@ -360,6 +360,32 @@ class TestCommitBuilder(per_repository.TestCaseWithRepository):
         except errors.UnsupportedOperation:
             return
 
+    def test_commit_missing_reference(self):
+        tree = self.make_branch_and_tree("tree")
+        if not tree.supports_tree_reference():
+            raise tests.TestNotApplicable("Tree format does not support references")
+        nested = self.make_reference("nested")
+        nested_revid = nested.last_revision()
+        with tree.transform() as transform:
+            trans_id = transform.new_directory("reference", transform.root, b"ref-id")
+            transform.set_tree_reference(nested_revid, trans_id)
+            transform.apply()
+        with tree.lock_write():
+            builder = tree.branch.get_commit_builder([])
+            try:
+                basis = tree.basis_tree()
+                with basis.lock_read():
+                    changes = list(tree.iter_changes(basis))
+                list(builder.record_iter_changes(tree, tree.last_revision(), changes))
+                builder.finish_inventory()
+                rev_id = builder.commit("commit missing reference")
+            except BaseException:
+                builder.abort()
+                raise
+        revtree = tree.branch.repository.revision_tree(rev_id)
+        with revtree.lock_read():
+            self.assertEqual(nested_revid, revtree.get_reference_revision("reference"))
+
     def _add_commit_renamed_check_changed(self, tree, name, expect_fs_hash=False):
         def rename():
             tree.rename_one(name, "new_" + name)

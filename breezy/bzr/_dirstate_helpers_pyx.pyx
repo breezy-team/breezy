@@ -1159,6 +1159,8 @@ cdef class ProcessEntryC:
             else:
                 # source and target are both versioned and disk file is present.
                 target_kind = path_info[2]
+                if target_kind == 'directory' and target_minikind == b't':
+                    target_kind = _kind_tree_reference
                 if target_kind == 'directory':
                     if path is None:
                         old_path = path = self.pathjoin(old_dirname, old_basename)
@@ -1301,6 +1303,9 @@ cdef class ProcessEntryC:
                 parent_id = None
             if path_info is not None:
                 # Present on disk:
+                target_kind = path_info[2]
+                if target_kind == 'directory' and target_minikind == b't':
+                    target_kind = _kind_tree_reference
                 if self.use_filesystem_for_exec:
                     # We need S_ISREG here, because we aren't sure if this
                     # is a file or not.
@@ -1315,7 +1320,7 @@ cdef class ProcessEntryC:
                        (False, True),
                        (None, parent_id),
                        (None, self.utf8_decode(entry[0][1], 'surrogateescape')[0]),
-                       (None, path_info[2]),
+                       (None, target_kind),
                        (None, target_exec)), True
             else:
                 # Its a missing file, report it as such.

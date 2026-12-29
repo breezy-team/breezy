@@ -62,6 +62,7 @@ from .osutils import (
     minimum_path_selection,
 )
 from .trace import is_quiet, mutter, note
+from .tree import MissingNestedTree
 from .urlutils import unescape_for_display
 
 
@@ -779,7 +780,12 @@ class Commit:
 
     def _commit_nested_tree(self, path):
         """Commit a nested tree."""
-        sub_tree = self.work_tree.get_nested_tree(path)
+        try:
+            sub_tree = self.work_tree.get_nested_tree(path)
+        except MissingNestedTree:
+            # e.g. a git submodule that is not checked out
+            mutter("not committing missing nested tree %s", path)
+            return self.work_tree.get_reference_revision(path)
         # FIXME: be more comprehensive here:
         # this works when both trees are in --trees repository,
         # but when both are bound to a different repository,

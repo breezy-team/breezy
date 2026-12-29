@@ -701,7 +701,12 @@ class Merger:
             hook(merge)
         if self.recurse == "down":
             for relpath in self.this_tree.iter_references():
-                sub_tree = self.this_tree.get_nested_tree(relpath)
+                try:
+                    sub_tree = self.this_tree.get_nested_tree(relpath)
+                except _mod_tree.MissingNestedTree:
+                    # e.g. a git submodule that is not checked out
+                    trace.warning("Not merging nested tree %s, it is missing.", relpath)
+                    continue
                 other_revision = self.other_tree.get_reference_revision(relpath)
                 if other_revision == sub_tree.last_revision():
                     continue

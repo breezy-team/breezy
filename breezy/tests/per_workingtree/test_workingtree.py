@@ -283,6 +283,20 @@ class TestWorkingTree(TestCaseWithWorkingTree):
         tree.revert(["hello.txt"])
         self.assertPathExists("hello.txt")
 
+    def test_revert_missing_tree_reference(self):
+        tree = self.make_branch_and_tree("tree")
+        if not tree.supports_tree_reference():
+            raise TestNotApplicable("Tree format does not support references")
+        subtree = self.make_branch_and_tree("tree/subtree")
+        sub_revid = subtree.commit("subtree")
+        tree.add_reference(subtree)
+        tree.commit("added subtree")
+        osutils.rmtree("tree/subtree")
+        tree.revert()
+        with tree.lock_read():
+            self.assertEqual(["subtree"], list(tree.iter_references()))
+            self.assertEqual(sub_revid, tree.get_reference_revision("subtree"))
+
     def test_versioned_files_not_unknown(self):
         tree = self.make_branch_and_tree(".")
         self.build_tree(["hello.txt"])

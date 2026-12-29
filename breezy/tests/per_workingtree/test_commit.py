@@ -501,6 +501,27 @@ class TestCommit(TestCaseWithWorkingTree):
         self.assertEqual(child_revid, subtree.last_revision())
         self.assertEqual(rev_id, tree.last_revision())
 
+    def test_nested_commit_missing(self):
+        tree = self.make_branch_and_tree("tree")
+        if not tree.supports_tree_reference():
+            raise tests.TestNotApplicable("Tree format does not support references")
+        nested = self.make_branch_and_tree("nested")
+        nested_revid = nested.commit("nested")
+        with tree.transform() as transform:
+            trans_id = transform.new_directory("subtree", transform.root, b"subtree-id")
+            transform.set_tree_reference(nested_revid, trans_id)
+            transform.apply()
+        tree.commit("commit missing nested tree")
+        basis = tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual(nested_revid, basis.get_reference_revision("subtree"))
+        self.build_tree_contents([("tree/a", b"content\n")])
+        tree.add(["a"])
+        tree.commit("commit other file with missing nested tree")
+        basis = tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual(nested_revid, basis.get_reference_revision("subtree"))
+
 
 class TestCommitProgress(TestCaseWithWorkingTree):
     def setUp(self):
