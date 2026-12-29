@@ -14,11 +14,13 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
-"""Tests for pushing revisions from Bazaar into Git."""
+"""Tests for pushing revisions into Git."""
+
+from dulwich.protocol import ZERO_SHA
 
 from ...branch import InterBranch
 from ...controldir import format_registry
-from ...repository import InterRepository
+from ...repository import InterRepository, Repository
 from ...tests import TestCaseWithTransport
 from ..interrepo import InterToGitRepository
 from ..mapping import BzrGitMappingExperimental, BzrGitMappingv1
@@ -212,3 +214,46 @@ class LocalBzrToGitPushTests(TestCaseWithTransport):
         git_refs = self.git_repo._git.refs.as_dict()
         self.assertIn(b"refs/tags/tag1", git_refs)
         self.assertIn(b"refs/tags/tag2", git_refs)
+
+
+class InterLocalGitRepositoryTests(TestCaseWithTransport):
+    def setUp(self):
+        super().setUp()
+        source = self.make_branch_and_tree("source", format="git")
+        self.revid = source.commit("one")
+        source.branch.tags.set_tag("only-in-source", self.revid)
+        source.controldir.sprout("target")
+        self.source = source.branch.repository
+        self.target = Repository.open("target")
+        refs = self.target._git.refs
+        del refs[b"refs/tags/only-in-source"]
+        self.sha = self.source.lookup_bzr_revision_id(self.revid)[0]
+        refs[b"refs/tags/old"] = self.sha
+
+    def fetch_refs(self, new_refs):
+        seen = []
+
+        def update_refs(old_refs):
+            seen.append(sorted(old_refs))
+            return new_refs
+
+        inter = InterRepository.get(self.source, self.target)
+        inter.fetch_refs(update_refs, lossy=False, overwrite=True)
+        return seen
+
+    def test_receives_target_refs(self):
+        self.assertEqual(
+            [[b"HEAD", b"refs/heads/master", b"refs/tags/old"]], self.fetch_refs({})
+        )
+
+    def test_delete_ref(self):
+        self.fetch_refs(
+            {
+                b"refs/tags/new": (self.sha, self.revid),
+                b"refs/tags/old": (ZERO_SHA, None),
+            }
+        )
+        self.assertEqual(
+            [b"HEAD", b"refs/heads/master", b"refs/tags/new"],
+            sorted(self.target._git.refs.as_dict()),
+        )
