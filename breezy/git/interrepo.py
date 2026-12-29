@@ -657,7 +657,7 @@ class InterGitGitRepository(InterFromGitRepository):
     """InterRepository that copies between Git repositories."""
 
     source: GitRepository
-    target: GitRepository
+    target: LocalGitRepository
 
     def _get_target_either_refs(self):
         ret = {}
@@ -692,7 +692,7 @@ class InterGitGitRepository(InterFromGitRepository):
             if git_sha == ZERO_SHA:
                 del self.target._git.refs[k]
             else:
-                self.target._git.refs[k] = git_sha  # type: ignore
+                self.target._git.refs[k] = git_sha
         new_refs = self.target.controldir.get_refs_container()
         return {}, old_refs, new_refs
 
