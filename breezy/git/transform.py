@@ -1599,14 +1599,16 @@ class GitTreeTransform(DiskTreeTransform):
                     st = osutils.lstat(full_path)
                     self._observed_sha1s[trans_id] = (o_sha1, st)
                 if trans_id in self._new_reference_revision:
+                    submodule_name = None
                     for (
                         submodule_path,
                         _submodule_url,
-                        submodule_name,
+                        name,
                     ) in self._tree._submodule_config():
                         if decode_git_path(submodule_path) == path:
+                            submodule_name = name
                             break
-                    else:
+                    if submodule_name is None:
                         trace.warning("unable to find submodule for path %s", path)
                         continue
                     submodule_transport = self._tree.controldir.control_transport.clone(
