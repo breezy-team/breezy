@@ -16,6 +16,10 @@ brz 3.3.27
    requests turned off now raises ``breezy.forge.MergeRequestsDisabled``
    rather than ``PermissionDenied``. (Jelmer Vernooĳ)
 
+ * git: When fetching refs between local repositories, base them on the
+   existing refs in the target rather than those in the source, and support
+   deleting refs. (Jelmer Vernooĳ)
+
  * git: Fix merging and committing when there are submodules that are
    not checked out, and reverting to a tree with submodules.
    (Jelmer Vernooĳ)
