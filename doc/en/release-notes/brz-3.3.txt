@@ -16,6 +16,10 @@ brz 3.3.27
    requests turned off now raises ``breezy.forge.MergeRequestsDisabled``
    rather than ``PermissionDenied``. (Jelmer Vernooĳ)
 
+ * git: Fix merging and committing when there are submodules that are
+   not checked out, and reverting to a tree with submodules.
+   (Jelmer Vernooĳ)
+
  * user guide: the "Resolving conflicts" chapter now documents the
    ``bzr.mergetool.<name>`` configuration keys and the ``{base}``,
    ``{this}``, ``{other}``, ``{result}``, and ``{this_temp}``

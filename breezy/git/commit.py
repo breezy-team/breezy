@@ -17,7 +17,7 @@
 
 """Support for committing in native Git working trees."""
 
-from dulwich.index import commit_tree, read_submodule_head
+from dulwich.index import commit_tree
 from dulwich.objects import Blob, Commit
 from dulwich.signature import SIGNATURE_FORMAT_OPENPGP, get_signature_vendor
 
@@ -118,8 +118,9 @@ class GitCommitBuilder(CommitBuilder):
                 entry.symlink_target = symlink_target
                 st = None
             elif change.kind[1] == "tree-reference":
-                sha = read_submodule_head(workingtree.abspath(change.path[1]))
+                # This is in the index if the submodule is not checked out.
                 reference_revision = workingtree.get_reference_revision(change.path[1])
+                sha = self.repository.lookup_bzr_revision_id(reference_revision)[0]
                 entry.reference_revision = reference_revision
                 st = None
             else:
