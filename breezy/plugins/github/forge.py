@@ -26,6 +26,9 @@ from ... import branch as _mod_branch
 from ...config import AuthenticationConfig
 from ...errors import PermissionDenied, UnexpectedHttpStatus
 from ...forge import (
+    MERGE_METHOD_MERGE,
+    MERGE_METHOD_REBASE,
+    MERGE_METHOD_SQUASH,
     Forge,
     ForgeLoginRequired,
     MergeProposal,
@@ -39,7 +42,7 @@ from ...forge import (
 )
 from ...git.urls import git_url_to_bzr_url
 from ...i18n import gettext
-from ...trace import note
+from ...trace import mutter, note
 from ...transport import get_transport_from_url
 
 GITHUB_HOST = "github.com"
@@ -214,13 +217,56 @@ class GitHubMergeProposal(MergeProposal):
     def can_be_merged(self):
         return self._pr["mergeable"]
 
-    def merge(self, commit_message=None, auto=False):
+    _MERGE_METHOD_GRAPHQL = {
+        MERGE_METHOD_MERGE: "MERGE",
+        MERGE_METHOD_REBASE: "REBASE",
+        MERGE_METHOD_SQUASH: "SQUASH",
+    }
+
+    def _delete_source_branch(self):
+        url = "{}/git/refs/heads/{}".format(
+            self._pr["head"]["repo"]["url"], urlutils.quote(self._pr["head"]["ref"])
+        )
+        response = self._gh._api_request("DELETE", url)
+        if response.status == 422:
+            raise ValidationFailed(json.loads(response.text))
+        if response.status != 204:
+            raise UnexpectedHttpStatus(
+                url, response.status, headers=response.getheaders()
+            )
+
+    def merge(
+        self,
+        commit_message=None,
+        auto=False,
+        method=MERGE_METHOD_MERGE,
+        remove_source_branch=False,
+    ):
+        if method not in self._MERGE_METHOD_GRAPHQL:
+            raise ValueError("unknown merge method {!r}".format(method))
         if auto:
+            if remove_source_branch:
+                raise NotImplementedError(
+                    "remove_source_branch is not supported with auto-merge"
+                )
+            if commit_message:
+                commit_headline, _, commit_body = commit_message.partition("\n")
+            else:
+                commit_headline = None
+                commit_body = None
+
             graphql_query = """
-mutation ($pullRequestId: ID!) {
+mutation (
+  $pullRequestId: ID!,
+  $mergeMethod: PullRequestMergeMethod,
+  $commitHeadline: String,
+  $commitBody: String
+) {
   enablePullRequestAutoMerge(input: {
     pullRequestId: $pullRequestId,
-    mergeMethod: MERGE
+    mergeMethod: $mergeMethod,
+    commitHeadline: $commitHeadline,
+    commitBody: $commitBody
   }) {
     pullRequest {
       autoMergeRequest {
@@ -235,7 +281,11 @@ mutation ($pullRequestId: ID!) {
 """
             try:
                 self._gh._graphql_request(
-                    graphql_query, pullRequestId=self._pr["node_id"]
+                    graphql_query,
+                    pullRequestId=self._pr["node_id"],
+                    mergeMethod=self._MERGE_METHOD_GRAPHQL[method],
+                    commitHeadline=commit_headline,
+                    commitBody=commit_body,
                 )
             except GraphqlErrors as e:
                 mutter("graphql errors: %r", e.errors)
@@ -249,7 +299,7 @@ mutation ($pullRequestId: ID!) {
                 raise Exception(first_error["message"])
         else:
             # https://developer.github.com/v3/pulls/#merge-a-pull-request-merge-button
-            data = {}
+            data = {"merge_method": method}
             if commit_message:
                 data["commit_message"] = commit_message
             response = self._gh._api_request(
@@ -261,6 +311,8 @@ mutation ($pullRequestId: ID!) {
                 raise UnexpectedHttpStatus(
                     self._pr["url"], response.status, headers=response.getheaders()
                 )
+            if remove_source_branch:
+                self._delete_source_branch()
 
     def get_merged_by(self):
         merged_by = self._pr.get("merged_by")
