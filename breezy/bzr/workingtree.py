@@ -700,8 +700,9 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
         ignore_globs.update(ignores.get_user_ignores())
         if self.has_filename(self._format.ignore_filename):
             with self.get_file(self._format.ignore_filename) as f:
-                # TODO: pass the file name for use in warnings, once bzrformats takes it
-                ignore_globs.update(ignores.parse_ignore_file(f))
+                ignore_globs.update(
+                    ignores.parse_ignore_file(f, filename=self._format.ignore_filename)
+                )
         self._ignoreset = ignore_globs
         return ignore_globs
 

@@ -285,8 +285,9 @@ class BzrUploader:
             except NoSuchFile:
                 ignored_patterns = []
             else:
-                # TODO: pass the file name for use in warnings, once bzrformats takes it
-                ignored_patterns = ignores.parse_ignore_file(ignore_file)
+                ignored_patterns = ignores.parse_ignore_file(
+                    ignore_file, filename=ignore_file_path
+                )
             self._ignored = globbing.Globster(ignored_patterns)
         return self._ignored
 

@@ -72,6 +72,19 @@ class TestParseIgnoreFile(TestCase):
 
 
 class TestUserIgnores(TestCaseInTempDir):
+    def test_non_utf8_warning_uses_configured_path(self):
+        ignore_path = bedding.user_ignore_config_path()
+        bedding.ensure_config_dir_exists()
+        with open(ignore_path, "wb") as f:
+            f.write(b"good\ninvalid utf8\x80\n")
+
+        self.assertEqual({"good"}, ignores.get_user_ignores())
+        self.assertIn(
+            f"WARNING  {ignore_path}: "
+            "On Line #2, malformed utf8 character. Ignoring line.\n",
+            self.get_log(),
+        )
+
     def test_create_if_missing(self):
         # $HOME should be set to '.'
         ignore_path = bedding.user_ignore_config_path()

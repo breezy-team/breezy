@@ -61,8 +61,7 @@ def get_user_ignores():
         return patterns
 
     try:
-        # TODO: pass the file name for use in warnings, once bzrformats takes it
-        return parse_ignore_file(f)
+        return parse_ignore_file(f, filename=path)
     finally:
         f.close()
 
@@ -155,8 +154,7 @@ def tree_ignores_add_patterns(tree, name_pattern_list):
         newline = b"\n"
 
     with BytesIO(file_contents) as sio:
-        # TODO: pass the file name for use in warnings, once bzrformats takes it
-        ignores = parse_ignore_file(sio)
+        ignores = parse_ignore_file(sio, filename=ifn)
 
     from .atomicfile import AtomicFile
 
