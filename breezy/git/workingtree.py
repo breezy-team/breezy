@@ -1242,6 +1242,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
             raise TypeError(from_dir)
         ignore_manager = self._get_ignore_manager() if skip_ignored else None
         encoded_from_dir = os.fsencode(self.abspath(from_dir))
+        encoded_basedir = os.fsencode(self.basedir)
         sep = os.fsencode(os.sep)
         for dirpath, dirnames, filenames in os.walk(encoded_from_dir):
             # Normalise to '/' so callers don't see platform-native
@@ -1249,7 +1250,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
             # arithmetic, e.g. posixpath.relpath, can't undo).
             if sep != b"/":
                 dirpath = dirpath.replace(sep, b"/")
-            dir_relpath = dirpath[len(self.basedir) :].strip(b"/")
+            dir_relpath = dirpath[len(encoded_basedir) :].strip(b"/")
             if self.controldir.is_control_filename(os.fsdecode(dir_relpath)):
                 continue
             for name in list(dirnames):
@@ -1778,7 +1779,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                 encoded_from_dir = os.fsencode(self.abspath(from_dir))
                 path_iterator = sorted(
                     [
-                        os.path.join(from_dir, os.fsdecode(name))
+                        posixpath.join(from_dir, os.fsdecode(name))
                         for name in os.listdir(encoded_from_dir)
                         if not self.controldir.is_control_filename(os.fsdecode(name))
                         and not self.mapping.is_special_file(os.fsdecode(name))
@@ -2250,7 +2251,10 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
             from_rel: The source path relative to the tree root.
             to_rel: The target path relative to the tree root.
         """
-        os.rename(self.abspath(from_rel), self.abspath(to_rel))
+        try:
+            os.rename(self.abspath(from_rel), self.abspath(to_rel))
+        except OSError as e:
+            raise errors.BzrMoveFailedError(from_rel, to_rel, e.strerror) from e
 
     def _build_checkout_with_index(self):
         """Build a checkout with an index from the current branch head.

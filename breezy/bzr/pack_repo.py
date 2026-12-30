@@ -490,8 +490,14 @@ class RepositoryPackCollection:
         in synchronisation with certain steps. Otherwise the names collection
         is not flushed.
 
+        Respects the ``repository.autopack`` config option: setting it
+        to ``false`` suppresses autopacking so ``brz commit`` over slow
+        or dumb transports no longer stalls on a rewrite.
+
         :return: Something evaluating true if packing took place.
         """
+        if self.config_stack.get("repository.autopack") is False:
+            return None
         while True:
             try:
                 return self._do_autopack()
@@ -1533,6 +1539,13 @@ class PackRepository(MetaDirVersionedFileRepository):
             self._pack_collection.pack(
                 hint=hint, clean_obsolete_packs=clean_obsolete_packs
             )
+
+    def count_obsolete_pack_files(self):
+        """Return the number of files retained from obsolete packs."""
+        try:
+            return len(self._pack_collection.transport.list_dir("obsolete_packs"))
+        except (_mod_transport.NoSuchFile, errors.TransportError):
+            return 0
 
     def reconcile(self, other=None, thorough=False):
         """Reconcile this repository."""

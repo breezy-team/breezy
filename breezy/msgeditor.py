@@ -105,6 +105,12 @@ DEFAULT_IGNORE_LINE = "{bar} {msg} {bar}".format(
 )
 
 
+DEFAULT_COMMIT_TEMPLATE_HEADER = """\
+Please enter the commit message for your changes. The first line should
+be a short summary of what changed. Leave it blank to abort the commit.
+"""
+
+
 def edit_commit_message(infotext, ignoreline=DEFAULT_IGNORE_LINE, start_message=None):
     """Let the user edit a commit message in a temp file.
 
@@ -271,11 +277,11 @@ def make_commit_message_template(working_tree, specific_files):
     show_tree_status(
         working_tree, specific_files=specific_files, to_file=status_tmp, verbose=True
     )
-    return status_tmp.getvalue()
+    return DEFAULT_COMMIT_TEMPLATE_HEADER + "\n" + status_tmp.getvalue()
 
 
 def make_commit_message_template_encoded(
-    working_tree, specific_files, diff=None, output_encoding="utf-8"
+    working_tree, specific_files, diff=None, output_encoding="utf-8", exclude=None
 ):
     """Prepare a template file for a commit into a branch.
 
@@ -299,6 +305,7 @@ def make_commit_message_template_encoded(
             stream,
             specific_files,
             path_encoding=output_encoding,
+            exclude=exclude,
         )
         template = template + b"\n" + stream.getvalue()
 

@@ -37,7 +37,10 @@ class TestAnnotate(tests.TestCaseWithTransport):
         )
         wt.add(["hello.txt"])
         self.revision_id_1 = wt.commit(
-            "add hello", committer="test@user", timestamp=1165960000.00, timezone=0
+            "add hello",
+            committer="Test Author <test@user>",
+            timestamp=1165960000.00,
+            timezone=0,
         )
         wt.add(["nomail.txt"])
         self.revision_id_2 = wt.commit(
@@ -94,10 +97,10 @@ class TestAnnotate(tests.TestCaseWithTransport):
         self.assertEqual("", err)
         self.assertEqualDiff(
             """\
-1   test@user 20061212 | my helicopter
-3   user@test 20061213 | your helicopter
-4   user@test 20061213 | all of
-                       | our helicopters
+1   Test Author <test@user> 20061212 | my helicopter
+3   user@test               20061213 | your helicopter
+4   user@test               20061213 | all of
+                                     | our helicopters
 """,
             out,
         )
@@ -318,3 +321,21 @@ class TestSimpleAnnotate(tests.TestCaseWithTransport):
         wt.commit("commit", committer="test@user")
         out, _err = self.run_bzr(["annotate", "-d", "a", "hello.txt"])
         self.assertEqualDiff("1   test@us | my helicopter\n", out)
+
+    def test_annotate_binary_file(self):
+        """``brz annotate`` of a binary file raises a clear error.
+
+        Previously it crashed with ``UnicodeDecodeError`` when decoding
+        the raw bytes for display.
+        """
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([("blob", b"\x00\x01\x02binary\xff\n")])
+        tree.add("blob")
+        tree.commit("binary")
+        _out, err = self.run_bzr(["annotate", "blob"], retcode=3)
+        self.assertEqual(
+            "brz: ERROR: Cannot annotate blob: file is not text "
+            "(contains non-UTF-8 bytes).  Use ``brz log`` to see the "
+            "file's history instead.\n",
+            err,
+        )

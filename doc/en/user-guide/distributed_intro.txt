@@ -1,6 +1,16 @@
 Distributed development
 =======================
 
+Before you start
+----------------
+
+This chapter assumes you already have a Breezy branch to work from
+(created with ``brz init``, optionally in a shared repository) and that
+a central branch has been published somewhere the team can reach.  If
+you don't have those yet, the :ref:`publishing_a_branch` chapter's
+"Starting a central branch" section covers the initial setup; you
+can then come back here for the day-to-day workflow.
+
 Motivation
 ----------
 

@@ -21,16 +21,57 @@ import doctest
 import os
 import re
 import sys
+import tempfile
 
 from testtools.matchers import DocTestMatches
 
-from ... import ignores, msgeditor, osutils
+from ... import errors, ignores, msgeditor, osutils
 from ...controldir import ControlDir
 from .. import TestCaseWithTransport, features, test_foreign
 from ..test_bedding import override_whoami
 
 
 class TestCommit(TestCaseWithTransport):
+    def test_commit_targets_reads_paths_from_file(self):
+        """``brz commit --targets FILE`` reads selected paths from FILE."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["a", "b", "c"])
+        tree.add(["a", "b", "c"])
+        tree.commit("initial")
+        # Change each of a, b, c.  Commit only a and b via --targets.
+        self.build_tree_contents(
+            [("a", b"new a\n"), ("b", b"new b\n"), ("c", b"new c\n")]
+        )
+        fd, targets_path = tempfile.mkstemp()
+        os.close(fd)
+        try:
+            with open(targets_path, "wb") as f:
+                f.write(b"# selected files\na\n\nb\n")
+            self.run_bzr(["commit", "--targets", targets_path, "-m", "partial"])
+        finally:
+            os.unlink(targets_path)
+        # c should still show as modified since it wasn't in the targets.
+        out, _err = self.run_bzr("status")
+        self.assertEqual("modified:\n  c\n", out)
+
+    def test_commit_targets_skips_comments_and_blanks(self):
+        """`` --targets`` ignores blanks and lines starting with ``#``."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["x"])
+        tree.add("x")
+        tree.commit("initial")
+        self.build_tree_contents([("x", b"changed\n")])
+        fd, targets_path = tempfile.mkstemp()
+        os.close(fd)
+        try:
+            with open(targets_path, "wb") as f:
+                f.write(b"\n# only x\nx\n\n")
+            self.run_bzr(["commit", "--targets", targets_path, "-m", "commented"])
+        finally:
+            os.unlink(targets_path)
+        out, _err = self.run_bzr("status")
+        self.assertEqual("", out)
+
     def test_commit_add_adds_unknowns(self):
         """``brz commit --add`` adds unknowns before committing."""
         self.make_branch_and_tree(".")
@@ -173,6 +214,14 @@ brz: ERROR: No changes to commit.\
             )
         finally:
             osutils.get_terminal_encoding = default_get_terminal_enc
+
+    def test_message_file_crlf(self):
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents([("a", b"a"), ("msg", b"line one\r\nline two\r\n")])
+        tree.add("a")
+        self.run_bzr(["commit", "-F", "msg", "a"])
+        rev = tree.branch.repository.get_revision(tree.last_revision())
+        self.assertEqual("line one\nline two\n", rev.message)
 
     def test_non_ascii_file_unversioned_utf8(self):
         self.requireFeature(features.UnicodeFilenameFeature)
@@ -443,6 +492,25 @@ brz: ERROR: No changes to commit.\
             ),
         )
 
+    def test_bound_commit_when_local_is_ahead(self):
+        """Committing in a checkout that is ahead of its master reports that."""
+        master = self.make_branch_and_tree("master")
+        self.build_tree_contents([("master/a", b"base\n")])
+        master.add("a")
+        master.commit("base")
+        checkout = master.branch.create_checkout("co", lightweight=False)
+        self.build_tree_contents([("co/a", b"modified1\n")])
+        self.run_bzr("commit --local -m local-only", working_dir="co")
+        self.build_tree_contents([("co/a", b"modified2\n")])
+        self.assertRaises(errors.BoundBranchAhead, checkout.commit, "second")
+        _out, err = self.run_bzr("commit -m second", working_dir="co", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: Local branch is ahead of master.  "
+            "Push the local branch to the master (``brz push``), "
+            "or pass ``--local`` to commit to this branch only.\n",
+            err,
+        )
+
     def test_local_commit_unbound(self):
         # a --local commit on an unbound branch is an error
         self.make_branch_and_tree(".")
@@ -675,6 +743,66 @@ altered in u2
                 "https://launchpad.net/bugs/235 fixed"
             },
             properties,
+        )
+
+    def test_fixes_brace_expansion(self):
+        """``--fixes lp:{1,2,3}`` is shorthand for three --fixes."""
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/hello.txt"])
+        tree.add("hello.txt")
+        self.run_bzr("commit -m hello --fixes=lp:{123,235} tree/hello.txt")
+        last_rev = tree.branch.repository.get_revision(tree.last_revision())
+        properties = dict(last_rev.properties)
+        del properties["branch-nick"]
+        self.assertEqual(
+            {
+                "bugs": "https://launchpad.net/bugs/123 fixed\n"
+                "https://launchpad.net/bugs/235 fixed"
+            },
+            properties,
+        )
+
+    def test_commit_property_sets_revision_property(self):
+        """``--commit-property name=value`` records custom metadata."""
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/hello.txt"])
+        tree.add("hello.txt")
+        self.run_bzr(
+            [
+                "commit",
+                "-m",
+                "hello",
+                "--commit-property",
+                "reviewer=alice",
+                "--commit-property",
+                "ticket=T-42",
+                "tree/hello.txt",
+            ]
+        )
+        last_rev = tree.branch.repository.get_revision(tree.last_revision())
+        props = dict(last_rev.properties)
+        self.assertEqual("alice", props.get("reviewer"))
+        self.assertEqual("T-42", props.get("ticket"))
+
+    def test_commit_property_rejects_reserved_names(self):
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/hello.txt"])
+        tree.add("hello.txt")
+        _out, err = self.run_bzr(
+            [
+                "commit",
+                "-m",
+                "x",
+                "--commit-property",
+                "branch-nick=mine",
+                "tree/hello.txt",
+            ],
+            retcode=3,
+        )
+        self.assertEqual(
+            "brz: ERROR: revision property 'branch-nick' is set by brz;"
+            " cannot override via --commit-property\n",
+            err,
         )
 
     def test_fixes_bug_with_alternate_trackers(self):

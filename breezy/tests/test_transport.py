@@ -33,7 +33,8 @@ tests to fail with ``NoWhoami`` on hosts where ``EMAIL`` isn't set.
 
 import sys
 
-from dromedary import urlutils
+from dromedary import memory, urlutils
+from dromedary.errors import NoSuchFile, UnsupportedProtocol
 from dromedary.tests.test_transport import (
     BackupTransportHandler,
     BadTransportHandler,
@@ -61,7 +62,46 @@ from dromedary.tests.test_transport import (
     TestWin32LocalTransport,
 )
 
-from . import TestCaseInTempDir, TestSkipped
+from .. import transport
+from . import TestCase, TestCaseInTempDir, TestSkipped
+
+
+class TestGetBytes(TestCaseInTempDir):
+    def test_local_path(self):
+        with open("patch%20file", "wb") as f:
+            f.write(b"hello")
+        self.assertEqual(b"hello", transport.get_bytes("patch%20file"))
+
+    def test_url(self):
+        server = memory.MemoryServer()
+        server.start_server()
+        self.addCleanup(server.stop_server)
+        t = transport.get_transport_from_url(server.get_url())
+        t.put_bytes("afile", b"hello")
+        self.assertEqual(b"hello", transport.get_bytes(server.get_url() + "afile"))
+
+    def test_missing(self):
+        self.assertRaises(NoSuchFile, transport.get_bytes, "nonexistent")
+
+
+class TestHintingSSHTransport(TestCase):
+    def test_ssh_hints(self):
+        """Transport ssh:// should raise an error pointing out bzr+ssh://."""
+        e = self.assertRaises(
+            UnsupportedProtocol,
+            transport.get_transport_from_url,
+            "ssh://fooserver/foo",
+        )
+        self.assertEqual(
+            "Unsupported protocol"
+            ' for url "ssh://fooserver/foo":'
+            " Use bzr+ssh for Bazaar operations over SSH, "
+            'e.g. "bzr+ssh://fooserver/foo". Use git+ssh '
+            'for Git operations over SSH, e.g. "git+ssh://fooserver/foo". '
+            "For raw file transfer over SSH use sftp:// instead, "
+            'e.g. "sftp://fooserver/foo".',
+            str(e),
+        )
 
 
 class TestTransportImplementation(TestCaseInTempDir):
@@ -152,6 +192,8 @@ __all__ = [
     "TestChrootServer",
     "TestCoalesceOffsets",
     "TestConnectedTransport",
+    "TestGetBytes",
+    "TestHintingSSHTransport",
     "TestHooks",
     "TestKind",
     "TestLocalTransportMutation",

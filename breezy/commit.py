@@ -65,6 +65,7 @@ from .errors import BzrError, ConflictsInTree, StrictCommitFailed
 from .i18n import gettext
 from .osutils import get_user_encoding, is_inside_any, minimum_path_selection
 from .trace import is_quiet, mutter, note
+from .tree import MissingNestedTree
 from .urlutils import unescape_for_display
 
 
@@ -665,6 +666,10 @@ class Commit:
         master_revid = self.master_branch.last_revision()
         local_revid = self.branch.last_revision()
         if local_revid != master_revid:
+            # The local branch is ahead if its history contains the master's tip.
+            graph = self.branch.repository.get_graph()
+            if graph.is_ancestor(master_revid, local_revid):
+                raise errors.BoundBranchAhead()
             raise errors.BoundBranchOutOfDate(self.branch, self.master_branch)
 
         # Now things are ready to change the master branch
@@ -880,7 +885,12 @@ class Commit:
 
     def _commit_nested_tree(self, path):
         """Commit a nested tree."""
-        sub_tree = self.work_tree.get_nested_tree(path)
+        try:
+            sub_tree = self.work_tree.get_nested_tree(path)
+        except MissingNestedTree:
+            # e.g. a git submodule that is not checked out
+            mutter("not committing missing nested tree %s", path)
+            return self.work_tree.get_reference_revision(path)
         # FIXME: be more comprehensive here:
         # this works when both trees are in --trees repository,
         # but when both are bound to a different repository,
@@ -900,7 +910,8 @@ class Commit:
                 timestamp=self.timestamp,
                 timezone=self.timezone,
                 committer=self.committer,
-                allow_pointless=self.allow_pointless,
+                # Only commit nested trees that have changes.
+                allow_pointless=False,
                 strict=self.strict,
                 verbose=self.verbose,
                 local=self.local,

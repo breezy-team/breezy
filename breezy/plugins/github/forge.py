@@ -59,7 +59,7 @@ from ...git.mapping import sha_to_revid
 from ...git.urls import git_url_to_bzr_url
 from ...i18n import gettext
 from ...trace import mutter, note
-from ...transport import get_transport
+from ...transport import get_transport_from_url
 
 GITHUB_HOST = "github.com"
 WEB_GITHUB_URL = "https://github.com"
@@ -659,9 +659,7 @@ mutation ($pullRequestId: ID!, $expectedHeadOid: GitObjectID) {
             expected_sha = None
         if auto:
             if commit_message:
-                lines = commit_message.splitlines(True)
-                commit_headline = lines[0]
-                commit_body = "".join(lines[1:])
+                commit_headline, _, commit_body = commit_message.partition("\n")
             else:
                 commit_headline = None
                 commit_body = None
@@ -749,6 +747,8 @@ mutation (
             ref=urlutils.quote(head["ref"], safe="/"),
         )
         response = self._gh._api_request("DELETE", path)
+        if response.status == 422:
+            raise ValidationFailed(json.loads(response.text))
         if response.status != 204:
             raise UnexpectedHttpStatus(
                 path, response.status, headers=response.getheaders()
@@ -2132,7 +2132,7 @@ class GitHub(Forge):
             UnsupportedForge: If the hostname is not GitHub.
         """
         if hostname == GITHUB_HOST:
-            transport = get_transport(
+            transport = get_transport_from_url(
                 API_GITHUB_URL, possible_transports=possible_transports
             )
             return cls(transport)
@@ -2156,7 +2156,7 @@ class GitHub(Forge):
             parse_github_url(url)
         except NotGitHubUrl as e:
             raise UnsupportedForge(url) from e
-        transport = get_transport(
+        transport = get_transport_from_url(
             API_GITHUB_URL, possible_transports=possible_transports
         )
         return cls(transport)
@@ -2168,7 +2168,7 @@ class GitHub(Forge):
         Yields:
             GitHub forge instances. Only yields the main github.com instance.
         """
-        yield cls(get_transport(API_GITHUB_URL))
+        yield cls(get_transport_from_url(API_GITHUB_URL))
 
     def _lazy_proposal(self, summary):
         """Create a merge proposal from a summary of a pull request.

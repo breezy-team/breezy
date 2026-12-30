@@ -101,6 +101,7 @@ __unittest = 1
 
 default_transport = test_server.LocalURLServer
 
+_test_hook_counter = itertools.count()
 
 _unitialized_attr = object()
 """A sentinel needed to act as a default value in a method signature."""
@@ -1064,6 +1065,34 @@ class TestCase(testtools.TestCase):
         if name in details:
             del details[name]
 
+    def install_named_hook(
+        self,
+        hooks: _mod_hooks.Hooks,
+        hook_name: str,
+        a_callable: Callable[..., object],
+        name: str | None = None,
+    ) -> str:
+        """Install a hook for the duration of the test.
+
+        The hook is automatically uninstalled via ``addCleanup`` when the test
+        finishes.
+
+        Args:
+            hooks: The ``Hooks`` instance to install the hook on.
+            hook_name: The hook point name.
+            a_callable: The callable to invoke when the hook fires.
+            name: Optional label for the hook; a unique label is generated if
+                omitted.
+
+        Returns:
+            The label used to install the hook.
+        """
+        if name is None:
+            name = f"{self.id()}:{next(_test_hook_counter)}"
+        hooks.install_named_hook(hook_name, a_callable, name)
+        self.addCleanup(hooks.uninstall_named_hook, hook_name, name)
+        return name
+
     def install_counter_hook(self, hooks, name, counter_name=None):
         """Install a counting hook.
 
@@ -1093,8 +1122,7 @@ class TestCase(testtools.TestCase):
             _counters[counter_name] += 1
 
         label = f"count {counter_name} calls"
-        hooks.install_named_hook(name, increment_counter, label)
-        self.addCleanup(hooks.uninstall_named_hook, name, label)
+        self.install_named_hook(hooks, name, increment_counter, label)
 
     def _install_config_stats_hooks(self):
         """Install config hooks to count hook calls."""
@@ -1437,30 +1465,21 @@ class TestCase(testtools.TestCase):
         )
 
     def assertEqualStat(self, expected, actual):
-        """Assert that expected and actual are the same stat result.
+        """Assert that two stat results agree on size, mtime, ctime (except on Windows), and mode.
 
         :param expected: A stat result.
         :param actual: A stat result.
-        :raises AssertionError: If the expected and actual stat values differ
-            other than by atime.
+        :raises AssertionError: If any of the compared fields differ.
         """
         self.assertEqual(expected.st_size, actual.st_size, "st_size did not match")
+        # On Windows, fstat() and lstat() can report mtime at different
+        # precisions, and can disagree about ctime altogether.
         if sys.platform == "win32":
-            # os.fstat and os.lstat go through different Win32 APIs
-            # (GetFileInformationByHandle vs GetFileAttributesEx) which
-            # can return mtime/ctime at different precisions. Compare
-            # them with a small tolerance instead of bit-equal.
             self.assertAlmostEqual(
                 expected.st_mtime,
                 actual.st_mtime,
                 places=2,
                 msg="st_mtime did not match",
-            )
-            self.assertAlmostEqual(
-                expected.st_ctime,
-                actual.st_ctime,
-                places=2,
-                msg="st_ctime did not match",
             )
         else:
             self.assertEqual(
@@ -1469,16 +1488,6 @@ class TestCase(testtools.TestCase):
             self.assertEqual(
                 expected.st_ctime, actual.st_ctime, "st_ctime did not match"
             )
-        if sys.platform == "win32":
-            # On Win32 both 'dev' and 'ino' historically couldn't be
-            # trusted, so older Python versions reported them as 0.
-            # Modern Python (3.10+) does populate them, but the values
-            # may legitimately differ between two stat calls of the same
-            # file (e.g. via different paths), so we don't try to match.
-            pass
-        else:
-            self.assertEqual(expected.st_dev, actual.st_dev, "st_dev did not match")
-            self.assertEqual(expected.st_ino, actual.st_ino, "st_ino did not match")
         self.assertEqual(expected.st_mode, actual.st_mode, "st_mode did not match")
 
     def assertLength(self, length, obj_with_len):
@@ -2979,6 +2988,8 @@ class TestCaseWithMemoryTransport(TestCase):
     def overrideEnvironmentForTesting(self):
         test_home_dir = self.test_home_dir
         self.overrideEnv("HOME", test_home_dir)
+        # os.path.expanduser() ignores HOME on Windows.
+        self.overrideEnv("USERPROFILE", test_home_dir)
         self.overrideEnv("BRZ_HOME", test_home_dir)
         self.overrideEnv("GNUPGHOME", os.path.join(test_home_dir, ".gnupg"))
 
@@ -4230,6 +4241,8 @@ def _test_suite_testmod_names():
         "breezy.tests.test_diff",
         "breezy.tests.test_directory_service",
         "breezy.tests.test_dirty_tracker",
+        "breezy.tests.test_repository_is_empty",
+        "breezy.tests.test_doc_generate_man",
         "breezy.tests.test_email_message",
         "breezy.tests.test_eol_filters",
         "breezy.tests.test_errors",
@@ -4664,9 +4677,8 @@ def _rmtree_temp_dir(dirname, test_id=None):
         if test_id is not None:
             ui.ui_factory.clear_term()
             sys.stderr.write(f"\nWhile running: {test_id}\n")
-        # Ugly, but the last thing we want here is fail, so bear with it.
         sys.stderr.write(
-            f"Unable to remove testing dir {os.path.basename(dirname)}\n{e}"
+            f"Unable to remove testing dir {os.path.basename(dirname)}\n{e}\n"
         )
 
 

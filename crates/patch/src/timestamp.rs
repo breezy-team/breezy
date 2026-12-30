@@ -40,10 +40,13 @@ pub fn format_patch_date(secs: i64, mut offset: i64) -> Result<String, FormatPat
 
 pub fn parse_patch_date(date_str: &str) -> Result<(i64, i64), ParsePatchDateError> {
     lazy_static! {
-        // Format for patch dates: %Y-%m-%d %H:%M:%S [+-]%H%M
+        // Format for patch dates: %Y-%m-%d %H:%M:%S[.FRAC] [+-]%H%M
         // Groups: 1 = %Y-%m-%d %H:%M:%S; 2 = [+-]%H; 3 = %M
-        static ref RE_PATCHDATE: regex::Regex = regex::Regex::new(r"(\d+-\d+-\d+\s+\d+:\d+:\d+)\s*([+-]\d\d)(\d\d)$").unwrap();
-        static ref RE_PATCHDATE_NOOFFSET: regex:: Regex = regex::Regex::new(r"\d+-\d+-\d+\s+\d+:\d+:\d+$").unwrap();
+        // Fractional seconds (as produced by e.g. ``stat --style=full-iso``)
+        // are accepted and discarded since the underlying storage is
+        // second-precision.
+        static ref RE_PATCHDATE: regex::Regex = regex::Regex::new(r"(\d+-\d+-\d+\s+\d+:\d+:\d+)(?:\.\d+)?\s*([+-]\d\d)(\d\d)$").unwrap();
+        static ref RE_PATCHDATE_NOOFFSET: regex:: Regex = regex::Regex::new(r"\d+-\d+-\d+\s+\d+:\d+:\d+(?:\.\d+)?$").unwrap();
     }
 
     let m = RE_PATCHDATE.captures(date_str);
@@ -99,5 +102,9 @@ mod test {
             Err(super::ParsePatchDateError::MissingTimezoneOffset(_)) => (),
             e => panic!("Expected MissingTimezoneOffset error, got {:?}", e),
         }
+        assert_eq!(
+            super::parse_patch_date("2019-01-01 00:00:00.123456789 +0100").unwrap(),
+            (1546297200, 3600)
+        );
     }
 }

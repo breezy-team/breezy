@@ -364,12 +364,18 @@ class RevisionSpec_dwim(RevisionSpec):
     help_txt: str
 
     _revno_regex = lazy_regex.lazy_compile(r"^(?:(\d+(\.\d+)*)|-\d+)(:.*)?$")
+    # An optional ``r`` prefix on a decimal revno, so SVN/git-flavoured
+    # revision references like "r1234" from commit messages or bug
+    # reports can be fed to ``-r`` directly.
+    _r_prefixed_revno_regex = lazy_regex.lazy_compile(r"^r(\d+(\.\d+)*)$")
 
     # The revspecs to try
     _possible_revspecs: list[type[_ObjectGetter]] = []
 
-    def _try_spectype(self, rstype, branch):
-        rs = rstype(self.spec, _internal=True)
+    def _try_spectype(self, rstype, branch, spec=None):
+        if spec is None:
+            spec = self.spec
+        rs = rstype(spec, _internal=True)
         # Hit in_history to find out if it exists, or we need to try the
         # next type.
         return rs.in_history(branch)
@@ -380,6 +386,20 @@ class RevisionSpec_dwim(RevisionSpec):
         if self._revno_regex.match(self.spec) is not None:
             try:
                 return self._try_spectype(RevisionSpec_revno, branch)
+            except tuple(RevisionSpec_revno.dwim_catchable_exceptions):
+                pass
+
+        # ``head`` means the tip of the mainline; delegate to
+        # ``RevisionSpec_head``.  Case-insensitive so
+        # ``HEAD`` also works.
+        if self.spec.lower() == "head":
+            return self._try_spectype(RevisionSpec_head, branch)
+
+        # Accept SVN-style "r1234" as "revno:1234".
+        m = self._r_prefixed_revno_regex.match(self.spec)
+        if m is not None:
+            try:
+                return self._try_spectype(RevisionSpec_revno, branch, m.group(1))
             except tuple(RevisionSpec_revno.dwim_catchable_exceptions):
                 pass
 
@@ -622,6 +642,42 @@ class RevisionSpec_last(RevisionSpec):
         return revision_id
 
 
+class RevisionSpec_head(RevisionSpec):
+    """Alias for ``last:1`` -- the tip of the branch's mainline."""
+
+    help_txt = """Selects the tip of the branch's mainline.
+
+    This is an alias for ``last:1`` and the same as the plain
+    revno ``-1``, provided for familiarity with other VCSes.
+
+    Examples::
+
+      head          -> Return the tip revision of the branch.
+      brz diff -r 15..head  -> Changes between revno 15 and the tip.
+    """
+
+    # Dispatched via ``RevisionSpec_dwim``: the DWIM machinery will try
+    # this class when the raw spec is exactly ``head``.  We do not
+    # register a prefix, because a prefix of ``head`` would also catch
+    # anything starting with ``head`` and a bare prefix with a trailing
+    # colon would mismatch the no-colon syntax users want.
+
+    def _match_on(self, branch, revs):
+        trace.warning(
+            gettext(
+                "Revision spec '%s' is an alias for 'last:1'; use 'last:1' instead."
+            ),
+            self.user_spec,
+        )
+        last_revno, last_revision_id = branch.last_revision_info()
+        if not last_revno:
+            raise errors.NoCommits(branch)
+        return RevisionInfo(branch, last_revno, last_revision_id)
+
+    def _as_revision_id(self, context_branch):
+        return self._match_on(context_branch, None).rev_id
+
+
 class RevisionSpec_before(RevisionSpec):
     """Selects the parent of the revision specified."""
 
@@ -789,8 +845,13 @@ class RevisionSpec_date(RevisionSpec):
 
     Supply a datestamp to select the first revision that matches the date.
     Date can be 'yesterday', 'today', 'tomorrow' or a YYYY-MM-DD string.
-    Matches the first entry after a given date (either at midnight or
-    at a specified time).
+    Matches the first entry at or after a given date (either at midnight
+    or at a specified time).
+
+    Note: a bare date like ``date:2012-01-19`` defaults to **midnight**
+    at the start of that day.  To view the tree as it was at the end of
+    the 19th (not the morning), use ``date:2012-01-20`` or pair with
+    ``..``, e.g. ``brz log -r date:2012-01-19..date:2012-01-20``.
 
     One way to display all the changes since yesterday would be::
 
@@ -1091,6 +1152,65 @@ class RevisionSpec_mainline(RevisionIDSpec):
         return result
 
 
+class RevisionSpec_pending(RevisionIDSpec):
+    """Selects a pending merge revision."""
+
+    help_txt = """Select a pending merge revision from the working tree.
+
+    ``pending:`` on its own resolves to the first pending merge (the
+    second parent of the working tree).  ``pending:N`` picks the Nth
+    additional parent (1-based; ``pending:1`` is equivalent to
+    ``pending:``).  Fails if the working tree has no pending merges, or
+    if N is out of range.
+
+    This lets commands that take ``-r REVID`` -- for example ``brz
+    diff``, ``brz log``, or ``brz cat`` -- refer to whatever was
+    merged in without the user having to copy a revision id out of
+    ``brz status``.
+    """
+
+    prefix = "pending:"
+
+    def _as_revision_id(self, context_branch):
+        from .workingtree import WorkingTree
+
+        try:
+            tree = WorkingTree.open_containing(".")[0]
+        except errors.NotLocalUrl as err:
+            raise InvalidRevisionSpec(
+                self.user_spec,
+                context_branch,
+                "pending: only works in a local working tree",
+            ) from err
+        parents = tree.get_parent_ids()
+        if len(parents) < 2:
+            raise InvalidRevisionSpec(
+                self.user_spec,
+                context_branch,
+                "no pending merges in this working tree",
+            )
+        if self.spec in ("", None):
+            index = 1
+        else:
+            try:
+                index = int(self.spec)
+            except ValueError as err:
+                raise InvalidRevisionSpec(self.user_spec, context_branch) from err
+            if index < 1:
+                raise InvalidRevisionSpec(
+                    self.user_spec,
+                    context_branch,
+                    "pending merge indices are 1-based",
+                )
+        if index >= len(parents):
+            raise InvalidRevisionSpec(
+                self.user_spec,
+                context_branch,
+                "only {} pending merge(s)".format(len(parents) - 1),
+            )
+        return parents[index]
+
+
 # The order in which we want to DWIM a revision spec without any prefix.
 # revno is always tried first and isn't listed here, this is used by
 # RevisionSpec_dwim._match_on
@@ -1117,3 +1237,4 @@ _register_revspec(RevisionSpec_branch)
 _register_revspec(RevisionSpec_submit)
 _register_revspec(RevisionSpec_annotate)
 _register_revspec(RevisionSpec_mainline)
+_register_revspec(RevisionSpec_pending)

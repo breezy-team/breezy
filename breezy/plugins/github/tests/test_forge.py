@@ -48,6 +48,7 @@ from ..forge import (
     GitHub,
     GitHubMergeProposal,
     GraphqlErrors,
+    ValidationFailed,
     _LazyDict,
     parse_timestring,
 )
@@ -1197,6 +1198,14 @@ def auto_merge_unprocessable():
     )
 
 
+API_URL = "https://api.github.com/"
+FORK_PR = {
+    "url": PR_URL,
+    "node_id": "PR_1",
+    "head": {"ref": "topic/fix", "repo": {"full_name": "fork/r"}},
+}
+
+
 class MergeTests(TestCase):
     def test_merge(self):
         mp, transport = make_proposal(
@@ -1267,3 +1276,69 @@ class MergeTests(TestCase):
     def test_auto_merge_unavailable(self):
         mp, _ = make_proposal({("POST", GRAPHQL_URL): auto_merge_unprocessable()})
         self.assertRaises(AutoMergeUnavailable, mp.merge, auto=True)
+
+    def test_squash_and_remove_source_branch(self):
+        ref_url = API_URL + "repos/fork/r/git/refs/heads/topic/fix"
+        mp, transport = make_proposal(
+            {
+                ("PUT", PR_URL + "/merge"): FakeResponse(200, {"merged": True}),
+                ("DELETE", ref_url): FakeResponse(204),
+            },
+            pr=FORK_PR,
+        )
+        mp.merge(commit_message="msg", method="squash", remove_source_branch=True)
+        self.assertEqual(
+            [
+                (
+                    "PUT",
+                    PR_URL + "/merge",
+                    {"merge_method": "squash", "commit_message": "msg"},
+                ),
+                ("DELETE", ref_url, None),
+            ],
+            request_bodies(transport),
+        )
+
+    def test_remove_source_branch_refused(self):
+        ref_url = API_URL + "repos/fork/r/git/refs/heads/topic/fix"
+        mp, _ = make_proposal(
+            {
+                ("PUT", PR_URL + "/merge"): FakeResponse(200, {"merged": True}),
+                ("DELETE", ref_url): FakeResponse(
+                    422, {"message": "Reference does not exist"}
+                ),
+            },
+            pr=FORK_PR,
+        )
+        self.assertRaises(ValidationFailed, mp.merge, remove_source_branch=True)
+
+    def test_auto_merge_message_and_method(self):
+        mp, transport = make_proposal(
+            {("POST", GRAPHQL_URL): FakeResponse(200, {"data": {}})}
+        )
+        mp.merge(commit_message="Subject\n\nBody\n", auto=True, method="rebase")
+        [(_method, _url, body)] = request_bodies(transport)
+        self.assertEqual(
+            {
+                "pullRequestId": "PR_1",
+                "mergeMethod": "REBASE",
+                "commitHeadline": "Subject",
+                "commitBody": "\nBody\n",
+            },
+            body["variables"],
+        )
+        for name in body["variables"]:
+            # Once in the declaration, once where it is used.
+            self.assertEqual(2, body["query"].count(f"${name}"))
+
+    def test_auto_merge_rejects_remove_source_branch(self):
+        mp, transport = make_proposal({})
+        self.assertRaises(
+            AutoMergeUnavailable, mp.merge, auto=True, remove_source_branch=True
+        )
+        self.assertEqual([], transport.requests)
+
+    def test_unknown_method(self):
+        mp, transport = make_proposal({})
+        self.assertRaises(ValueError, mp.merge, method="octopus")
+        self.assertEqual([], transport.requests)

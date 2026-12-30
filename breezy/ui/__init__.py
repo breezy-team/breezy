@@ -30,6 +30,17 @@ messages or progress to the user, and with gathering different types of input.
 Several levels are supported, and you can also register new factories such as
 for a GUI.
 
+The active UI factory is the module-level attribute ``breezy.ui.ui_factory``.
+Embedding programs typically want to replace it before running any Breezy
+code that might prompt the user or report progress; for example::
+
+    from breezy import ui
+    ui.ui_factory = MyGuiUIFactory(...)
+
+Always access it as ``breezy.ui.ui_factory`` (never import the name
+directly), because the attribute itself is reassigned by ``brz`` when the
+command line starts up.
+
 breezy.ui.UIFactory
 
     Semi-abstract base class
@@ -172,8 +183,9 @@ class UIFactory:
         "cross_format_fetch": (
             "Doing on-the-fly conversion from "
             "%(from_format)s to %(to_format)s.\n"
-            "This may take some time. Upgrade the repositories to the "
-            "same format for better performance."
+            "This may take some time.  To avoid it, upgrade the older "
+            "repository to match the newer one with `brz upgrade` "
+            "(usually the local one, in the direction of this fetch)."
         ),
         "experimental_format_fetch": (
             "Fetching into experimental format "
@@ -397,6 +409,10 @@ class UIFactory:
           yes/no/cancel in the previous example).
         """
         raise NotImplementedError(self.choose)
+
+    def can_prompt(self):
+        """Return whether this UI can prompt a user interactively."""
+        return False
 
     def get_boolean(self, prompt):
         r"""Get a boolean question answered from the user.

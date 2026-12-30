@@ -488,7 +488,9 @@ class ContentsConflict(PathConflict):
 
     typestring = "contents conflict"
 
-    format = "Contents conflict in %(path)s"
+    format = (
+        "Contents conflict in %(path)s (file kinds disagree, or binary files differ)"
+    )
 
     def associated_filenames(self):
         """Return the list of files associated with this conflict.

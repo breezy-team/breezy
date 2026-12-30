@@ -39,7 +39,7 @@ class BlackboxTestPoMerger(script.TestCaseWithTransportAndScript):
         self.run_script(
             """\
 $ brz branch adduser -rrevid:this work
-2>Branched 2 revisions.
+2>Branched 2 mainline revisions.
 $ cd work
 $ brz merge ../adduser -rrevid:other
 2> M  po/adduser.pot
@@ -54,7 +54,7 @@ $ brz merge ../adduser -rrevid:other
         self.run_script(
             """\
 $ brz branch adduser -rrevid:this work
-2>Branched 2 revisions.
+2>Branched 2 mainline revisions.
 $ cd work
 # set po_dirs to an empty list
 $ brz merge ../adduser -rrevid:other -Opo_merge.po_dirs=

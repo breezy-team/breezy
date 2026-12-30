@@ -25,6 +25,10 @@ pub struct Error(String);
 /// # Errors
 ///
 /// Returns an `Error` if the location string is not in the correct format.
+///
+/// Without a user prefix, either a dot in the host or an absolute path is
+/// required, so ``lp:foo`` or ``cvs:foo`` aren't mistaken for rcp locations when
+/// their directory service isn't loaded.
 pub fn parse_rcp_location(location: &str) -> Result<(String, Option<String>, String), Error> {
     let re = Regex::new(r"^(?P<user>[^@:/]+@)?(?P<host>[^/:]{2,}):(?P<path>.*)$").unwrap();
     if let Some(captures) = re.captures(location) {
@@ -36,6 +40,12 @@ pub fn parse_rcp_location(location: &str) -> Result<(String, Option<String>, Str
         if path.starts_with("//") {
             Err(Error(
                 "Not an RCP URL: already looks like a URL".to_string(),
+            ))
+        } else if user.is_none() && !host.contains('.') && !path.starts_with('/') {
+            Err(Error(
+                "Not an RCP URL: short host and relative path; \
+                 looks like a scheme (e.g. lp:project)"
+                    .to_string(),
             ))
         } else {
             Ok((host, user, path))
@@ -66,11 +76,13 @@ pub fn rcp_location_to_url(location: &str, scheme: &str) -> Result<url::Url, Err
     } else {
         "".to_string()
     };
+    let separator = if path.starts_with('/') { "" } else { "/" };
     Url::parse(&format!(
-        "{}://{}{}{}",
+        "{}://{}{}{}{}",
         scheme,
         quoted_user,
         utf8_percent_encode(host.as_str(), CONTROLS),
+        separator,
         utf8_percent_encode(path.as_str(), CONTROLS)
     ))
     .map_err(|e| Error(format!("Invalid URL: {}", e)))

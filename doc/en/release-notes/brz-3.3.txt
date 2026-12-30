@@ -10,12 +10,755 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * Drop support for Python 3.10. (Jelmer Vernooĳ)
+
+ * gitlab: Listing or creating merge proposals for a project that has merge
+   requests turned off now raises ``breezy.forge.MergeRequestsDisabled``
+   rather than ``PermissionDenied``. (Jelmer Vernooĳ)
+
+ * git: When fetching refs between local repositories, base them on the
+   existing refs in the target rather than those in the source, and support
+   deleting refs. (Jelmer Vernooĳ)
+
+ * git: Fix merging and committing when there are submodules that are
+   not checked out, and reverting to a tree with submodules.
+   (Jelmer Vernooĳ)
+
+ * user guide: the "Resolving conflicts" chapter now documents the
+   ``bzr.mergetool.<name>`` configuration keys and the ``{base}``,
+   ``{this}``, ``{other}``, ``{result}``, and ``{this_temp}``
+   placeholders used in merge-tool command lines. (#996455, Jelmer Vernooĳ)
+
+ * user guide: "Configuring Breezy" chapter now has a "Defining
+   command aliases" section showing how to use ``[ALIASES]`` in
+   ``breezy.conf`` -- including the common ``last = log -r-1
+   --show-diff`` recipe for "what did I just do?". (#136445, Jelmer Vernooĳ)
+
+ * ``brz remove-tree`` now prints a hint when directories could not
+   be deleted because they still contain unversioned files (the
+   "can't delete foo because it is not empty" conflicts), suggesting
+   ``brz clean-tree --unknown --ignored`` before ``brz remove-tree``
+   for users who want them gone. (#432816, Jelmer Vernooĳ)
+
+ * ``brz rm .`` (or any path that resolves to the branch root) now
+   errors with ``can not remove root of branch`` instead of silently
+   doing nothing. (#263520, Jelmer Vernooĳ)
+
+ * user guide: brz-svn page now documents the ``bind``/``unbind``
+   workflow for working against a Subversion branch with regular
+   Breezy commands. (#330372, Jelmer Vernooĳ)
+
+ * ``brz revert`` (and ``brz revert --forget-merges``) now reports
+   which pending merges it dropped. Use ``--show-ids`` to display the
+   ``brz merge`` command to restore them.
+   (#211434, Jelmer Vernooĳ)
+
+ * The ``--revision`` option now hints at single-revision and range
+   syntax (``-r 5`` and ``-r 1..3``) in the one-line help, instead
+   of only pointing at ``help revisionspec``.
+   (#732374, Jelmer Vernooĳ)
+
+ * ``brz log`` now suggests ``--include-merged`` when a start
+   revision cannot be found in the end revision's history (for
+   example when the start revision lives inside a merge).
+   (#527871, Jelmer Vernooĳ)
+
+ * ``brz reconcile`` run from inside a branch now walks up to find
+   the enclosing control directory, instead of failing with
+   ``Not a branch``. (#182899, Jelmer Vernooĳ)
+
+ * ``brz whoami`` rejects identities containing line breaks instead
+   of silently storing them.  Such values would otherwise break
+   testament generation for any revision they committed.
+   (#791068, Jelmer Vernooĳ)
+
+ * The ``ssh://`` unsupported-protocol error now also mentions
+   ``sftp://`` for plain file transfer alongside ``bzr+ssh`` and
+   ``git+ssh``. (#347986, Jelmer Vernooĳ)
+
+ * Interactive ``brz shelve`` now warns once when no ``change_editor``
+   is configured, explaining how to configure one to edit changes
+   manually in an external editor.
+   (#708716, Jelmer Vernooĳ)
+
+ * ``brz info -v`` no longer aborts with ``NoSuchRevision`` when the
+   branch tip is not available in the local repository (typical for
+   lightweight checkouts of remote branches); it notes the gap and
+   skips the extra statistics. (#244291, Jelmer Vernooĳ)
+
+ * When a branch is stacked on a location that no longer exists, the
+   resulting ``Not a branch`` error now names the dependent branch
+   and notes that the stacked-on branch may have been renamed or
+   deleted, instead of leaving the user wondering where the unknown
+   URL came from. (#681431, Jelmer Vernooĳ)
+
+ * Regression test: ``brz cat -r N PATH`` fetches the content from
+   revision N even if PATH was later removed and recreated with a
+   different file-id. (#164395, Jelmer Vernooĳ)
+
+ * user guide: the "Merge tracking" section now spells out what a
+   merge commit preserves (both parents' messages, authors, file
+   changes, and ancestries) and names the ``log --include-merged``
+   and ``mainline:``/``included:`` revspecs for walking it.
+   (#222161, Jelmer Vernooĳ)
+
+ * In a checkout, ``brz missing`` now falls back to the bound master
+   branch as the peer location if no parent and no explicit location
+   were given, instead of refusing to run. (#127918, Jelmer Vernooĳ)
+
+ * ``brz plugins -v`` now also prints the plugin search paths used to
+   look for plugins, after the installed-plugin list.
+   (#176284, Jelmer Vernooĳ)
+
+ * user guide: "Using hooks" chapter now has a "Testing hooks"
+   section, and ``TestCase.install_named_hook`` provides a convenience
+   helper that installs a hook for the duration of a test and
+   uninstalls it automatically via ``addCleanup``.
+   (#897046, Jelmer Vernooĳ)
+
+ * ``brz upgrade`` run from a subdirectory of a branch now walks up to
+   find the enclosing control directory instead of failing with
+   ``Not a branch``. (#95006, Jelmer Vernooĳ)
+
+ * ``brz diff`` learned ``--algorithm={patience,myers}``.  Use
+   ``--algorithm=myers`` to fall back to difflib's Myers matcher,
+   which can produce tighter hunks on files with repeating anchor
+   lines where the default patience matcher expands a hunk.
+   (#315399, Jelmer Vernooĳ)
+
+ * New ``brz server-version LOCATION`` command reports the smart
+   protocol version and, when the server supplies it, the remote
+   ``breezy`` version, so users can answer "what is running on the
+   far side of this bzr+ssh connection" without wrapping ``brz
+   ping`` output.  (#420408, Jelmer Vernooĳ)
+
+ * Clarify ``--overwrite`` help: the flag replaces revision history,
+   not working-tree files, so say so.
+   (#45405, Jelmer Vernooĳ)
+
+ * user guide: new "Removing a branch" section in
+   "Organizing branches" covers deleting local branches with
+   ``brz remove-branch``, using ``brz remove-tree`` to drop a
+   working tree, and removing remote branches on bzr+ssh://
+   hosts.  (#508758, Jelmer Vernooĳ)
+
+ * doc: drop dangling absolute links to ``doc.bazaar-vcs.org`` /
+   ``doc.bazaar.canonical.com`` in the user guide and developer
+   docs; those domains are gone.  (#1045415, Jelmer Vernooĳ)
+
+ * ``brz pull FILE`` where ``FILE`` is a regular file (and not a
+   valid merge directive) now says so and suggests ``patch`` or a
+   proper bundle, instead of a bare ``Not a branch`` error.
+   (#59670, Jelmer Vernooĳ)
+
+ * ``breezy.ui`` module docstring now explains the ``ui_factory``
+   module-level attribute and how to replace it from an embedding
+   program.  (#529760, Jelmer Vernooĳ)
+
+ * admin guide: new "Protecting against repository corruption"
+   section documents breezy's append-only pack model, ``brz check``
+   and ``brz reconcile``, and the suggestion to schedule ``brz
+   check`` alongside backup cron jobs. (#445428, Jelmer Vernooĳ)
+
+ * English documentation page footers now also link to the
+   ``.txt`` source on GitHub for people who want to send a patch.
+   (#526152, Jelmer Vernooĳ)
+
+ * Creating a colocated branch whose name contains ``..``, a
+   leading ``/``, a backslash or an empty path component is now
+   refused with ``InvalidBranchName`` instead of placing the branch
+   outside the control directory. (#918416, Jelmer Vernooĳ)
+
+ * New ``brz help merge-types`` topic explains the algorithms
+   accepted by ``--merge-type`` (``merge3``, ``weave``, ``lca``,
+   ``diff3``) and when to reach for each.  (#636715, Jelmer Vernooĳ)
+
+ * ``brz tag --from LOCATION [NAME]`` copies one or all tags from
+   another branch into the current one, with ``--force`` to resolve
+   conflicts.  (#88847, Jelmer Vernooĳ)
+
+ * admin guide: cross-reference between "Simple Setups" and
+   "Security" so readers finding one of them discover the other.
+   (#787337, Jelmer Vernooĳ)
+
+ * ``Branch.has_revision(revid)`` returns whether a revision id is
+   in the branch's ancestry (including merged revisions).  Previously
+   plugins had to climb the graph themselves.
+   (#434079, Jelmer Vernooĳ)
+
+ * New ``repository.autopack`` config option (default true).
+   Setting it to false on slow or dumb transports suppresses the
+   automatic pack rewrite that otherwise happens during
+   ``brz commit``.  Manual ``brz pack`` still works.
+   (#494012, Jelmer Vernooĳ)
+
+ * launchpad: When an ``lp:`` URL resolves to a plain https URL and
+   the user has no Launchpad login, emit a note pointing at
+   ``brz launchpad-login`` so a follow-on ``Not a branch`` error is
+   easier to diagnose (typical for private branches).
+   (#251956, Jelmer Vernooĳ)
+
+ * ``brz missing`` learned ``--forward`` to match ``brz log --forward``
+   (both now mean "oldest first"); ``--reverse`` keeps working for
+   anyone with scripts.  Using both is an error.
+   (#243362, Jelmer Vernooĳ)
+
+ * On Windows, a file that is locked by another process is now reported
+   as lock contention, and one that can't be opened as a failure to lock,
+   rather than with a raw ``PermissionError``. (Jelmer Vernooĳ)
+
+ * ``brz remove-tree --force`` now works on a control directory
+   whose branch has disappeared: it drops the orphaned
+   ``.bzr/checkout`` metadata instead of erroring with
+   ``Not a branch``. (#913978, Jelmer Vernooĳ)
+
+ * Regression test: ``brz log -ryesterday`` works via the dwim
+   revspec dispatcher.  (#964171, Jelmer Vernooĳ)
+
+ * ``brz break-lock`` now prints which location is being checked for
+   locks, so that running the command with no arguments on a local
+   branch does not look like a no-op.
+   (#532318, Jelmer Vernooĳ)
+
+ * Merging or pulling a Bazaar branch into a git branch now gives a clear
+   error instead of a traceback. (#2193473, Jelmer Vernooĳ)
+
+ * ``brz commit --show-diff -x PATH`` now hides ``PATH`` from the
+   diff shown in the message editor, matching the commit scope.
+   (#268135, Jelmer Vernooĳ)
+
+ * ``brz help serve`` now notes that ``bzr://`` and HTTP do not
+   authenticate clients, so write access needs to be gated by SSH
+   or another authenticating transport.  (#836812, Jelmer Vernooĳ)
+
+ * ``brz break-lock --local`` breaks only the working-tree lock,
+   without connecting to the branch referenced by a checkout.
+   (#77753, Jelmer Vernooĳ)
+
+ * ``brz remerge`` without arguments now only re-merges the files
+   that are still conflicted, leaving manually resolved files
+   alone.  (#409555, Jelmer Vernooĳ)
+
+ * ``Branch.pull`` and ``InterBranch.pull`` now document all of
+   their parameters (``overwrite``, ``stop_revision``,
+   ``possible_transports``, ``local``, ``tag_selector``) instead
+   of trailing off at the first one.  (#433796, Jelmer Vernooĳ)
+
+ * If opening the trace log fails with permission denied (for example
+   because the file was created by root under ``sudo``), Breezy now
+   hints at the ``BRZ_LOG`` environment variable as a workaround.
+   (#354843, Jelmer Vernooĳ)
+
+ * ``server_exception`` hooks on the smart server now stop at the
+   first hook to return True, instead of letting a later hook
+   returning False re-raise an exception the earlier hook already
+   handled. (#789915, Jelmer Vernooĳ)
+
+ * ``brz help conflict-types`` no longer tells the reader to run
+   ``brz resolve --auto`` (that option does not exist); the correct
+   command is ``brz resolve`` with no arguments.
+   (#688506, Jelmer Vernooĳ)
+
+ * ``brz branch`` now checks whether the target directory already
+   exists before opening the (possibly remote) source branch, so
+   the error arrives immediately rather than after a long fetch.
+   (#564953, Jelmer Vernooĳ)
+
+ * Document that automatic conflict detection with ``brz resolve``
+   leaves a text conflict unresolved if a line starts with seven or
+   more consecutive ``<``, ``=`` or ``>`` characters. If the line is
+   legitimate, mark the conflict resolved with ``brz resolve FILE``.
+   (#191402, Jelmer Vernooĳ)
+
+ * ``brz switch -r N`` now reports the revno it actually switched the
+   tree to, instead of the destination branch's tip revno.
+   (#736107, Jelmer Vernooĳ)
+
+ * ``brz commit --commit-time`` now accepts fractional seconds in
+   the timestamp (as produced by, for example, ``stat --style=
+   full-iso``); the sub-second portion is discarded since commits
+   are stored at second precision. (#804967, Jelmer Vernooĳ)
+
+ * user guide: "Distributed development" now has a prerequisites
+   note that points at the "Starting a central branch" setup
+   section.  (#661201, Jelmer Vernooĳ)
+
+ * ``brz annotate`` on a binary file now raises a clear ``BinaryFile``
+   error instead of aborting with ``UnicodeDecodeError`` partway
+   through output. (#305797, Jelmer Vernooĳ)
+
+ * The Launchpad plugin's module docstring now matches the content
+   of ``brz help launchpad``, so the Sphinx-generated plugin page
+   is useful on its own.  (#486994, Jelmer Vernooĳ)
+
+ * git: Merging no longer fails with ``KeyError`` when a directory that was
+   moved ends up at the same path as a new directory.
+   (#2193392, Jelmer Vernooĳ)
+
+ * git: ``brz add`` on Windows no longer records files in subdirectories
+   under names with a backslash. (Jelmer Vernooĳ)
+
+ * Bound-branch failures during ``brz commit`` now also suggest
+   ``brz unbind`` as an escape hatch, not just ``--local``.
+   (#680134, Jelmer Vernooĳ)
+
+ * user guide: clarify in Core concepts that "shared" in a shared
+   repository means shared between branches on disk, not between
+   users (as it does in Subversion/CVS).  (#230734, Jelmer Vernooĳ)
+
+ * ``location_to_url`` no longer mistakes ``lp:bzr`` /
+   ``cvs:project`` for an rcp-style ssh location when their
+   directory service has not been loaded; it leaves them alone so
+   ``--stacked-on lp:...`` still resolves via launchpad.
+   (#296592, Jelmer Vernooĳ)
+
+ * Each English documentation page now has a footer link that
+   pre-fills a documentation bug report on Launchpad, including
+   the page name.  (#489225, Jelmer Vernooĳ)
+
+ * ``brz export-pot`` can now be run from a different drive than the one
+   Breezy is on. (Jelmer Vernooĳ)
+
+ * ``brz status`` no longer fails with ``No such file`` for the shelf
+   directory in a working tree the user cannot write to.
+   (Zainab Mehmut)
+
+ * doc: references to the dead ``wiki.breezy-vcs.org/Plugins`` page
+   in the user guide, developer HACKING notes, and plugin-api docs
+   now point at the ``breezy-plugin`` GitHub topic and PyPI.
+   (#1992763, Jelmer Vernooĳ)
+
+ * ``brz help update`` and ``brz help revert`` now cross-reference
+   each other, making it easier to tell the two commands apart.
+   (#809484, Jelmer Vernooĳ)
+
+ * ``brz help glossary`` now defines ``submit branch``, the term
+   ``brz info`` prints under "Related branches".
+   (#532521, Jelmer Vernooĳ)
+
+ * ``brz help update`` no longer suggests that ``update`` performs
+   a merge in the ``brz merge`` sense; readers conflated the two
+   commands.  (#667452, Jelmer Vernooĳ)
+
+ * New ``ignore_merge`` built-in plugin union-merges ``.bzrignore``
+   and ``.gitignore`` instead of producing a line conflict when
+   both sides add patterns.  The list of merged file names can be
+   overridden with the ``ignore_merge_files`` config option.
+   (#403137, Jelmer Vernooĳ)
+
+ * ``brz help merge`` now shows an explicit example of merging a
+   single file from another branch.  (#81758, Jelmer Vernooĳ)
+
+ * ``brz config --scope`` help now lists the accepted values
+   (``breezy``, ``locations``, ``branch``).
+   (#788991, Jelmer Vernooĳ)
+
+ * ``brz init`` in a directory that also contains a foreign VCS
+   working copy (Subversion, Mercurial, ...) no longer errors out
+   with ``UnsupportedVcs``; it creates the bzr control directory
+   alongside. (#278858, Jelmer Vernooĳ)
+
+ * ``brz shelve`` accepts ``--keep`` to record a shelf without
+   reverting the working tree, useful for git-staging-style
+   checkpointing. (#712449, Jelmer Vernooĳ)
+
+ * Help text wrapping no longer breaks lines at hyphens, which kept
+   splitting URLs across lines in ``brz help formats`` and
+   ``brz help urlspec``. (#179927, Jelmer Vernooĳ)
+
+ * git: Working trees on case-insensitive filesystems are now recognised
+   as such, so paths given in a different case are found.
+   (Jelmer Vernooĳ)
+
+ * ``brz revert`` no longer deletes newly added symlinks and directories, but
+   only stops versioning them, as it already did for files.
+   (#590786, Jelmer Vernooĳ)
+
+ * ``brz help glossary`` now defines ``push`` and ``pull``, so
+   users new to decentralised VCS terminology can look up the
+   difference between the two.  (#174105, Jelmer Vernooĳ)
+
+ * New ``brz apropos KEYWORD`` command searches command and help-topic
+   names and their summaries for a keyword (or ``RE:regexp``) and
+   lists matches with their first help line.
+   (#408983, Jelmer Vernooĳ)
+
+ * ``RetryWithNewPacks`` is now always printable, even when the
+   original exception's ``__str__`` raises; the user no longer
+   sees "Unprintable exception RetryWithNewPacks".
+   (#709349, Jelmer Vernooĳ)
+
+ * ``brz help status`` no longer refers to ``brz diff --summarize``;
+   that option does not exist.
+   (#732027, Jelmer Vernooĳ)
+
+ * ``UnexpectedProtocolVersionMarker`` now renders the marker
+   with real newlines instead of ``\n`` escape sequences, which
+   makes server-side errors (e.g. lock contention over ``bzr://``)
+   readable. (#484315, Jelmer Vernooĳ)
+
+ * ``brz unci`` is a new alias for ``brz uncommit``, matching the
+   ``ci`` alias for ``commit``.
+   (#796602, Jelmer Vernooĳ)
+
+ * The GitHub and GitLab plugins no longer apply location rewrites
+   such as Git's ``insteadOf`` to the forge API URL. With
+   ``insteadOf`` pointing an ``https://`` forge URL at
+   ``git+ssh://``, looking up the forge failed with
+   ``AttributeError: 'SSHGitSmartTransport' object has no attribute
+   'request'``. (Jelmer Vernooĳ)
+
+ * Ignore-file parse warnings now name the file that actually had the
+   bad line, instead of always pretending the error came from
+   ``.bzrignore``.  (#779904, Jelmer Vernooĳ)
+
+ * Expand the ``different rich-root support`` error message to say
+   which side is non-rich-root and suggest ``brz upgrade`` as the
+   fix.
+   (#272425, Jelmer Vernooĳ)
+
+ * ``RevnoOutOfBounds`` is no longer an ``InternalBzrError``, so
+   ``brz lookup-revision 999`` on a 10-revision branch reports a
+   plain user error instead of a traceback.
+   (#703270, Jelmer Vernooĳ)
+
+ * Document proxy authentication in ``brz help configuration``:
+   embedded ``USER:PASSWORD@`` credentials and the
+   ``authentication.conf`` ``[proxy]`` section.
+   (#802908, Jelmer Vernooĳ)
+
+ * Reword the "Doing on-the-fly conversion" warning to point at
+   ``brz upgrade`` explicitly, instead of just saying "upgrade the
+   repositories to the same format".
+   (#567064, Jelmer Vernooĳ)
+
+ * ``brz join`` now brings over the subsumed branch's tags
+   by default. Use ``--no-tags`` to skip copying them.
+   (#693533, Jelmer Vernooĳ)
+
+ * ``NoWhoami`` now also mentions the ``BRZ_EMAIL`` environment
+   variable as a one-off escape hatch for users who don't want to
+   persist an identity.
+   (#884502, Jelmer Vernooĳ)
+
+ * ``brz pull`` learned ``--preview`` to show the diff that would be
+   applied, without touching the branch or working tree, matching
+   ``brz merge --preview``. (#198084, Jelmer Vernooĳ)
+
+ * git: Merging many changes into a large working tree is much faster. The
+   whole tree is no longer read again for every changed file.
+   (#2193395, Jelmer Vernooĳ)
+
+ * ``brz push`` on a bound branch (heavyweight checkout) now
+   defaults to pushing to its master branch when no push location
+   has been remembered.  Previously it refused with "No push
+   location known or specified", surprising users who had
+   committed ``--local`` while offline.
+   (#821412, Jelmer Vernooĳ)
+
+ * ``brz whoami --tree`` is now accepted as an alias for
+   ``--branch`` so people reaching for the tree-oriented spelling
+   don't get told the flag doesn't exist. (#185298, Jelmer Vernooĳ)
+
+ * DNS failures (``socket.gaierror``) are now reported as a one-line
+   user error pointing at the network, instead of being blurred into
+   the generic environment-error message.  (#270329, Jelmer Vernooĳ)
+
+ * ``brz info -v`` on a remote branch now reports the negotiated
+   smart server protocol version alongside the local format info.
+   (#308472, Jelmer Vernooĳ)
+
+ * New help topic ``brz help argument-names`` explains the
+   placeholders (``LOCATION``, ``FILE``, ``TOPIC``, ...) that
+   command help lines use.  (#30695, Jelmer Vernooĳ)
+
+ * ``brz diff`` on a binary file now reports the sha1 hashes and
+   sizes of the two versions in addition to the "Binary files
+   differ" line, giving users something to compare across runs.
+   (#692843, Jelmer Vernooĳ)
+
+ * ``brz missing`` now supports the ``--limit`` and ``--authors``
+   options that ``brz log`` has.  (#324958, Jelmer Vernooĳ)
+
+ * Explain what a branch nickname is in ``brz help nick`` and in
+   the glossary, so new users know why it's there.
+   (#50466, Jelmer Vernooĳ)
+
+ * ``brz help status`` now lists the ``missing`` state (reported when
+   an added file is removed from disk before commit) alongside the
+   other possible states. (#1074166, Jelmer Vernooĳ)
+
+ * Revspec ``head`` is now accepted as an alias for ``last:1``, matching
+   users' mental model from Git/Mercurial, with a warning pointing to
+   ``last:1``.  Case-insensitive, so ``brz diff -r 15..HEAD`` works too.
+   (#84667, Jelmer Vernooĳ)
+
+ * ``brz diff`` now uses the local timezone for the timestamps in
+   patch headers, matching what ``brz log`` reports, instead of
+   always rendering them in UTC.
+   (#475389, Jelmer Vernooĳ)
+
+ * ``brz commit`` gains ``--targets FILE``, matching svn(1): read
+   the paths to commit from ``FILE``, one per line, with blanks and
+   ``#`` comments ignored.  ``--targets -`` reads from stdin.
+   (#40983, Jelmer Vernooĳ)
+
+ * ``get_user_ignores`` no longer dies with ``OSError`` if the config
+   directory is unreadable, unwritable or the user has no home
+   directory; it falls back to the built-in defaults.
+   (#661101, Jelmer Vernooĳ)
+
+ * The generated User Reference manual now contains a "Hidden
+   Commands" section, so developer-facing commands such as
+   ``cat-revision`` and ``check-chk`` show up in the HTML docs
+   instead of being discoverable only via ``brz help hidden-commands``.
+   (#747055, Jelmer Vernooĳ)
+
+ * Pull/push with conflicting tags now tells the user about
+   ``--overwrite-tags`` rather than just dumping the list.
+   (#856597, Jelmer Vernooĳ)
+
+ * ``brz unbind`` now remembers the previous master URL as the push
+   and parent location if neither is already set, so a later
+   ``brz push`` / ``brz pull`` goes to the same place.
+   (#482347, Jelmer Vernooĳ)
+
+ * ``BranchPushResult.report`` now writes to the ``to_file`` it is
+   given instead of calling ``note()``, matching
+   ``BranchPullResult.report``. Push result text (``Pushed up to
+   revision N``, ``N tag updated``, ...) consequently goes to the
+   command's stdout rather than stderr. (#838853, Jelmer Vernooĳ)
+
+ * ``brz branch git://host/foo.git`` without an explicit target name
+   now creates ``foo`` instead of ``foo.git``.
+   (#492239, Jelmer Vernooĳ)
+
+ * git: ``brz export --recurse-nested`` now works on a branch with submodules
+   that was created with ``brz branch``. (#2193496, Jelmer Vernooĳ)
+
+ * ``brz send --help`` now describes what ``-r`` / ``--revision``
+   actually means for ``send`` (which revisions to include in the
+   merge directive), rather than just pointing to ``help revisionspec``.
+   (#150427, Jelmer Vernooĳ)
+
+ * ``BzrProber`` treats HTTP 403 and 405 responses on
+   ``.bzr/branch-format`` as "no bzr branch here", so foreign-VCS
+   probers (hg, git, ...) get a chance to try - fixing branching
+   from forges such as Google Code that answer 405 Method Not
+   Allowed under non-existent ``.bzr`` paths.
+   (#497274, Jelmer Vernooĳ)
+
+ * ``brz patch`` accepts a URL as the patch source, fetched via
+   breezy's transport layer, so HTTP(S) and other remote patches
+   work instead of failing with "No such file".
+   (#416701, Jelmer Vernooĳ)
+ * Document in ``brz help tag`` that tag deletion does not propagate
+   across push/pull, so users aren't surprised by re-appearing tags
+   on shared branches.
+   (#973020, Jelmer Vernooĳ)
+
+ * user guide: "Resolving conflicts" chapter now ends with a worked
+   example walking through a text conflict (``.BASE`` / ``.THIS`` /
+   ``.OTHER`` helpers, editing the markers, ``brz resolve``, and
+   alternative resolutions via ``cp greet.OTHER`` or ``brz remerge
+   --weave``). (#903755, Jelmer Vernooĳ)
+
+ * gitlab: The reason in ``GitLabConflict`` errors is now always text, rather
+   than the list or dictionary that GitLab returned. (#2193704, Jelmer Vernooĳ)
+
+ * ``brz help hooks`` now opens with a short user-oriented description
+   of what a hook is before dropping into the plugin-author reference.
+   (#707272, Jelmer Vernooĳ)
+ * The generated man page now documents the global options
+   (``--no-plugins``, ``--builtin``, ``--no-aliases``,
+   ``--concurrency``, ``--profile``, ``--lsprof``, ``--coverage``,
+   ``--debug``).
+   (#335577, Jelmer Vernooĳ)
+
+ * ``make clean-sphinx`` no longer fails on a fresh checkout where
+   ``doc/developers/Makefile`` has not yet been generated.
+   (#1540333, Jelmer Vernooĳ)
+
+ * Rewrite the ``SSHVendorNotFound`` error to tell users how to fix
+   it: install paramiko, or put an OpenSSH/PuTTY client on PATH.
+   The old message only mentioned ``BRZ_SSH``.
+   (#413429, Jelmer Vernooĳ)
+
+ * ``brz info`` now also spells out which repository, branch and
+   tree formats are in use when they don't line up with any single
+   named format. (#283311, Jelmer Vernooĳ)
+
+ * ``brz branch SRC TARGET`` now suggests ``--use-existing-dir`` when
+   ``TARGET`` already exists but is not a Bazaar directory, so users
+   who meant to branch into an existing empty-ish directory (e.g.
+   ``brz branch SRC .``) know what to do next.
+   (#686262, Jelmer Vernooĳ)
+
+ * git: When a fetch fails after the new pack was moved into place, report the
+   actual error rather than a missing temporary pack file.
+   (#2193677, Jelmer Vernooĳ)
+
+ * Clarify ``--overwrite`` help on ``pull`` and ``push``: the flag
+   replaces revision history, not working-tree files, so say so.
+   (#45405, Jelmer Vernooĳ)
+
+ * Redirect notices now read as ``Following redirect: OLD -> NEW``
+   instead of the previous passive "OLD is redirected to NEW" wording.
+   (#271573, Jelmer Vernooĳ)
+
+ * ``Repository.is_empty()`` has a default implementation at the base
+   class, so plugins (e.g. foreign-vcs backends) can cheaply check
+   whether a repository has any revisions. (#299117, Jelmer Vernooĳ)
+
+ * ``locations.conf`` sections that spell out a URL (e.g.
+   ``[sftp://host/~foo/bar]``) now match a branch URL with the
+   equivalent percent-encoded form (``sftp://host/%7Efoo/bar``).
+   (#85479, Jelmer Vernooĳ)
+
+ * Unhide the user-facing ``added``, ``modified``, ``revision-info``
+   and ``find-merge-base`` commands so they show up in ``brz help``.
+   (#748141, Jelmer Vernooĳ)
+
+ * ``brz help pull`` now warns that ``--overwrite`` discards local
+   commits not in the source branch; the previous wording ("replace
+   your local changes") left users thinking only working-tree
+   changes were affected.  (#800771, Jelmer Vernooĳ)
+
+ * ``trace.mutter`` no longer re-raises when the underlying trace
+   file is closed or returns ``[Errno 22] Invalid argument``; this
+   stops a closed stderr (common when breezy is embedded in a GUI)
+   from killing the caller. (#603389, Jelmer Vernooĳ)
+
+ * ``brz help shelve`` now documents the interactive prompt and
+   its single-letter answers (``y``/``n``/``f``/``q``/``?``), and
+   what ``--message`` is for. (#853691, Jelmer Vernooĳ)
+
+ * ``InterDifferingSerializer`` now has a class docstring explaining
+   its role as the cross-format fallback fetcher.
+   (#399061, Jelmer Vernooĳ)
+
+ * ``DivergedBranches`` now reports "no common ancestor and may be
+   unrelated" when the two branches share no history, instead of
+   just saying "diverged" -- the common case of a user accidentally
+   pulling from the wrong directory is now obvious.
+   (#157027, Jelmer Vernooĳ)
+
+ * ``brz add`` in a subdirectory of a tree with a view now accepts files that
+   are inside the view, and adds the right files when none are named.
+   (#921666, Jelmer Vernooĳ)
+
+ * Internal cleanup: drop stale Python 2.4 references from source
+   comments, test docstrings, and the developer UI docs.
+   (#837263, Jelmer Vernooĳ)
+
+ * Committing a tree no longer creates empty commits in its unchanged nested
+   trees when pointless commits are allowed, such as with
+   ``brz commit --unchanged``. (Jelmer Vernooĳ)
+
+ * ``UnsupportedFormatError`` now tells users both how to upgrade an
+   older format (``brz upgrade``) and how to handle a newer one
+   (upgrade Breezy or install a missing plugin). (#447207,
+   Jelmer Vernooĳ)
+
+ * When an SMTP server returns 530 (Authentication Required) and no
+   SMTP username is available, ``brz send`` and ``brz merge-directive``
+   suggest setting ``smtp_username``.
+   (#264710, Jelmer Vernooĳ)
+
+ * HTTP errors now always provide response headers as a list of name and value
+   pairs. Unhandled status codes and multi-part responses without a
+   ``Content-Range`` header used to provide an ``HTTPMessage``.
+   (#2193754, Jelmer Vernooĳ)
+
+ * ``Not a branch`` errors with non-ASCII paths now show the actual
+   characters (e.g. ``Not a branch: "/tmp/Тест/"``) instead of
+   ``%XX`` percent-escaped bytes.  (#680508, Jelmer Vernooĳ)
+
+ * ``brz send --format=git`` without ``--output`` now gives a clear error
+   rather than an ``AttributeError``. (#855154, #790417, Jelmer Vernooĳ)
+
+ * user guide: the "Reviewing changes" chapter now documents ``brz
+   status --all`` (short ``-A``) for listing unchanged versioned files
+   alongside the modified ones. (#210938, Jelmer Vernooĳ)
+
  * Regression test: ``brz diff -rA..B FILE`` only diffs ``FILE``
    (previously showed the whole tree). (#788747, Jelmer Vernooĳ)
+
+ * ``brz commit -F`` no longer crashes if the message file has CRLF line
+   endings. (Jelmer Vernooĳ)
+
+ * ``brz unknowns`` now prints paths verbatim instead of wrapping
+   names with "unusual" characters (spaces, ``+``, ``#``, ...) in
+   double quotes, matching ``brz modified`` and ``brz added``.
+   (#544297, Jelmer Vernooĳ)
+
+ * The error for a proxy setting without a scheme, such as
+   ``http_proxy=host:3128``, now explains what is expected.
+   (#330823, Jelmer Vernooĳ)
+
+ * Regression test: ``brz rm \\`` (backslash filename) no longer
+   crashes with IndexError. (#176263, Jelmer Vernooĳ)
+
+ * ``brz help commands`` no longer crashes when a plugin's lazily
+   registered command fails to import; the broken command is
+   quietly skipped so the rest of the listing still renders.
+   (#599567, Jelmer Vernooĳ)
+
+ * ``brz break-lock`` now refuses to run without ``--force`` when
+   stdin is not interactive, pointing at ``--force`` rather than
+   hanging forever on a prompt no one can answer (particularly
+   affected ``bzr+ssh`` sessions). (#217134, Jelmer Vernooĳ)
+
+ * selftest: ``test_outside_wt`` now skips cleanly instead of failing
+   when Breezy detects a control directory at or above the system temp
+   directory. (#674373, Jelmer Vernooĳ)
+
+ * ``brz pull`` run in a directory with no local branch now suggests
+   ``brz branch`` or ``brz init`` instead of reporting a bare
+   ``Not a branch`` error, which was confusing when users meant to
+   create a fresh checkout. (#509027, Jelmer Vernooĳ)
+
+ * New ``pending:`` revspec resolves to the Nth pending merge in the
+   working tree (1-based; ``pending:`` on its own means the first).
+   Lets ``brz diff -r pending:``, ``brz log -r pending:``, etc. refer
+   to a merged-in revision without having to copy a revision id out
+   of ``brz status``. (#132742, Jelmer Vernooĳ)
 
  * mini-tutorial: clarify that ``init-shared-repo`` and ``init`` create
    the directories themselves, so the reader doesn't look for a
    missing preliminary step. (#813577, Jelmer Vernooĳ)
+
+ * The user guide gained an "Accessing Launchpad through a firewall"
+   section covering HTTPS, ``bzr+ssh``, authenticating proxies and
+   ``ProxyCommand`` setups. (#790987, Jelmer Vernooĳ)
+
+ * ``ConfigurableFileMerger.file_matches`` accepts glob patterns
+   (containing ``*``, ``?`` or ``[``) in the
+   ``<name_prefix>_merge_files`` config list, so e.g.
+   ``news_merge_files = NEWS*`` catches every NEWS file.
+   (#790646, Jelmer Vernooĳ)
+
+ * Add regression tests confirming ``user@host:path`` and
+   ``host:path`` resolve to ``ssh://...`` URLs (the long-standing
+   rsync/scp shortcut). (#337456, Jelmer Vernooĳ)
+
+ * http: An IPv6 address such as ``https://[::1]/`` can now be reached
+   through an HTTPS proxy. Its certificate was checked against ``[``, so
+   it failed with ``Hostname mismatch, certificate is not valid for
+   '['``. (Zainab Mehmut)
+
+ * ``brz branch --hardlink`` now falls back to copying with a one-line
+   warning when the filesystem doesn't support hard links (common on
+   Windows / FAT / across mount points), instead of crashing.
+   (#209912, Jelmer Vernooĳ)
+
+ * ``brz help tags`` now documents the ``--sort`` and
+   ``--revision`` options and shows an example of filtering tags to
+   a revision range. (#890092, Jelmer Vernooĳ)
+
+ * ``brz diff --since-merge BRANCH`` is a shorter spelling of
+   ``brz diff -r ancestor:BRANCH``: show changes in the current
+   branch relative to its last common ancestor with BRANCH. (#65265, Jelmer Vernooĳ)
 
  * ``UpToDateFormat`` now says "The control directory" instead of
    "The branch format", since the format in the message is the
@@ -29,6 +772,12 @@ brz 3.3.27
  * With the Launchpad plugin enabled, SSH authentication errors against
    ``bazaar.launchpad.net`` now point at ``launchpad-login`` and
    ``+editsshkeys``. (#238776, Jelmer Vernooĳ)
+
+ * Generated man pages: double backticks in help text no longer
+   produce visible ``\*(Aq`` escape sequences.  ``man_escape`` was
+   turning ``\`\``` into ``\'`` and then re-escaping the embedded
+   apostrophe, leaving a literal backslash in the rendered output.
+   (#1540293, Jelmer Vernooĳ)
 
  * With the GitHub plugin enabled, Paramiko SSH authentication errors
    against ``github.com`` point to GitHub's SSH key settings and suggest
@@ -48,6 +797,63 @@ brz 3.3.27
    dirstate or fail to round-trip through the inventory XML.
    (#59968, Jelmer Vernooĳ)
 
+ * The GitLab plugin retries a page of a listing (e.g. of merge
+   proposals) a few times when the server returns a transient error,
+   rather than failing the whole listing. (Jelmer Vernooĳ)
+
+ * git: Fix a crash in commands like ``brz status`` and ``brz commit`` when a
+   versioned directory was replaced by a file. (Jelmer Vernooĳ)
+
+ * ``Contents conflict`` messages now say *why* they fired --
+   "file kinds disagree, or binary files differ" -- so users can
+   distinguish them from the better-understood text conflict.
+   (#745491, Jelmer Vernooĳ)
+
+ * ``brz ignore`` with no arguments now prints the effective ignore
+   patterns for the working tree, instead of erroring out.
+   (#50889, Jelmer Vernooĳ)
+
+ * Interactive prompts (e.g. ``brz shelve`` hunk selection) now
+   respond to ``?`` by printing the shortcut list, so the ``[e]dit
+   manually`` option is discoverable when ``change_editor`` is set.
+   (#517652, Jelmer Vernooĳ)
+
+ * ``brz conflicts`` now suggests ``brz resolve X`` for conflicts
+   encountered when adding a file or adding files to a missing directory.
+   (#677787, Jelmer Vernooĳ)
+
+ * ``brz info`` falls back to the control format's class name instead
+   of ``unnamed`` when no registered alias matches the combination
+   of branch/repository/tree formats. (#202083, Jelmer Vernooĳ)
+
+ * ``brz --profile-imports`` works again. (Jelmer Vernooĳ)
+
+ * ``CombinedGraphIndex`` no longer shares its underlying index list
+   with the caller; auto-reordering or ``insert_index`` can no
+   longer corrupt a plugin that passed a list it still holds.
+   (#580550, Jelmer Vernooĳ)
+
+ * ``PathsNotVersionedError`` now says "Path is" or "Paths are" to
+   match the count, instead of the awkward "Path(s) are".
+   (#197426, Jelmer Vernooĳ)
+
+ * ``brz info`` on a lightweight checkout no longer errors with
+   ``Not a branch`` when its referenced master branch cannot be
+   opened; the local-tree information is shown instead.
+   (#86653, Jelmer Vernooĳ)
+
+ * launchpad: When the user has no Launchpad login, ``lp:`` falls back
+   quietly to a read-only URL for explicit reads and reports a login
+   error for explicit writes that need authentication. Lookups with
+   an unspecified purpose print a short note mentioning
+   ``launchpad-login`` when they fall back.
+   (#346677, Jelmer Vernooĳ)
+
+ * ``LockContention`` now replaces the raw
+   ``[Errno 11] Resource temporarily unavailable`` that fcntl returns
+   with a hint pointing at ``brz break-lock``.  (#317731,
+   Jelmer Vernooĳ)
+
  * Define "rich-root" in ``brz help glossary`` so users who see it
    in error messages can find out what it means.
    (#405456, Jelmer Vernooĳ)
@@ -56,25 +862,277 @@ brz 3.3.27
    modified first; the default remains name-sorted.
    (#567349, Jelmer Vernooĳ)
 
+ * ``LockContention`` errors now suggest ``brz break-lock`` and show
+   the branch URL when known.  The ``Branch.lock_write`` wrapper for
+   remote locks now re-raises with the branch URL instead of
+   ``(remote lock)``.
+   (#159589, Jelmer Vernooĳ)
+
  * ``UnknownFormatError`` now mentions the running Breezy version
    and hints that the repository may have been created by a newer
    Breezy or by a plugin not installed here.
    (#89570, Jelmer Vernooĳ)
 
+ * ``brz mv A B C DIR`` validates all sources up front; if any is
+   not versioned, no files are moved (previously a typo partway
+   through left the tree half-renamed). (#177809, Jelmer Vernooĳ)
+
+ * ``brz mv`` now gives a clear error when moving a directory into itself or
+   when the move fails for another reason. (#371977, Jelmer Vernooĳ)
+
  * ``brz mv`` output appends ``/`` to directory sources/destinations,
    matching the way ``brz status`` renders renames.
    (#40507, Jelmer Vernooĳ)
+
+ * ``TagsNotSupported`` now displays the branch URL in human-readable
+   form (``~user`` rather than ``%7Euser``) so the suggested
+   ``brz upgrade`` command is copy-pasteable. (#163908, Jelmer Vernooĳ)
+
+ * A bound-branch commit whose local branch is *ahead* of the master
+   now reports that (and suggests ``brz push`` / ``--local``) instead
+   of the misleading ``Bound branch is out of date``.
+   (#309819, Jelmer Vernooĳ)
+
+ * ``brz help branches`` now mentions that LOCATION may differ from
+   the current directory, and that ``--recursive`` is needed when
+   pointing at a shared repository rather than a colocated set.
+   (#888411, Jelmer Vernooĳ)
 
  * Progress messages during fetch/push say "Transferring revisions"
    rather than "Fetching revisions"; "fetch" has always been a
    bit direction-centric for operations that may actually push.
    (#669255, Jelmer Vernooĳ)
 
+ * user guide: the "Using hooks" chapter now has a dedicated section
+   on which hook points can modify or abort an operation (the
+   advisor/mutating group: ``pre_commit``, ``start_commit``,
+   ``pre_change_branch_tip``, ``merge_file_content``, etc.) versus
+   the post-event observer hooks.  (#247847, Jelmer Vernooĳ)
+
+ * git: The error for a ref that is already locked now names the ref and the
+   lock file as plain text, rather than showing a bytes object and a tuple.
+   (#2193735, Jelmer Vernooĳ)
+
+ * ``brz pull`` accepts ``--log-format`` to override the formatter
+   used for the verbose listing of pulled revisions, matching
+   ``brz log``'s ``--log-format``. (#53872, Jelmer Vernooĳ)
+
+ * "Unable to invoke remote bzr" errors from the SSH transport now
+   include the exact command that was executed, so a stale
+   ``BZR_REMOTE_PATH`` or ``bzr_remote_path`` is easy to spot.
+   (#497052, Jelmer Vernooĳ)
+
+ * ``brz update -r0`` no longer fails with "WorkingTree.set_root_id with
+   fileid=None". (#903501, Jelmer Vernooĳ)
+
+ * ``brz remove-tree`` error messages now include the offending
+   location, so passing multiple paths makes it clear which one
+   had no working tree, which was a lightweight checkout, or which
+   was remote. (#521005, Jelmer Vernooĳ)
+
+ * ``@deprecated_function`` and ``@deprecated_method`` now accept an
+   optional ``reason`` keyword appended to the warning message, so a
+   deprecation can point at the replacement or explain the motivation
+   instead of just naming the version. (#35947, Jelmer Vernooĳ)
+
+ * ``brz send --output FILE`` refuses to overwrite existing output
+   files instead of silently clobbering them, and gains
+   ``--overwrite`` to opt in. (#272662, Jelmer Vernooĳ)
+
+ * ``transport.LateReadError`` now implements ``seek`` and ``tell``,
+   so callers that use ``readv`` on a path that cannot be read
+   (such as a directory) get a clean ``ReadError`` instead of an
+   ``AttributeError``. (#400003, Jelmer Vernooĳ)
+
+ * ``brz help unbind`` now describes what a bound branch is and
+   gives a typical use case, rather than only "convert checkout
+   into a regular branch", which assumed knowledge of the
+   internals.  (#681015, Jelmer Vernooĳ)
+
+ * Aliases defined on a canonical command name now fire when the
+   user types one of its shortcuts (``ci`` for ``commit``, ``co``
+   for ``checkout``, ...).  The alias lookup falls back to the
+   resolved command's canonical name when no direct match exists.
+   (#438651, Jelmer Vernooĳ)
+
+ * New user-guide chapter documenting colocated branches: when to
+   use them, how to create/list/switch/delete, and how to refer to
+   a specific colocated branch with ``co:`` or ``,branch=``.
+   (#1807260, Jelmer Vernooĳ)
+
+ * Reword the view-restricted operation notice.  "Ignoring files
+   outside view" misled users into thinking their view files were
+   being skipped; the message now says "Operating on view X; files
+   outside it are ignored".
+   (#346195, Jelmer Vernooĳ)
+
  * When Breezy falls back to reading configuration from the legacy
    ``~/.bazaar`` directory, emit a one-shot warning suggesting the
-   user migrate to ``~/.config/breezy``.
+   user migrate to ``~/.config/breezy`` and rename ``bazaar.conf`` to
+   ``breezy.conf``.
    (#1698246, Jelmer Vernooĳ)
 
+ * ``Tree.filter_unversioned_files`` has been deprecated in favour of
+   ``Tree.unversioned_paths``; the old name suggests filtering *out*
+   unversioned paths when it actually returns them.
+   (#88860, Jelmer Vernooĳ)
+
+ * ``brz status --show-ids`` now also shows the revision ids of
+   pending merges, not just file ids.
+   (#355649, Jelmer Vernooĳ)
+
+ * ``brz merge`` learns the ``merge.show_base`` configuration
+   option. Set it to ``True`` to always include base-revision text
+   in conflict markers; ``--no-show-base`` still overrides.
+   (#562669, Jelmer Vernooĳ)
+
+ * ``brz branch`` and ``brz info -v`` now say "mainline revision"
+   when they report the branch tip's revno, to avoid confusion
+   with repository total counts (which include merged revisions).
+   (#561247, Jelmer Vernooĳ)
+
+ * ``brz commit --fixes lp:{1,2,3}`` is now short for three
+   ``--fixes lp:N`` arguments.  Works for ``--bugs`` as well.
+   (#1191998, Jelmer Vernooĳ)
+
+ * ``brz log -m``/``--match-bugs`` no longer crashes with
+   ``TypeError`` when a revision has a ``bugs`` property;
+   the (URL, status) tuples are flattened to strings before matching.
+   (#1096121, Jelmer Vernooĳ)
+
+ * ``brz pull -d DIR :parent`` (and ``:push``, ``:submit``, etc.) now
+   resolves the alias against the branch at ``DIR`` rather than the
+   current working directory.  Same applies to ``brz push -d DIR``.
+   (#811121, Jelmer Vernooĳ)
+
+ * ``brz reconfigure --stacked-on`` now dereferences directory-service
+   aliases (``lp:foo``, ``:parent``, ...), matching ``branch`` and
+   ``push``. (#498057, Jelmer Vernooĳ)
+
+ * ``brz unbind`` on a branch whose format does not support binding
+   now says so instead of telling the user to upgrade.  The real
+   command for e.g. a lightweight checkout is ``brz reconfigure``.
+   (#716006, Jelmer Vernooĳ)
+
+ * ``brz help revisionspec`` now warns that a bare ``date:YYYY-MM-DD``
+   means midnight at the start of that day, so you get the state
+   *before* that day's commits, not after.  (#918665, Jelmer Vernooĳ)
+
+ * git: On filesystems without an executable bit, executable files are no
+   longer reported as having changed mode. (Jelmer Vernooĳ)
+
+ * launchpad: ``get_forge_by_hostname`` now finds Launchpad for
+   ``code.launchpad.net``, the host of merge proposal URLs. It used to
+   raise ``UnsupportedForge``.
+   (Zainab Mehmut)
+
+ * ``brz help init`` mentions ``--append-revisions-only`` for shared
+   project branches where history rewrites should not be allowed.
+   (#307662, Jelmer Vernooĳ)
+
+ * ``brz commit`` now accepts ``--commit-property name=value`` to
+   attach custom revision properties, e.g. ``--commit-property
+   reviewer=alice``.  Reserved names (``branch-nick``, ``authors``,
+   ``bugs``) remain managed by brz.
+   (#86652, Jelmer Vernooĳ)
+
+ * Resolving an ``lp:`` URL when all candidate URLs require a
+   Launchpad login and none is configured now suggests
+   ``brz launchpad-login`` instead of raising the opaque
+   "no supported schemes".
+   (#854713, Jelmer Vernooĳ)
+
+ * ``brz push`` from a read-only source branch to a new branch no longer
+   fails when the push location cannot be saved. Breezy reports the
+   failure to save the location and continues the push.
+   (#884186, Jelmer Vernooĳ)
+
+ * New command ``brz parents`` prints the working tree's parent
+   revision ids (basis + pending merges).  Previously the only way
+   to get this was a Python one-liner.
+   (#83874, Jelmer Vernooĳ)
+
+ * ``brz touching-revisions`` no longer crashes on a file that was not
+   committed yet, and only lists changes that were committed.
+   (Jelmer Vernooĳ)
+
+ * ``brz serve`` now prints a ``note``-level line (``accepted connection
+   from HOST:PORT``) for each incoming smart-server connection, so you
+   can see who pulled from your transient server.
+   (#138716, Jelmer Vernooĳ)
+
+ * On Windows, ``brz add`` of a file in an unversioned directory no
+   longer treats the whole path as a single file name.
+   (Jelmer Vernooĳ)
+
+ * ``brz --profile-imports`` prints an error to stderr and exits with status
+   1 when the optional ``profile_imports`` module isn't installed.
+   (#588278, Jelmer Vernooĳ)
+
+ * ``brz merge --uncommitted URL`` now refuses up front instead of
+   connecting to the remote end and failing after probing, since
+   ``--uncommitted`` requires a local working tree.
+   (#235943, Jelmer Vernooĳ)
+
+ * ``brz info -v`` now names the originating VCS and the default
+   revision-id mapping for foreign repositories (such as git), so
+   that it's obvious when you're looking at a foreign tree.
+   (#329454, Jelmer Vernooĳ)
+
+ * ``GpgNotInstalled`` now tells users to set ``create_signatures=no``
+   (or ``check_signatures=ignore``) in ``breezy.conf`` and points at
+   ``brz config --all`` for locating the current value, instead of
+   naming the option with no hint about where to change it.
+   (#61043, Jelmer Vernooĳ)
+
+ * ``brz missing :parent`` (and the other ``:``-prefixed aliases)
+   are now resolved through the directory service registry, matching
+   ``brz pull`` and friends.  ``location_to_url`` also no longer
+   misinterprets a directory-service URL such as ``lp:foo`` as an
+   rcp-style ``ssh://lp/foo`` location. (#785633, Jelmer Vernooĳ)
+
+ * ``brz diff`` prints the same "working tree is out of date" warning
+   that ``brz status`` prints when the working tree's basis trails
+   its branch, so an empty diff is no longer silent in that case.
+   (#318604, Jelmer Vernooĳ)
+
+ * ``brz pull`` in a bound branch suggests ``brz update`` or
+   ``brz pull --local`` when the master branch is read-only, instead
+   of raising a bare ``ReadOnlyError``. (#812786, Jelmer Vernooĳ)
+
+ * ``brz clean-tree --force`` now makes read-only files writable
+   when needed and retries deletion. This allows
+   ``brz clean-tree --detritus --force`` to remove write-protected
+   files on Windows.
+   (#832206, Jelmer Vernooĳ)
+
+ * git: Honor the git signing settings when committing. ``commit.gpgsign``
+   maps onto ``create_signatures``, ``user.signingkey`` onto
+   ``gpg_signing_key`` and ``gpg.format`` onto the new
+   ``git.signature_format`` option, read from the repository as well
+   as from the user's global git configuration, such as
+   ``~/.gitconfig``. SSH and X.509 signatures are created and verified
+   through Dulwich. (Jelmer Vernooĳ)
+
+ * ``brz branch`` no longer crashes when the source tree's dirstate
+   is locked by a concurrent operation; the accelerator path is
+   skipped and the branch proceeds without it.
+   (#273356, Jelmer Vernooĳ)
+
+ * ``-r`` now accepts SVN/git-style ``rN`` revision references, so
+   ``brz log -r r1234`` works like ``-r 1234``. (#302865, Jelmer Vernooĳ)
+
+ * git: Committing or moving an executable file on Windows no longer makes
+   the next commit record it as not executable. (Jelmer Vernooĳ)
+
+ * ``brz branch`` grows a ``--create-prefix`` flag, matching
+   ``brz push --create-prefix``.  Creates any missing parent
+   directories of the destination so ``brz branch src a/b/c/dest``
+   works without a prior ``mkdir -p``.
+   (#655341, Jelmer Vernooĳ)
+
+ * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
+   (Jelmer Vernooĳ)
 
 brz 3.3.26
 ##########
@@ -219,6 +1277,67 @@ brz 3.3.26
    stacking, making clear that the new branch really is stacked.
    (#395277, Jelmer Vernooĳ)
 
+ * ``brz removed`` and ``brz renamed`` are now aliases for
+   ``brz deleted`` and ``brz renames``, matching the past-tense wording
+   of ``brz status`` and the ``remove`` / ``rename`` commands.
+   (#134796, Jelmer Vernooĳ)
+
+ * ``brz log`` learned ``--match-branch-nick`` to filter revisions by
+   the ``branch-nick`` revision property. (#125773, Jelmer Vernooĳ)
+
+ * ``brz pull`` now reports the number of new revisions retrieved on
+   the ``Now on revision ...`` line (e.g.
+   ``Now on revision 2 (1 new revision).``).
+   (#215903, Jelmer Vernooĳ)
+
+ * Document how to restrict a user to Breezy-only SSH access via an
+   ``authorized_keys`` ``command=`` entry forcing ``brz serve``.
+   (#290887, Jelmer Vernooĳ)
+
+ * ``LockDir.wait_lock`` now fails immediately with ``LockContention``
+   when the lock is already held by the current process, instead of
+   polling until the timeout expires. (#90073, Jelmer Vernooĳ)
+
+ * ``brz annotate --long`` / ``brz blame --long`` now shows the full
+   apparent-author string (``Name <email>``) instead of only the
+   email, so blame output survives email-address changes.
+   (#240633, Jelmer Vernooĳ)
+
+ * ``brz export`` to a ``dir`` destination learned ``--force``, which
+   allows exporting into an existing non-empty directory (overwriting
+   existing files). (#280124, Jelmer Vernooĳ)
+
+ * ``brz init`` grows a ``--standalone`` flag, matching ``brz branch``,
+   to create a branch with its own repository even when a shared
+   repository is available in a parent directory.
+   (#333790, Jelmer Vernooĳ)
+
+ * ``brz switch`` accepts ``--relocate`` as an alias for ``--force``,
+   matching the mental model of relocating a checkout to a moved
+   upstream branch.  (#334028, Jelmer Vernooĳ)
+
+ * ``breezy.commands.CommandRegistry.register_lazy`` now accepts
+   ``override=True`` to replace an existing command registration.
+   (#304154, Jelmer Vernooĳ)
+
+ * The commit-message editor template now opens with a short header
+   explaining what to write and how to abort, above the status block.
+   (#97660, Jelmer Vernooĳ)
+
+ * ``brz status`` with a two-revision range (``-r X..Y`` or ``-c N``)
+   now works in a branch that has no working tree, falling back to a
+   branch-only delta instead of refusing with ``NoWorkingTree``.
+   (#392391, Jelmer Vernooĳ)
+
+ * ``brz pack`` now mentions how many obsolete pack files it left
+   behind and points at ``--clean-obsolete-packs``, so users who
+   expected ``brz pack`` to shrink the repository know where the
+   remaining disk use went. (#326369, Jelmer Vernooĳ)
+
+ * ``post_push`` branch hooks now fire when ``brz push`` creates a
+   brand-new branch at the destination, not just when it pushes into
+   an existing branch. (#244306, Jelmer Vernooĳ)
+
  * Add ``urlutils.join_segment_parameters_encoded`` and
    ``urlutils.split_segment_parameters_decoded``, which encode and decode
    segment parameter values, so a value may hold ``/`` or ``,``. Only the
@@ -347,7 +1466,6 @@ brz 3.3.26
    ``brz`` (or ``bzr`` 2.1 or later) executable on the remote end, and
    points at ``BZR_REMOTE_PATH``/``bzr_remote_path`` for non-``$PATH``
    installs. (#583938, Jelmer Vernooĳ)
-
  * ``brz help <user-alias>`` now shows the help of the aliased command
    as well as the ``'brz <user-alias>' is an alias for ...`` line,
    matching the behaviour of builtin aliases like ``brz help st``.
@@ -455,6 +1573,20 @@ brz 3.3.26
 
  * ``brz dir`` is now an alias for ``brz ls``, for Windows users used
    to that spelling. (#403766, Jelmer Vernooĳ)
+
+ * ``brz help merge`` now describes the actual default-source
+   precedence: the branch's submit location is tried first, then the
+   parent location. (#598332, Jelmer Vernooĳ)
+
+ * ``brz help log`` clarifies that ``-rX..Y`` applies as a filter over
+   the full history rather than walking directly between the two
+   tips. (#557307, Jelmer Vernooĳ)
+
+ * ``brz modified`` and ``brz added`` no longer quote filenames
+   containing spaces or special characters. Use ``--null`` with
+   ``xargs -0`` to pass filenames containing spaces safely.
+   (#544297, Jelmer Vernooĳ)
+
 brz 3.3.25
 ##########
 

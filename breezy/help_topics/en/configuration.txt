@@ -186,8 +186,17 @@ http_proxy, https_proxy
 
 Specifies the network proxy for outgoing connections, for example::
 
-  http_proxy=http://proxy.example.com:3128/ 
+  http_proxy=http://proxy.example.com:3128/
   https_proxy=http://proxy.example.com:3128/
+
+For proxies that require authentication, embed the credentials in the
+URL, for example::
+
+  http_proxy=http://USER:PASSWORD@proxy.example.com:3128/
+
+If you prefer not to put the password in the environment, configure it
+once in ``authentication.conf`` with a ``[proxy]`` section; see
+``brz help authentication``.
 
 
 Configuration files

@@ -104,11 +104,12 @@ class TestFormat6(TestCaseWithTransport):
 
 class TestBreakLockOldBranch(TestCaseWithTransport):
     def test_break_lock_format_5_bzrdir(self):
-        # break lock on a format 5 bzrdir should just return
-        self.make_branch_and_tree("foo", format=BzrDirFormat5())
+        # A format 5 bzrdir reports the target without breaking a lock.
+        tree = self.make_branch_and_tree("foo", format=BzrDirFormat5())
         out, err = self.run_bzr("break-lock foo")
         self.assertEqual("", out)
-        self.assertEqual("", err)
+        target = urlutils.local_path_from_url(tree.controldir.user_url)
+        self.assertEqual(f"Checking for locks at {target}\n", err)
 
 
 # Note that the testdata here intentionally contains outdated links to
@@ -485,7 +486,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -519,7 +520,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -570,14 +571,12 @@ class TestBoundBranch(TestCaseWithTransport):
         )
 
     def test_unbind_format_6_bzrdir(self):
-        # bind on a format 6 bzrdir should error
+        # unbind on a format 6 bzrdir should error
         out, err = self.run_bzr("unbind", retcode=3)
         self.assertEqual("", out)
         cwd = urlutils.local_path_to_url(getcwd())
         self.assertEqual(
-            "brz: ERROR: To use this feature you must "
-            "upgrade your branch at {}/.\n".format(cwd),
-            err,
+            "brz: ERROR: Branch at {}/ does not support binding.\n".format(cwd), err
         )
 
 

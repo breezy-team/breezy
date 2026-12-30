@@ -18,6 +18,7 @@
 """Black-box tests for brz remove-tree."""
 
 import os
+import shutil
 
 from breezy import shelf
 from breezy.tests import TestCaseWithTransport
@@ -79,11 +80,15 @@ class TestRemoveTree(TestCaseWithTransport):
     def test_remove_tree_lightweight_checkout(self):
         self.tree.branch.create_checkout("branch2", lightweight=True)
         self.assertPathExists("branch2/foo")
-        self.run_bzr_error(
-            ["You cannot remove the working tree from a lightweight checkout"],
+        _out, err = self.run_bzr(
             "remove-tree",
             retcode=3,
             working_dir="branch2",
+        )
+        self.assertEqual(
+            "brz: ERROR: You cannot remove the working tree from a "
+            "lightweight checkout: .\n",
+            err,
         )
         self.assertPathExists("branch2/foo")
         self.assertPathExists("branch1/foo")
@@ -91,10 +96,14 @@ class TestRemoveTree(TestCaseWithTransport):
     def test_remove_tree_lightweight_checkout_explicit(self):
         self.tree.branch.create_checkout("branch2", lightweight=True)
         self.assertPathExists("branch2/foo")
-        self.run_bzr_error(
-            ["You cannot remove the working tree from a lightweight checkout"],
+        _out, err = self.run_bzr(
             "remove-tree branch2",
             retcode=3,
+        )
+        self.assertEqual(
+            "brz: ERROR: You cannot remove the working tree from a "
+            "lightweight checkout: branch2\n",
+            err,
         )
         self.assertPathExists("branch2/foo")
         self.assertPathExists("branch1/foo")
@@ -108,9 +117,17 @@ class TestRemoveTree(TestCaseWithTransport):
     def test_remove_tree_repeatedly(self):
         self.run_bzr("remove-tree branch1")
         self.assertPathDoesNotExist("branch1/foo")
-        self.run_bzr_error(
-            ["No working tree to remove"], "remove-tree branch1", retcode=3
-        )
+        _out, err = self.run_bzr("remove-tree branch1", retcode=3)
+        self.assertEqual("brz: ERROR: No working tree to remove at branch1\n", err)
+
+    def test_remove_tree_names_each_bad_location(self):
+        # When multiple locations are given, the error names which one
+        # failed, instead of a bare "No working tree to remove".
+        self.run_bzr("remove-tree branch1")
+        self.assertPathDoesNotExist("branch1/foo")
+        self.tree.controldir.sprout("branch2")
+        _out, err = self.run_bzr("remove-tree branch1 branch2", retcode=3)
+        self.assertEqual("brz: ERROR: No working tree to remove at branch1\n", err)
 
     def test_remove_tree_remote_path(self):
         # TODO: I can't think of a way to implement this...
@@ -181,3 +198,60 @@ class TestRemoveTree(TestCaseWithTransport):
         self.run_bzr("checkout")
         # Ensure shelf is empty
         self.assertIs(None, tree.get_shelf_manager().last_shelf())
+
+    def test_remove_tree_no_branch_force(self):
+        """Drop working-tree metadata with --force even if the branch is gone."""
+        shutil.rmtree("branch1/.bzr/branch")
+        self.run_bzr("remove-tree --force branch1")
+        self.assertPathDoesNotExist("branch1/.bzr/checkout")
+
+    def test_remove_tree_no_branch_without_force(self):
+        """Refuse remove-tree without --force when the branch is missing."""
+        shutil.rmtree("branch1/.bzr/branch")
+        self.run_bzr("remove-tree branch1", retcode=3)
+        self.assertPathExists("branch1/.bzr/checkout")
+
+    def test_remove_tree_notes_unversioned_leftovers(self):
+        """Brz remove-tree hints about clean-tree on non-empty dir conflicts."""
+        self.build_tree(["branch1/subdir/", "branch1/subdir/tracked"])
+        self.tree.add(["subdir", "subdir/tracked"])
+        self.tree.commit("add subdir")
+        self.build_tree(["branch1/subdir/stray.pyc"])
+        _out, err = self.run_bzr("remove-tree branch1")
+        self.assertEqual(
+            "Conflict: can't delete subdir because it is not empty.  "
+            "Not deleting.\n"
+            "remove-tree: 1 directory could not be deleted because it "
+            "contains unversioned files; run "
+            "'brz clean-tree --unknown --ignored' before 'brz remove-tree' "
+            "if you want them gone.\n",
+            err,
+        )
+        self.assertPathExists("branch1/subdir/stray.pyc")
+        self.assertPathDoesNotExist("branch1/subdir/tracked")
+
+    def test_remove_tree_notes_multiple_non_empty_dirs(self):
+        """Pluralize the hint when multiple directories cannot be deleted."""
+        self.build_tree(
+            [
+                "branch1/sub1/",
+                "branch1/sub1/tracked",
+                "branch1/sub2/",
+                "branch1/sub2/tracked",
+            ]
+        )
+        self.tree.add(["sub1", "sub1/tracked", "sub2", "sub2/tracked"])
+        self.tree.commit("add subdirs")
+        self.build_tree(["branch1/sub1/stray.pyc", "branch1/sub2/stray.pyc"])
+        _out, err = self.run_bzr("remove-tree branch1")
+        self.assertEqual(
+            "Conflict: can't delete sub1 because it is not empty.  "
+            "Not deleting.\n"
+            "Conflict: can't delete sub2 because it is not empty.  "
+            "Not deleting.\n"
+            "remove-tree: 2 directories could not be deleted because they "
+            "contain unversioned files; run "
+            "'brz clean-tree --unknown --ignored' before 'brz remove-tree' "
+            "if you want them gone.\n",
+            err,
+        )

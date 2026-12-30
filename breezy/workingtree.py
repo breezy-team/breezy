@@ -280,7 +280,10 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
                 if view_files:
                     file_list = view_files
                     view_str = views.view_display_str(view_files)
-                    note(gettext("Ignoring files outside view. View is %s") % view_str)
+                    note(
+                        gettext("Operating on view %s; files outside it are ignored")
+                        % view_str
+                    )
             return tree, file_list
         if default_directory == ".":
             seed = file_list[0]
@@ -715,8 +718,8 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
         except FileNotFoundError as err:
             raise NoSuchFile(path) from err
 
-    def subsume(self, other_tree):
-        """Subsume another working tree into this one."""
+    def subsume(self, other_tree, *, copy_tags=True):
+        """Join a nested tree into this tree, optionally copying its tags."""
         raise NotImplementedError(self.subsume)
 
     def _directory_is_tree_reference(self, relpath):
@@ -880,7 +883,7 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
         abspath = self.abspath(path)
         try:
             stat_value = os.lstat(abspath)
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             stat_value = None
             kind = None
             executable = False

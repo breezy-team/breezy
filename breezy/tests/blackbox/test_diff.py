@@ -50,6 +50,18 @@ class DiffBase(tests.TestCaseWithTransport):
 
 
 class TestDiff(DiffBase):
+    def test_diff_warns_when_tree_out_of_date(self):
+        """`brz diff` warns if the working tree lags its branch."""
+        tree = self.make_example_branch()
+        branch = tree.branch
+        # Advance the branch by committing without updating the tree.
+        extra_rev = tree.commit("extra", allow_pointless=True)
+        # Now rewind the tree's basis to the previous revision.
+        branch.set_last_revision_info(3, extra_rev)
+        tree.set_last_revision(tree.branch.get_rev_id(2))
+        _out, err = self.run_bzr("diff")
+        self.assertEqual("working tree is out of date, run 'brz update'\n", err)
+
     def test_diff(self):
         tree = self.make_example_branch()
         self.build_tree_contents([("hello", b"hello world!")])
@@ -187,6 +199,67 @@ class TestDiff(DiffBase):
             error_regexes=("are mutually exclusive",),
         )
 
+    def test_diff_algorithm_myers_tighter_than_patience(self):
+        """``--algorithm=myers`` can give tighter hunks on repeating anchors."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents(
+            [("a", b" x\n  A\n y\n x\n  B\n y\n x\n  C\n y\n x\n  D\n y\n")]
+        )
+        tree.add("a")
+        tree.commit("initial")
+        self.build_tree_contents(
+            [("a", b" x\n  A\n y\n x\n  b\n y\n x\n  c\n y\n x\n  d\n y\n")]
+        )
+        patience = self.run_bzr("diff", retcode=1)[0]
+        myers = self.run_bzr("diff --algorithm=myers", retcode=1)[0]
+
+        header = (
+            "=== modified file 'a'\n"
+            "--- old/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            "+++ new/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            "@@ -2,11 +2,11 @@\n"
+        )
+        self.assertEqual(
+            header + "   A\n"
+            "  y\n"
+            "  x\n"
+            "-  B\n"
+            "- y\n"
+            "- x\n"
+            "-  C\n"
+            "- y\n"
+            "- x\n"
+            "-  D\n"
+            "+  b\n"
+            "+ y\n"
+            "+ x\n"
+            "+  c\n"
+            "+ y\n"
+            "+ x\n"
+            "+  d\n"
+            "  y\n"
+            "\n",
+            subst_dates(patience),
+        )
+        self.assertEqual(
+            header + "   A\n"
+            "  y\n"
+            "  x\n"
+            "-  B\n"
+            "+  b\n"
+            "  y\n"
+            "  x\n"
+            "-  C\n"
+            "+  c\n"
+            "  y\n"
+            "  x\n"
+            "-  D\n"
+            "+  d\n"
+            "  y\n"
+            "\n",
+            subst_dates(myers),
+        )
+
     def test_diff_nonexistent_revision(self):
         _out, _err = self.run_bzr(
             "diff --color=never -r 123",
@@ -263,6 +336,35 @@ class TestDiff(DiffBase):
         out, err = self.run_bzr(cmd, retcode=0)
         self.assertEqual("", err)
         self.assertEqual("", out)
+
+    def test_diff_since_merge(self):
+        """``brz diff --since-merge B`` equals ``brz diff -r ancestor:B``.
+
+        branch2 branched from branch1 after the initial commit and
+        then changed ``file``; diffing branch2 against the common
+        ancestor shows that change.
+        """
+        self.example_branches()
+        out_long, _err = self.run_bzr(
+            "diff -r ancestor:../branch1",
+            retcode=1,
+            working_dir="branch2",
+        )
+        out_short, _err = self.run_bzr(
+            "diff --since-merge ../branch1",
+            retcode=1,
+            working_dir="branch2",
+        )
+        self.assertEqual(subst_dates(out_long), subst_dates(out_short))
+
+    def test_diff_since_merge_conflicts_with_revision(self):
+        self.example_branches()
+        _out, err = self.run_bzr(
+            "diff --since-merge ../branch1 -r1",
+            retcode=3,
+            working_dir="branch2",
+        )
+        self.assertContainsString(err, "mutually exclusive")
 
     def test_diff_branches(self):
         self.example_branches()
@@ -397,9 +499,9 @@ class TestDiff(DiffBase):
 
     def test_custom_format(self):
         class BooDiffTree(DiffTree):
-            def show_diff(self, specific_files, extra_trees=None):
+            def show_diff(self, specific_files, extra_trees=None, *, exclude=None):
                 self.to_file.write(b"BOO!\n")
-                return super().show_diff(specific_files, extra_trees)
+                return super().show_diff(specific_files, extra_trees, exclude=exclude)
 
         diff_format_registry.register("boo", BooDiffTree, "Scary diff format")
         self.addCleanup(diff_format_registry.remove, "boo")
@@ -424,11 +526,11 @@ class TestDiff(DiffBase):
     def test_moved_away(self):
         # pad.lv/1880354
         tree = self.make_branch_and_tree(".")
-        self.build_tree_contents([("a", "asdf\n")])
+        self.build_tree_contents([("a", b"asdf\n")])
         tree.add(["a"])
         tree.commit("add a")
         tree.rename_one("a", "b")
-        self.build_tree_contents([("a", "qwer\n")])
+        self.build_tree_contents([("a", b"qwer\n")])
         tree.add("a")
         output, _error = self.run_bzr("diff --color=never -p0", retcode=1)
         self.assertEqualDiff(

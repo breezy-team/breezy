@@ -126,6 +126,7 @@ fn build_options(
             "initial_indent" => opts.initial_indent = value.extract()?,
             "subsequent_indent" => opts.subsequent_indent = value.extract()?,
             "break_long_words" => opts.break_long_words = value.is_truthy()?,
+            "break_on_hyphens" => opts.break_on_hyphens = value.is_truthy()?,
             "ambiguous_width" => {
                 opts.ambiguous_width = match value.extract::<u8>()? {
                     1 => AmbiguousWidth::Single,

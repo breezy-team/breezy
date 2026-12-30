@@ -21,7 +21,7 @@ import os
 import re
 import sys
 
-from .. import bedding, errors, osutils, tests
+from .. import bedding, errors, osutils, tests, trace
 
 if sys.platform == "win32":
     from .. import win32utils
@@ -80,12 +80,35 @@ class TestConfigPathFallback(tests.TestCaseInTempDir):
         self.overrideEnv("XDG_CACHE_HOME", "")
         self.bzr_home = os.path.join(self.test_dir, ".bazaar")
         os.mkdir(self.bzr_home)
-        # The warning is suppressed after the first call; reset it so each
-        # test can observe the warning if it needs to.
+        self.brz_home = osutils.pathjoin(self.test_home_dir, "breezy")
         self.overrideAttr(bedding, "_bazaar_fallback_warned", False)
+        self.warnings = []
+        self.overrideAttr(
+            trace, "warning", lambda msg, *args: self.warnings.append(msg % args)
+        )
 
     def test_config_dir(self):
         self.assertEqual(bedding.config_dir(), self.bzr_home)
+
+    def test_warns_once_about_bazaar_fallback(self):
+        # Selecting the config directory does not need to parse bazaar.conf.
+        with open(os.path.join(self.bzr_home, "bazaar.conf"), "w") as f:
+            f.write("[unclosed\n")
+        self.assertEqual(self.bzr_home, bedding.config_dir())
+        self.assertEqual(self.bzr_home, bedding.config_dir())
+        self.assertEqual(
+            [
+                f"Using legacy Bazaar configuration in {self.bzr_home}. "
+                f"Consider moving it to {self.brz_home} "
+                "(and renaming bazaar.conf to breezy.conf)."
+            ],
+            self.warnings,
+        )
+
+    def test_no_warning_when_breezy_dir_exists(self):
+        os.mkdir(self.brz_home)
+        self.assertEqual(self.brz_home, bedding.config_dir())
+        self.assertEqual([], self.warnings)
 
     def test_config_dir_is_unicode(self):
         self.assertIsInstance(bedding.config_dir(), str)
@@ -218,6 +241,11 @@ class TestXDGConfigDir(tests.TestCaseInTempDir):
 
 class TestDefaultMailDomain(tests.TestCaseInTempDir):
     """Test retrieving default domain from mailname file."""
+
+    def setUp(self):
+        super().setUp()
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable("/etc/mailname is not used on Windows")
 
     def test_default_mail_domain_simple(self):
         with open("simple", "w") as f:

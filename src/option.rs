@@ -278,14 +278,16 @@ pub fn shared_options() -> Vec<OptionDef> {
         .short('0'),
         OptionDef::flag(
             "overwrite",
-            "Ignore differences between branches and overwrite unconditionally.",
+            "Ignore differences in revision history between branches \
+             and overwrite the target's history with the source's.",
         ),
         OptionDef::flag("remember", "Remember the specified location as a default."),
         OptionDef::flag("reprocess", "Reprocess to reduce spurious conflicts."),
         OptionDef::value(
             "revision",
             ValueKind::RevisionRange,
-            "See \"help revisionspec\" for details.",
+            "Select a revision or revision range, e.g. ``-r 5`` or \
+             ``-r 1..3``.  See \"help revisionspec\" for the full syntax.",
         )
         .short('r'),
         OptionDef::flag("show-ids", "Show internal object ids."),

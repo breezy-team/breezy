@@ -53,11 +53,10 @@ from dulwich.objects import (
 )
 
 from .. import controldir as _mod_controldir
-from .. import delta, errors, mutabletree, osutils, revisiontree, trace, urlutils
+from .. import delta, errors, mutabletree, osutils, revisiontree, trace
 from .. import tree as _mod_tree
 from ..bzr.inventorytree import InventoryTreeChange
 from ..revision import CURRENT_REVISION, NULL_REVISION
-from ..transport import get_transport
 from ..tree import MissingNestedTree
 from .mapping import (
     decode_git_path,
@@ -66,7 +65,6 @@ from .mapping import (
     mode_is_executable,
     mode_kind,
 )
-from .urls import git_url_to_bzr_url
 
 
 class GitTreeDirectory(_mod_tree.TreeDirectory):
@@ -672,34 +670,17 @@ class GitRevisionTree(revisiontree.RevisionTree, GitTree):
         """
         if not isinstance(relpath, bytes):
             raise TypeError(relpath)
-        try:
-            url, section = self._submodule_info()[relpath]
-        except KeyError:
-            nested_repo_transport = None
-        else:
-            nested_repo_transport = self._repository.controldir.control_transport.clone(
+        controldir = self._repository.controldir
+        nested_repo_transport = controldir.user_transport.clone(
+            decode_git_path(relpath)
+        )
+        if relpath in self._submodule_info():
+            _url, section = self._submodule_info()[relpath]
+            modules_transport = controldir.control_transport.clone(
                 posixpath.join("modules", decode_git_path(section))
             )
-            if not nested_repo_transport.has("."):
-                nested_url = urlutils.join(
-                    self._repository.controldir.user_url,
-                    git_url_to_bzr_url(decode_git_path(url)),
-                )
-                nested_repo_transport = get_transport(nested_url)
-        if nested_repo_transport is None:
-            nested_repo_transport = self._repository.controldir.user_transport.clone(
-                decode_git_path(relpath)
-            )
-        else:
-            nested_repo_transport = self._repository.controldir.control_transport.clone(
-                posixpath.join("modules", decode_git_path(section))
-            )
-            if not nested_repo_transport.has("."):
-                nested_repo_transport = (
-                    self._repository.controldir.user_transport.clone(
-                        posixpath.join(decode_git_path(section), ".git")
-                    )
-                )
+            if modules_transport.has("."):
+                nested_repo_transport = modules_transport
         try:
             nested_controldir = _mod_controldir.ControlDir.open_from_transport(
                 nested_repo_transport
@@ -1387,6 +1368,8 @@ def tree_delta_from_git_changes(
         if new_mapping.is_special_file(newpath):
             newpath = None
         if oldpath is None and newpath is None:
+            continue
+        if oldkind is None and newkind is None:
             continue
         change = InventoryTreeChange(
             fileid,
@@ -2210,11 +2193,26 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
             trace.mutter("ignoring path with invalid newline in it: %r", path)
             return
         (index, index_path) = self._lookup_index(encoded_path)
-        if executable is not None and kind == "file":
-            mode = stat.S_IFREG | (0o755 if executable else 0o644)
-            index[index_path] = index_entry_from_stat(stat_val, hexsha, mode=mode)
-        else:
-            index[index_path] = index_entry_from_stat(stat_val, hexsha)
+        entry = index_entry_from_stat(stat_val, hexsha)
+        if executable is not None and stat.S_ISREG(entry.mode):
+            # Honour the requested executability even on filesystems that
+            # cannot represent it in st_mode (e.g. NTFS).
+            new_mode = entry.mode | 0o111 if executable else entry.mode & ~0o111
+            if new_mode != entry.mode:
+                entry = IndexEntry(
+                    ctime=entry.ctime,
+                    mtime=entry.mtime,
+                    dev=entry.dev,
+                    ino=entry.ino,
+                    mode=new_mode,
+                    uid=entry.uid,
+                    gid=entry.gid,
+                    size=entry.size,
+                    sha=entry.sha,
+                    flags=entry.flags,
+                    extended_flags=entry.extended_flags,
+                )
+        index[index_path] = entry
         self._index_dirty = True
         if self._versioned_dirs is not None:
             self._ensure_versioned_dir(index_path)
@@ -2414,18 +2412,25 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
             This method is inventory-specific and should not normally be called.
         """
         # TODO(jelmer): This shouldn't be called, it's inventory specific.
-        for old_path, new_path, _file_id, ie in delta:
+        # Remove entries first, since a removed directory can have the same path
+        # as an added file.
+        for old_path, _new_path, _file_id, _ie in delta:
             if old_path is not None:
                 (index, old_subpath) = self._lookup_index(encode_git_path(old_path))
                 if old_subpath in index:
                     self._index_del_entry(index, old_subpath)
                     self._versioned_dirs = None
+        for _old_path, new_path, _file_id, ie in delta:
             if new_path is not None and ie.kind != "directory":
                 # Carry the executable bit through; otherwise on filesystems
                 # that don't track it (notably Windows) the rewritten index
                 # entry would silently drop the +x mode after commit.
-                executable = getattr(ie, "executable", None)
-                self._index_add_entry(new_path, ie.kind, executable=executable)
+                self._index_add_entry(
+                    new_path,
+                    ie.kind,
+                    reference_revision=getattr(ie, "reference_revision", None),
+                    executable=getattr(ie, "executable", None),
+                )
         self.flush()
         self._set_merges_from_parent_ids([])
 
@@ -2452,7 +2457,7 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                 )
 
             for from_rel in from_paths:
-                from_tail = os.path.split(from_rel)[-1]
+                from_tail = posixpath.basename(from_rel)
                 to_rel = posixpath.join(to_dir, from_tail)
                 self.rename_one(from_rel, to_rel, after=after)
                 rename_tuples.append((from_rel, to_rel))
@@ -2535,10 +2540,15 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                         from_rel, to_rel, NoSuchFile(to_rel)
                     ) from err
             if kind != "directory":
+                executable = None
                 (index, _from_index_path) = self._lookup_index(from_path)
                 with contextlib.suppress(KeyError):
+                    if not self._supports_executable():
+                        entry = index[from_path]
+                        entry = getattr(entry, "this", entry)
+                        executable = mode_is_executable(entry.mode)
                     self._index_del_entry(index, from_path)
-                self._index_add_entry(to_rel, kind)
+                self._index_add_entry(to_rel, kind, executable=executable)
             else:
                 todo = [
                     (p, i)
@@ -2699,7 +2709,7 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                 changes = (
                     c
                     for c in changes
-                    if c.kind[0] != "symlink" and c.name != (None, None)
+                    if c.kind[0] != "symlink" and c.parent_id != (None, None)
                 )
                 try:
                     next(changes)
@@ -2734,9 +2744,9 @@ def snapshot_workingtree(
     """
     extras = set()
     blobs = {}
-    # Report dirified directories to commit_tree first, so that they can be
-    # replaced with non-empty directories if they have contents.
-    dirified = []
+    # Report entries that changed between file and directory to commit_tree
+    # first, so that they can be replaced with what is there now.
+    replaced = []
     trust_executable = target._supports_executable()  # type: ignore
     for path, index_entry in target._recurse_index_entries():
         index_entry = getattr(index_entry, "this", index_entry)
@@ -2745,6 +2755,10 @@ def snapshot_workingtree(
         except FileNotFoundError:
             # Entry was removed; keep it listed, but mark it as gone.
             blobs[path] = (ZERO_SHA, 0)
+        except NotADirectoryError:
+            # A parent directory was replaced by a file. List the entry as
+            # gone first, so that the file takes precedence.
+            replaced.append((path, ZERO_SHA, 0))
         else:
             if live_entry is None:
                 # Entry was turned into a directory.
@@ -2752,7 +2766,7 @@ def snapshot_workingtree(
                 if S_ISGITLINK(index_entry.mode):
                     blobs[path] = (index_entry.sha, index_entry.mode)
                 else:
-                    dirified.append((path, Tree().id, stat.S_IFDIR))
+                    replaced.append((path, Tree().id, stat.S_IFDIR))
                     target.store.add_object(Tree())
             else:
                 mode = live_entry.mode
@@ -2777,7 +2791,7 @@ def snapshot_workingtree(
                         target.store.add_object(blob)
                     blobs[path] = (
                         blob.id if blob is not None else live_entry.sha,
-                        cleanup_mode(live_entry.mode),
+                        cleanup_mode(mode),
                     )
                 else:
                     blobs[path] = (live_entry.sha, cleanup_mode(mode))
@@ -2808,5 +2822,5 @@ def snapshot_workingtree(
             blobs[np] = (obj.id, cleanup_mode(st.st_mode))
             extras.add(np)
     return commit_tree(
-        target.store, dirified + [(p, s, m) for (p, (s, m)) in blobs.items()]
+        target.store, replaced + [(p, s, m) for (p, (s, m)) in blobs.items()]
     ), extras

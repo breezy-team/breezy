@@ -29,6 +29,7 @@ from breezy import (
     directory_service,
     errors,
     osutils,
+    revision,
     tests,
     transport,
     uncommit,
@@ -78,6 +79,19 @@ class TestPush(tests.TestCaseWithTransport):
                 ),
             ),
         )
+
+    def test_push_falls_back_to_bound_master(self):
+        """`brz push` on a bound branch defaults to its master."""
+        master = self.make_branch_and_tree("master")
+        master.commit("init")
+        co = master.branch.create_checkout("co")
+        self.build_tree(["co/a"])
+        co.add(["a"])
+        co.commit("local", local=True)
+        _out, err = self.run_bzr(["push"], working_dir="co")
+        self.assertContainsRe(err, r"Using bound master location")
+        # Pushing again (after it was saved) still works.
+        self.run_bzr(["push"], working_dir="co")
 
     def test_push_remember(self):
         """Push changes from one branch to another and test push location."""
@@ -135,10 +149,11 @@ class TestPush(tests.TestCaseWithTransport):
         path = branch_a.get_push_location()
         self.assertEqual(
             err,
-            "Using saved push location: {}\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 2.\n".format(urlutils.local_path_from_url(path)),
+            "Using saved push location: {}\nAll changes applied successfully.\n".format(
+                urlutils.local_path_from_url(path)
+            ),
         )
+        self.assertEqual("Pushed up to revision 2.\n", out)
         self.assertEqual(path, branch_b.controldir.root_transport.base)
         # test explicit --remember
         self.run_bzr("push ../branch_c --remember", working_dir="branch_a")
@@ -147,6 +162,17 @@ class TestPush(tests.TestCaseWithTransport):
         self.assertEqual(
             branch_a.get_push_location(), branch_c.controldir.root_transport.base
         )
+
+    def test_push_from_readonly_source(self):
+        source = self.make_branch_and_tree("source")
+        revision_id = source.commit("initial revision")
+        _, err = self.run_bzr(
+            ["push", "-d", "readonly+" + source.branch.base, "target"]
+        )
+
+        self.assertEqual(revision_id, branch.Branch.open("target").last_revision())
+        self.assertIsNone(branch.Branch.open("source").get_push_location())
+        self.assertIn("Could not remember the push location: ", err)
 
     def test_push_without_tree(self):
         # brz push from a branch that does not have a checkout should work.
@@ -191,11 +217,12 @@ class TestPush(tests.TestCaseWithTransport):
         push_loc = t.branch.controldir.open_branch().get_push_location()
         out, err = self.run_bzr("push", working_dir="tree")
         self.assertEqual(
-            "Using saved push location: {}\nNo new revisions or tags to push.\n".format(
+            "Using saved push location: {}\n".format(
                 urlutils.local_path_from_url(push_loc)
             ),
             err,
         )
+        self.assertEqual("No new revisions or tags to push.\n", out)
         out, err = self.run_bzr("push -q", working_dir="tree")
         self.assertEqual("", out)
         self.assertEqual("", err)
@@ -257,6 +284,28 @@ class TestPush(tests.TestCaseWithTransport):
             )
         )
         self.assertPathExists("to-two")
+
+    def test_push_dash_d_push_alias(self):
+        """``:push`` honours -d rather than cwd."""
+        a = self.make_branch_and_tree("a")
+        a.commit(message="init")
+        b = self.make_branch_and_tree("b")
+        b.commit(message="init")
+        self.make_branch("a-target")
+        self.make_branch("b-target")
+        a.branch.set_push_location(urlutils.local_path_to_url("a-target"))
+        b.branch.set_push_location(urlutils.local_path_to_url("b-target"))
+        # cwd is ``a`` but -d points to ``b``: the push alias must resolve
+        # against ``b``'s branch, ending up at ``b-target``.
+        self.run_bzr("push -d ../b :push", working_dir="a")
+        self.assertEqual(
+            b.branch.last_revision(),
+            branch.Branch.open("b-target").last_revision(),
+        )
+        # And ``a-target`` must remain empty (null revision).
+        from breezy.revision import NULL_REVISION
+
+        self.assertEqual(NULL_REVISION, branch.Branch.open("a-target").last_revision())
 
     def test_push_repository_no_branch_doesnt_fetch_all_revs(self):
         # See https://bugs.launchpad.net/bzr/+bug/465517
@@ -618,12 +667,40 @@ class TestPush(tests.TestCaseWithTransport):
         revid1 = to_tree.commit("my commit")
         out = self.run_bzr(["push", "-d", "from", "to"])
         self.assertEqual(
-            out, ("Conflicting tags:\n    mytag\n", "No new revisions to push.\n")
+            out,
+            (
+                "No new revisions to push.\n"
+                "Conflicting tags:\n    mytag\n"
+                "To replace local tags with the ones from the source, "
+                "re-run with --overwrite-tags.\n",
+                "",
+            ),
         )
         out = self.run_bzr(["push", "-d", "from", "--overwrite-tags", "to"])
-        self.assertEqual(out, ("", "1 tag updated.\n"))
+        self.assertEqual(out, ("1 tag updated.\n", ""))
         self.assertEqual(to_tree.branch.tags.lookup_tag("mytag"), b"somerevid")
         self.assertEqual(to_tree.branch.last_revision(), revid1)
+
+    def test_push_new_branch_runs_post_push_hook(self):
+        tree = self.make_branch_and_tree("source")
+        revid = tree.commit("first commit")
+        hook_calls = []
+        branch.Branch.hooks.install_named_hook(
+            "post_push", hook_calls.append, "record post_push"
+        )
+        out, err = self.run_bzr(["push", "-d", "source", "target"])
+        self.assertEqual("", out)
+        self.assertEqual("Created new branch.\n", err)
+        self.assertLength(1, hook_calls)
+        result = hook_calls[0]
+        self.assertEqual(tree.branch.base, result.source_branch.base)
+        self.assertEqual(self.get_url("target/"), result.target_branch.base)
+        self.assertEqual(result.target_branch, result.master_branch)
+        self.assertIsNone(result.local_branch)
+        self.assertEqual(0, result.old_revno)
+        self.assertEqual(revision.NULL_REVISION, result.old_revid)
+        self.assertEqual(1, result.new_revno)
+        self.assertEqual(revid, result.new_revid)
 
 
 class RedirectingMemoryTransport(memory.MemoryTransport):
@@ -689,13 +766,17 @@ class TestPushRedirect(tests.TestCaseWithTransport):
         push to new branches by specifying lp:/ URIs.
         """
         destination_url = self.memory_server.get_url() + "source"
-        self.run_bzr(["push", "-d", "tree", destination_url])
+        _out, err = self.run_bzr(["push", "-d", "tree", destination_url])
 
         local_revision = branch.Branch.open("tree").last_revision()
-        remote_revision = branch.Branch.open(
-            self.memory_server.get_url() + "target"
-        ).last_revision()
+        target_url = self.memory_server.get_url() + "target"
+        remote_revision = branch.Branch.open(target_url).last_revision()
         self.assertEqual(remote_revision, local_revision)
+        self.assertEqual(
+            err,
+            f"{destination_url} is permanently redirected to {target_url}\n"
+            "Created new branch.\n",
+        )
 
     def test_push_gracefully_handles_too_many_redirects(self):
         """Push fails gracefully if the mkdir generates a large number of
@@ -908,10 +989,10 @@ class TestPushOutput(script.TestCaseWithTransportAndScript):
             $ brz init ../feature
             Created a standalone tree (format: 2a)
             $ brz push -v ../feature -Olog_format=line
+            Pushed up to revision 1.
             Added Revisions:
             1: jrandom@example.com ...we need some foo
             2>All changes applied successfully.
-            2>Pushed up to revision 1.
             """
         )
 

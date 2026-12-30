@@ -16,9 +16,10 @@
 
 """Tests for lock-breaking user interface."""
 
-from breezy import branch, config, controldir, errors, osutils, tests
+from breezy import branch, config, controldir, errors, osutils, tests, urlutils
 
 from ..script import run_script
+from ..ui_testing import StringIOAsTTY
 
 
 class TestBreakLock(tests.TestCaseWithTransport):
@@ -68,6 +69,41 @@ class TestBreakLock(tests.TestCaseWithTransport):
         # shouldn't fail and should not produce error output
         self.assertEqual("", err)
 
+    def test_break_lock_local_succeeds_on_unlocked_tree(self):
+        """``brz break-lock --local`` is a no-op (success) when nothing is locked.
+
+        Primarily this asserts the flag exists and doesn't trigger a
+        connection to the branch's master (which would be the user-visible
+        problem on a checkout of a remote branch).
+        """
+        self.run_bzr("init standalone")
+        _out, err = self.run_bzr("break-lock --local --force standalone")
+        self.assertEqual(
+            f"Checking for locks at {osutils.abspath('standalone')}/\n", err
+        )
+
+    def test_break_lock_local_requires_working_tree(self):
+        """``--local`` fails with a clear error on a branch-only location."""
+        # Create a branch with no working tree (shared-repo setup).
+        self.run_bzr("init-shared-repo --no-trees treeless")
+        self.run_bzr("init treeless/branch")
+        _out, err = self.run_bzr(
+            "break-lock --local --force treeless/branch", retcode=3
+        )
+        self.assertEqual(
+            f"Checking for locks at {osutils.abspath('treeless/branch')}/\n"
+            "brz: ERROR: --local requires a local working tree\n",
+            err,
+        )
+
+    def test_break_lock_local_rejects_config(self):
+        """``--local`` and ``--config`` are mutually exclusive."""
+        _out, err = self.run_bzr("break-lock --local --config /nonexistent", retcode=3)
+        self.assertEqual(
+            "brz: ERROR: --local cannot be combined with --config\n",
+            err,
+        )
+
     def test_break_lock_no_interaction(self):
         """With --force, the user isn't asked for confirmation."""
         self.master_branch.lock_write()
@@ -76,10 +112,34 @@ class TestBreakLock(tests.TestCaseWithTransport):
             """
         $ brz break-lock --force master-repo/master-branch
         Broke lock ...master-branch/.bzr/...
+        2>Checking for locks at ...master-branch/
         """,
         )
         # lock should now be dead
         self.assertRaises(errors.LockBroken, self.master_branch.unlock)
+
+    def test_break_lock_non_interactive_without_force(self):
+        """Without an interactive stdin and ``--force``, break-lock bails out."""
+        self.master_branch.lock_write()
+        self.addCleanup(self._discard_master_lock)
+        out, err = self.run_bzr(
+            "break-lock master-repo/master-branch", retcode=3, stdin=""
+        )
+        self.assertEqual("", out)
+        target = urlutils.local_path_from_url(self.master_branch.controldir.user_url)
+        self.assertEqual(
+            f"Checking for locks at {target}\n"
+            "brz: ERROR: stdin is not interactive; pass --force to break the "
+            "lock without confirmation\n",
+            err,
+        )
+        self.assertTrue(self.master_branch.get_physical_lock_status())
+
+    def _discard_master_lock(self):
+        try:
+            self.master_branch.unlock()
+        except errors.LockBroken:
+            pass
 
     def test_break_lock_everything_locked(self):
         # if everything is locked, we should be able to unlock the lot.
@@ -93,7 +153,8 @@ class TestBreakLock(tests.TestCaseWithTransport):
         self.master_branch.lock_write()
         # run the break-lock
         # Two confirmations per lock for the branches and repositories.
-        self.run_bzr("break-lock checkout", stdin="y\n" * 8)
+        self.overrideEnv("BRZ_TEXTUI_INPUT", "line-based")
+        self.run_bzr("break-lock checkout", stdin=StringIOAsTTY("y\n" * 8))
         # a new tree instance should be lockable
         br = branch.Branch.open("checkout")
         br.lock_write()
@@ -104,6 +165,13 @@ class TestBreakLock(tests.TestCaseWithTransport):
         mb.unlock()
         self.assertRaises(errors.LockBroken, self.wt.unlock)
         self.assertRaises(errors.LockBroken, self.master_branch.unlock)
+
+    def test_break_lock_reports_target(self):
+        """``brz break-lock`` names the location even when no lock is held."""
+        tree = self.make_branch_and_tree("unlocked-tree")
+        _out, err = self.run_bzr(["break-lock"], working_dir="unlocked-tree")
+        target = urlutils.local_path_from_url(tree.controldir.user_url)
+        self.assertEqual(f"Checking for locks at {target}\n", err)
 
 
 class TestConfigBreakLock(tests.TestCaseWithTransport):
@@ -119,8 +187,9 @@ class TestConfigBreakLock(tests.TestCaseWithTransport):
         self.assertTrue(self.config._lock.is_held)
 
     def test_break_lock(self):
+        self.overrideEnv("BRZ_TEXTUI_INPUT", "line-based")
         self.run_bzr(
             f"break-lock --config {osutils.dirname(self.config_file_name)}",
-            stdin="y\n" * 2,
+            stdin=StringIOAsTTY("y\n" * 2),
         )
         self.assertRaises(errors.LockBroken, self.config.unlock)

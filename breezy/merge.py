@@ -203,7 +203,7 @@ class ConfigurableFileMerger(PerFileMerger):
     """
 
     name_prefix: str
-    default_files = None
+    default_files: list[str] | None = None
 
     def __init__(self, merger):
         """Initialize a configurable file merger.
@@ -221,8 +221,8 @@ class ConfigurableFileMerger(PerFileMerger):
     def file_matches(self, params):
         """Check whether the file should call the merge hook.
 
-        <name_prefix>_merge_files configuration variable is a list of files
-        that should use the hook.
+        <name_prefix>_merge_files configuration variable is a list of
+        file names or glob patterns that should use the hook.
         """
         affected_files = self.affected_files
         if affected_files is None:
@@ -241,7 +241,25 @@ class ConfigurableFileMerger(PerFileMerger):
             filepath = params.this_path
             if filepath in affected_files:
                 return True
+            if any(_c in pat for pat in affected_files for _c in "*?["):
+                globster = self._globster(tuple(affected_files))
+                if globster.match(filepath) is not None:
+                    return True
         return False
+
+    @classmethod
+    def _globster(cls, patterns):
+        from . import globbing
+
+        try:
+            cache = cls._globster_cache
+        except AttributeError:
+            cache = cls._globster_cache = {}
+        g = cache.get(patterns)
+        if g is None:
+            g = globbing.Globster(list(patterns))
+            cache[patterns] = g
+        return g
 
     def merge_matching(self, params):
         """Merge matching files by delegating to merge_text.
@@ -777,7 +795,12 @@ class Merger:
                 hook(merge)
         if self.recurse == "down":
             for relpath in self.this_tree.iter_references():
-                sub_tree = self.this_tree.get_nested_tree(relpath)
+                try:
+                    sub_tree = self.this_tree.get_nested_tree(relpath)
+                except _mod_tree.MissingNestedTree:
+                    # e.g. a git submodule that is not checked out
+                    trace.warning("Not merging nested tree %s, it is missing.", relpath)
+                    continue
                 other_revision = self.other_tree.get_reference_revision(relpath)
                 if other_revision == sub_tree.last_revision():
                     continue
@@ -1115,16 +1138,11 @@ class Merge3Merger:
                 )
             )
 
-        for change in iterator:
+        changes = list(iterator)
+        this_paths = self._find_this_paths(changes)
+
+        for change, this_path in zip(changes, this_paths, strict=True):
             base_path, other_path = change.path
-            if base_path is not None:
-                this_path = _mod_tree.find_previous_path(
-                    self.base_tree, self.this_tree, base_path
-                )
-            else:
-                this_path = _mod_tree.find_previous_path(
-                    self.other_tree, self.this_tree, other_path
-                )
             paths3 = change.path + (this_path,)
 
             if all_inventory_trees:
@@ -1167,6 +1185,28 @@ class Merge3Merger:
                 executable3,
                 change.copied,
             )
+
+    def _find_this_paths(self, changes):
+        """Find the path in THIS for each of a list of changes.
+
+        Looks up all paths at once, since a single lookup can require a
+        snapshot of the whole working tree.
+        """
+        in_base = [c.path[0] for c in changes if c.path[0] is not None]
+        in_other = [c.path[1] for c in changes if c.path[0] is None]
+        from_base = from_other = {}
+        if in_base:
+            from_base = _mod_tree.find_previous_paths(
+                self.base_tree, self.this_tree, in_base
+            )
+        if in_other:
+            from_other = _mod_tree.find_previous_paths(
+                self.other_tree, self.this_tree, in_other
+            )
+        return [
+            from_base[c.path[0]] if c.path[0] is not None else from_other[c.path[1]]
+            for c in changes
+        ]
 
     def _entries_lca(self):
         """Gather per-file merge data for criss-cross (LCA) merges.

@@ -20,7 +20,7 @@ import gzip
 import os
 import time
 import urllib.request
-from io import BytesIO
+from io import BytesIO, StringIO
 
 from dromedary.errors import (
     PermissionDenied,
@@ -588,7 +588,7 @@ class PushToRemoteBase:
         else:
             self.assertIs(None, result.new_revno)
 
-        result.report(BytesIO())
+        result.report(StringIO())
 
         self.assertEqual(
             {
@@ -625,7 +625,7 @@ class PushToRemoteBase:
         else:
             self.assertIs(None, result.new_revno)
 
-        result.report(BytesIO())
+        result.report(StringIO())
 
         self.assertEqual(
             {
@@ -671,7 +671,7 @@ class PushToRemoteBase:
         else:
             self.assertIs(None, result.new_revno)
 
-        result.report(BytesIO())
+        result.report(StringIO())
 
         self.assertEqual(
             {b"refs/heads/newbranch", b"refs/tags/atag"},
@@ -703,7 +703,7 @@ class PushToRemoteBase:
         self.assertEqual(0, result.old_revno)
         self.assertEqual(2, result.new_revno)
 
-        result.report(BytesIO())
+        result.report(StringIO())
 
         self.assertEqual(
             {

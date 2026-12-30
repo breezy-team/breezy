@@ -79,6 +79,7 @@ from ..errors import (
 )
 from ..lock import LogicalLockResult
 from ..trace import warning
+from .mapping import decode_git_path
 
 
 class _TransportGitFile:
@@ -541,14 +542,19 @@ class TransportRefsContainer(RefsContainer):
         except NotLocalUrl as err:
             # This is racy, but what can we do?
             if transport.has(lockname):
-                raise LockContention(name) from err
+                raise LockContention(
+                    decode_git_path(name), f"{lockname} already exists"
+                ) from err
             transport.put_bytes(lockname, b"Locked by Breezy")
             return LogicalLockResult(lambda: transport.delete(lockname))
         else:
             try:
                 gf = TransportGitFile(transport, urlutils.quote_from_bytes(name), "wb")
             except FileLocked as e:
-                raise LockContention(name, e) from e
+                raise LockContention(
+                    decode_git_path(name),
+                    f"{os.fsdecode(e.lockfilename)} already exists",
+                ) from e
             else:
                 lock_key = transport.local_abspath(lockname)
                 self._held_locks[lock_key] = gf
@@ -1063,7 +1069,7 @@ class TransportObjectStore(PackBasedObjectStore):
             transport.mkdir(PACKDIR)
         return cls(transport)
 
-    def _complete_pack(self, f, path, num_objects, indexer, progress=None):
+    def _complete_pack(self, f, path, entries, extra_refs, progress=None):
         """Move a specific file containing a pack into the pack directory.
 
         Note: The file should be on the same file system as the
@@ -1072,19 +1078,13 @@ class TransportObjectStore(PackBasedObjectStore):
         Args:
           f: Open file object for the pack.
           path: Path to the pack file.
-          indexer: A PackIndexer for indexing the pack.
+          entries: Index entries, already materialised from the indexer.
+          extra_refs: External refs the indexer could not resolve.
+          progress: Callback for reporting progress while appending base objects.
         """
-        entries = []
-        for i, entry in enumerate(indexer):
-            if progress is not None:
-                progress(
-                    ("generating index: %d/%d\r" % (i, num_objects)).encode("ascii")
-                )
-            entries.append(entry)
-
         pack_sha, extra_entries = extend_pack(
             f,
-            indexer.ext_refs(),
+            extra_refs,
             self.get_raw,
             self.object_format,
             compression_level=self.pack_compression_level,
@@ -1193,11 +1193,20 @@ class TransportObjectStore(PackBasedObjectStore):
             copier.verify(progress=progress)
             if f.name:
                 os.chmod(f.name, PACK_MODE)
-            return self._complete_pack(f, path, len(copier), indexer, progress=progress)
+            num_objects = len(copier)
+            entries = []
+            for i, entry in enumerate(indexer):
+                if progress is not None:
+                    progress(f"generating index: {i}/{num_objects}\r".encode("ascii"))
+                entries.append(entry)
+            extra_refs = indexer.ext_refs()
+            return self._complete_pack(f, path, entries, extra_refs, progress=progress)
         except BaseException:
             f.close()
             if path:
-                os.remove(path)
+                # The pack may already have been moved into place.
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(path)
             raise
 
     def add_pack(self):
@@ -1225,7 +1234,13 @@ class TransportObjectStore(PackBasedObjectStore):
                     indexer = PackIndexer.for_pack_data(
                         pd, resolve_ext_ref=self.get_raw
                     )
-                    return self._complete_pack(f, path, len(pd), indexer)
+                    # Materialise the index entries while PackData's mmap
+                    # is still alive — on Windows the mmap prevents renaming
+                    # the pack file, so actual rename must happen after
+                    # this context exits.
+                    entries = list(indexer)
+                    extra_refs = indexer.ext_refs()
+                return self._complete_pack(f, path, entries, extra_refs)
             else:
                 abort()
                 return None
@@ -1233,6 +1248,8 @@ class TransportObjectStore(PackBasedObjectStore):
         def abort():
             f.close()
             if path:
-                os.remove(path)
+                # The pack may already have been moved into place.
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(path)
 
         return f, commit, abort

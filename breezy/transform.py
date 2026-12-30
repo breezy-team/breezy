@@ -23,6 +23,7 @@ TreeTransform which allows atomic application of multiple changes to a tree.
 import contextlib
 import errno
 import os
+import shutil
 from collections.abc import Callable
 
 from . import config as _mod_config
@@ -786,10 +787,12 @@ def _reparent_children(tt, old_parent, new_parent):
 
 
 def _reparent_transform_children(tt, old_parent, new_parent):
-    by_parent = tt.by_parent()
-    for child in by_parent[old_parent]:
+    # Make sure that children that only exist in the tree have a trans id.
+    list(tt.iter_tree_children(old_parent))
+    children = tt.by_parent().get(old_parent, set())
+    for child in children:
         tt.adjust_path(tt.final_name(child), new_parent, child)
-    return by_parent[old_parent]
+    return children
 
 
 def new_by_entry(path, tt, entry, parent_id, tree):
@@ -923,6 +926,24 @@ def revert(
     return conflicts
 
 
+def _is_from_commit(working_tree, path, merge_modified):
+    """Check whether a path came from a commit, rather than from the user."""
+    # Merges that are not recorded as a parent only leave their files behind.
+    if any(osutils.is_inside(path, modified) for modified in merge_modified):
+        return True
+    for revision_id in working_tree.get_parent_ids():
+        try:
+            parent_tree = working_tree.branch.repository.revision_tree(revision_id)
+        except errors.NoSuchRevision:
+            # A ghost; there is nothing to compare with.
+            continue
+        with parent_tree.lock_read():
+            inter = InterTree.get(parent_tree, working_tree)
+            if inter.find_source_path(path) is not None:
+                return True
+    return False
+
+
 def _alter_files(
     es,
     working_tree,
@@ -977,6 +998,15 @@ def _alter_files(
                     else:
                         if wt_sha1 != basis_tree.get_file_sha1(basis_path):
                             keep_content = True
+            elif (
+                wt_kind in ("directory", "symlink")
+                and target_kind is None
+                and not target_versioned
+                and wt_path != ""
+            ):
+                keep_content = not _is_from_commit(
+                    working_tree, wt_path, merge_modified
+                )
             if wt_kind is not None:
                 if not keep_content:
                     tt.delete_contents(trans_id)
@@ -1125,7 +1155,8 @@ def resolve_duplicate(tt, path_tree, c_type, last_trans_id, trans_id, name):
         _reparent_transform_children(tt, existing_file, new_file)
         tt.delete_contents(existing_file)
         tt.unversion_file(existing_file)
-        tt.cancel_creation(existing_file)
+        if existing_file in tt._new_contents:
+            tt.cancel_creation(existing_file)
     else:
         new_name = tt.final_name(existing_file) + ".moved"
         tt.adjust_path(new_name, final_parent, existing_file)
@@ -1320,6 +1351,25 @@ def conflict_pass(tt, conflicts, path_tree=None):
     return new_conflicts
 
 
+def _rename_or_copy(from_, to):
+    """Rename from_ to to, falling back to copy-and-delete on EXDEV."""
+    try:
+        os.rename(from_, to)
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+        if os.path.islink(from_):
+            os.symlink(os.readlink(from_), to)
+            os.unlink(from_)
+        elif os.path.isdir(from_):
+            shutil.copytree(from_, to, symlinks=True)
+            osutils.rmtree(from_)
+        else:
+            shutil.copyfile(from_, to)
+            shutil.copystat(from_, to)
+            delete_any(from_)
+
+
 class _FileMover:
     """Moves and deletes files for TreeTransform, tracking operations."""
 
@@ -1331,7 +1381,7 @@ class _FileMover:
     def rename(self, from_, to):
         """Rename a file from one path to another."""
         try:
-            os.rename(from_, to)
+            _rename_or_copy(from_, to)
         except OSError as e:
             if e.errno in (errno.EEXIST, errno.ENOTEMPTY):
                 raise FileExists(to, str(e)) from e
@@ -1354,7 +1404,7 @@ class _FileMover:
         """Reverse all renames that have been performed."""
         for from_, to in reversed(self.past_renames):
             try:
-                os.rename(to, from_)
+                _rename_or_copy(to, from_)
             except OSError as e:
                 raise TransformRenameFailed(to, from_, str(e), e.errno) from e
         # after rollback, don't reuse _FileMover

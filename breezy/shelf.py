@@ -24,6 +24,7 @@ for temporarily setting aside work in progress to work on something else.
 import re
 
 import fastbencode as bencode
+from dromedary.errors import NoSuchFile
 
 from . import errors
 from .lazy_import import lazy_import
@@ -34,6 +35,7 @@ lazy_import(
 from breezy import (
     merge,
     transform,
+    transport as _mod_transport,
 )
 from bzrformats import pack
 """,
@@ -544,14 +546,21 @@ class ShelfManager:
         shelf_file = open(self.transport.local_abspath(filename), "wb")
         return next_shelf, shelf_file
 
-    def shelve_changes(self, creator, message=None):
-        """Store the changes in a ShelfCreator on a shelf."""
+    def shelve_changes(self, creator, message=None, apply=True):
+        """Store the changes in a ShelfCreator on a shelf.
+
+        :param apply: If True (the default), also apply the shelf's
+            transform to the working tree, removing the shelved
+            changes.  Pass False to leave the working tree unchanged
+            (``brz shelve --keep``).
+        """
         next_shelf, shelf_file = self.new_shelf()
         try:
             creator.write_shelf(shelf_file, message)
         finally:
             shelf_file.close()
-        creator.transform()
+        if apply:
+            creator.transform()
         return next_shelf
 
     def read_shelf(self, shelf_id):
@@ -595,8 +604,12 @@ class ShelfManager:
 
     def active_shelves(self):
         """Return a list of shelved changes."""
-        active = sorted(self.get_shelf_ids(self.transport.list_dir(".")))
-        return active
+        try:
+            filenames = self.transport.list_dir(".")
+        except NoSuchFile:
+            # A read-only tree has no shelf directory.
+            return []
+        return sorted(self.get_shelf_ids(filenames))
 
     def last_shelf(self):
         """Return the id of the last-created shelved change."""

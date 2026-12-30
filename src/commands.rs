@@ -695,9 +695,21 @@ fn run_bzr_dispatch(
     // Expand a user alias for the command name.
     let mut alias_argv: Option<Vec<String>> = None;
     if !opts.no_aliases {
-        let expansion = commands
-            .call_method1("get_alias", (argv[0].as_str(),))?
-            .extract::<Option<Vec<String>>>()?;
+        let get_alias = |name: &str| -> PyResult<Option<Vec<String>>> {
+            commands.call_method1("get_alias", (name,))?.extract()
+        };
+        let mut expansion = get_alias(&argv[0])?;
+        if expansion.is_none() {
+            // The user may have typed a shortcut (``co`` for ``checkout``);
+            // aliases defined for the real command still apply then. A command
+            // that can't be resolved is reported below.
+            if let Some(cmd) = source.resolve_command(&argv[0], !opts.builtin, true)? {
+                let canonical: String = cmd.bind(py).call_method0("name")?.extract()?;
+                if canonical != argv[0] {
+                    expansion = get_alias(&canonical)?;
+                }
+            }
+        }
         alias_argv = crate::command::apply_alias(&mut argv, expansion);
     }
 

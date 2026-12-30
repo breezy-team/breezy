@@ -20,7 +20,19 @@ from breezy.transport import get_transport
 
 from ... import errors
 from ...commands import Command
+from ...i18n import gettext
 from . import transport as _smart_transport
+
+
+def _smart_client_for(location):
+    from breezy.bzr.smart.client import _SmartClient
+
+    transport = get_transport(location)
+    try:
+        medium = _smart_transport.get_smart_medium(transport)
+    except _smart_transport.NoSmartMedium as e:
+        raise errors.CommandError(str(e)) from e
+    return _SmartClient(medium)
 
 
 class cmd_ping(Command):
@@ -41,14 +53,7 @@ class cmd_ping(Command):
         Raises:
             CommandError: If the location does not support the smart protocol.
         """
-        from breezy.bzr.smart.client import _SmartClient
-
-        transport = get_transport(location)
-        try:
-            medium = _smart_transport.get_smart_medium(transport)
-        except _smart_transport.NoSmartMedium as e:
-            raise errors.CommandError(str(e)) from e
-        client = _SmartClient(medium)
+        client = _smart_client_for(location)
         # Use call_expecting_body (even though we don't expect a body) so that
         # we can see the response headers (if any) via the handler object.
         response, handler = client.call_expecting_body(b"hello")
@@ -60,3 +65,33 @@ class cmd_ping(Command):
                 for (k, v) in handler.headers.items()
             }
             self.outf.write(f"Headers: {headers!r}\n")
+
+
+class cmd_server_version(Command):
+    """Show the version reported by a Bazaar smart server.
+
+    This reports the smart protocol version and, when the server
+    supplies it, the remote ``breezy`` version.
+    """
+
+    takes_args = ["location"]
+
+    def run(self, location):
+        """Execute the server-version command.
+
+        Args:
+            location: The URL or path to the Bazaar smart server.
+        """
+        info = _smart_client_for(location).hello()
+        if info.protocol_version is not None:
+            self.outf.write(
+                gettext("Smart protocol version: %s\n") % info.protocol_version
+            )
+        else:
+            self.outf.write(gettext("Server did not report a protocol version.\n"))
+        if info.software_version is not None:
+            self.outf.write(
+                gettext("Server software version: %s\n") % info.software_version
+            )
+        else:
+            self.outf.write(gettext("Server did not report a software version.\n"))

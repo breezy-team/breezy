@@ -134,11 +134,15 @@ impl SharedTable {
 
     /// Register the command class `member` of `module` (``cmd_foo``) without
     /// importing the module until the command is used.
+    ///
+    /// An existing command of the same name is only replaced if `replace` is
+    /// set.
     pub fn register_lazy(
         &self,
         member: &str,
         aliases: Vec<String>,
         module: &str,
+        replace: bool,
     ) -> Result<(), AlreadyRegistered> {
         let registration = Registration {
             name: command_name(member),
@@ -148,7 +152,7 @@ impl SharedTable {
                 member: member.to_string(),
             },
         };
-        self.lock().insert(registration, false).map(|_| ())
+        self.lock().insert(registration, replace).map(|_| ())
     }
 }
 

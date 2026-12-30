@@ -387,6 +387,21 @@ def get_transport(base, possible_transports=None, purpose=None):
     )
 
 
+def get_bytes(location, possible_transports=None):
+    """Return the contents of a file given by URL or local path.
+
+    :param location: A URL or local path.
+    :param possible_transports: Optional reusable transports list.
+    :return: The contents of the file as bytes.
+    """
+    from breezy import urlutils
+
+    if not urlutils.is_url(location):
+        location = urlutils.local_path_to_url(location)
+    base, filename = urlutils.split(location)
+    return get_transport(base, possible_transports).get_bytes(filename)
+
+
 # Route breezy's ``ssl.ca_certs`` / ``ssl.cert_reqs`` config options into
 # dromedary.http so the Rust HttpTransport picks them up. The hook
 # functions re-read GlobalStack on every call rather than snapshotting a

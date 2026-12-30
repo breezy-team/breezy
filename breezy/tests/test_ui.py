@@ -39,6 +39,13 @@ class TestUIConfiguration(tests.TestCaseInTempDir):
 
 
 class TestTextUIFactory(tests.TestCase):
+    def test_can_prompt_uses_factory_input(self):
+        interactive = ui_testing.TextUIFactory(ui_testing.StringIOAsTTY())
+        noninteractive = ui_testing.TextUIFactory("")
+        with interactive, noninteractive:
+            self.assertTrue(interactive.can_prompt())
+            self.assertFalse(noninteractive.can_prompt())
+
     def test_text_factory_confirm(self):
         # turns into reading a regular boolean
         with ui_testing.TestUIFactory("n\n") as ui:
@@ -157,6 +164,22 @@ class TestTextUIFactory(tests.TestCase):
             # return None on EOF
             self.assertEqual(None, choose())
 
+    def test_text_ui_choose_question_mark_prints_help(self):
+        """Typing '?' at a prompt lists each shortcut and what it does."""
+        stdin_text = "?\ny\n"
+        with ui_testing.TextUIFactory(stdin_text) as factory:
+            result = factory.choose("Shelve?", "&yes\n&No\n&edit manually\n&finish")
+            self.assertEqual(0, result)
+            self.assertEqual(
+                "Shelve? ([y]es, [N]o, [e]dit manually, [f]inish): "
+                "  y - yes\n"
+                "  n - no\n"
+                "  e - edit manually\n"
+                "  f - finish\n"
+                "Shelve? ([y]es, [N]o, [e]dit manually, [f]inish): yes\n",
+                factory.stderr.getvalue(),
+            )
+
     def test_text_ui_choose_no_default(self):
         stdin_text = (
             " \n"  # no default, invalid!
@@ -265,9 +288,12 @@ class TestTextUIFactory(tests.TestCase):
             "^Doing on-the-fly conversion from RepositoryFormat2a\\(\\) to "
             "RemoteRepositoryFormat\\(_network_name="
             "b?'Bazaar RepositoryFormatKnitPack5 \\(bzr 1.6\\)\\\\n'\\)\\.\n"
-            "This may take some time. Upgrade the repositories to "
-            "the same format for better performance\\.\n$",
+            "This may take some time\\.  To avoid it, upgrade the older "
+            "repository to match the newer one with `brz upgrade` "
+            r"\(usually the local one, in the direction of this fetch\)\.\n$",
         )
+        # The warning now points at ``brz upgrade``.
+        self.assertContainsRe(ui.stderr.getvalue(), r"brz upgrade")
         # and now with it suppressed please
         ui = ui_testing.TextUIFactory()
         ui.suppressed_warnings.add("cross_format_fetch")

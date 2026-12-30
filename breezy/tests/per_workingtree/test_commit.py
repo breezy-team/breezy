@@ -211,6 +211,47 @@ class TestCommit(TestCaseWithWorkingTree):
         wt2.merge_from_branch(wt.branch)
         wt2.commit("merged kind change")
 
+    def test_commit_dir_replaced_by_file(self):
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["d/", "d/f", "d/sub/", "d/sub/f2", "g"])
+        tree.add(["d", "d/f", "d/sub", "d/sub/f2", "g"])
+        tree.commit("initial")
+        osutils.rmtree("d")
+        self.build_tree(["d"])
+        if not tree.has_versioned_directories():
+            tree.add(["d"])
+        tree.commit("replace d with file")
+        basis = tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual({"", "d", "g"}, set(basis.all_versioned_paths()))
+            self.assertEqual("file", basis.kind("d"))
+        tree = tree.controldir.open_workingtree()
+        with tree.lock_read():
+            self.assertEqual({"", "d", "g"}, set(tree.all_versioned_paths()))
+            self.assertEqual("file", tree.kind("d"))
+            self.assertEqual([], list(tree.iter_changes(basis)))
+
+    def test_commit_dir_replaced_by_file_unadded(self):
+        tree = self.make_branch_and_tree(".")
+        self.build_tree(["d/", "d/f", "g"])
+        tree.add(["d", "d/f", "g"])
+        tree.commit("initial")
+        osutils.rmtree("d")
+        self.build_tree(["d"])
+        tree.commit("commit after replacing d")
+        basis = tree.basis_tree()
+        with basis.lock_read(), tree.lock_read():
+            if tree.has_versioned_directories():
+                self.assertEqual({"", "d", "g"}, set(basis.all_versioned_paths()))
+                self.assertEqual("file", basis.kind("d"))
+                self.assertTrue(tree.is_versioned("d"))
+            else:
+                self.assertEqual({"", "g"}, set(basis.all_versioned_paths()))
+                self.assertFalse(tree.is_versioned("d"))
+                self.assertTrue(tree.has_filename("d"))
+            self.assertFalse(tree.is_versioned("d/f"))
+            self.assertEqual([], list(tree.iter_changes(basis)))
+
     def test_commit_aborted_does_not_apply_automatic_changes_bug_282402(self):
         wt = self.make_branch_and_tree(".")
         wt.add(["a"], ["file"])
@@ -436,6 +477,18 @@ class TestCommit(TestCaseWithWorkingTree):
         child_revid = subtree.last_revision()
         # now do a no-op commit with allow_pointless=False
         self.assertRaises(PointlessCommit, tree.commit, "", allow_pointless=False)
+        self.assertEqual(child_revid, subtree.last_revision())
+        self.assertEqual(rev_id, tree.last_revision())
+
+    def test_nested_unchanged_is_not_committed(self):
+        tree = self.make_branch_and_tree(".")
+        if not tree.supports_tree_reference():
+            # inapplicable test.
+            return
+        subtree = self.make_branch_and_tree("subtree")
+        child_revid = subtree.commit("")
+        tree.add(["subtree"])
+        rev_id = tree.commit("added reference", allow_pointless=True)
         self.assertEqual(child_revid, subtree.last_revision())
         self.assertEqual(rev_id, tree.last_revision())
 

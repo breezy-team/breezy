@@ -137,13 +137,13 @@ class BzrBranch4(FullHistoryBzrBranch):
     def unbind(self):
         """Unbind this branch.
 
-        Format 4 does not support bound branches, so this always raises
-        an UpgradeRequired error.
+        Format 4 does not support binding, so there is nothing to unbind and
+        suggesting an upgrade would be misleading.
 
         Raises:
-            UpgradeRequired: Always raised as format 4 doesn't support binding
+            BindingUnsupported: Always raised as format 4 doesn't support binding
         """
-        raise errors.UpgradeRequired(self.user_url)
+        raise BindingUnsupported(self)
 
     def bind(self, other):
         """Bind this branch to another branch.

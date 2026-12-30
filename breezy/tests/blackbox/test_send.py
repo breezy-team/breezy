@@ -19,7 +19,7 @@ from io import BytesIO
 
 from dromedary import memory
 
-from ... import branch, merge_directive, tests
+from ... import branch, merge_directive, msgeditor, smtp_connection, tests
 from ...bzr.bundle import serializer
 from ...controldir import ControlDir
 from .. import scenarios
@@ -110,8 +110,9 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         self.assertBundleContains([b"rev3"], [])
 
         err = self.run_send(["--remember"], rc=3)[1]
-        self.assertContainsRe(
-            err, "--remember requires a branch or --mail-to to be specified."
+        self.assertEqual(
+            "brz: ERROR: --remember requires a branch or --mail-to to be specified.\n",
+            err,
         )
 
     def test_revision_branch_interaction(self):
@@ -187,6 +188,30 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         stdout = self.run_bzr("send -f branch --output -")[0]
         self.assertContainsRe(stdout, "rev3")
 
+    def test_output_refuses_to_overwrite(self):
+        """``brz send --output`` refuses to overwrite an existing file."""
+        self.build_tree_contents([("existing", b"content")])
+        _out, err = self.run_bzr("send -f branch --output existing", retcode=3)
+        self.assertContainsRe(err, "existing.*already exists")
+        # The old content is still there.
+        with open("existing", "rb") as f:
+            self.assertEqual(b"content", f.read())
+
+    def test_existing_output_requires_overwrite(self):
+        self.build_tree_contents([("directive", b"existing output")])
+        self.run_bzr_error(
+            [r"Output file directive already exists; pass --overwrite to replace it\."],
+            "send -f branch -o directive",
+        )
+        self.assertFileEqual(b"existing output", "directive")
+
+    def test_overwrite_replaces_existing_output(self):
+        self.build_tree_contents([("directive", b"existing output")])
+        self.run_bzr("send -f branch -o directive --overwrite")
+        with open("directive", "rb") as directive_file:
+            directive = merge_directive.MergeDirective.from_lines(directive_file)
+        self.assertEqual(b"rev3", directive.revision_id)
+
     def test_note_revisions(self):
         stderr = self.run_send([])[1]
         self.assertEndsWith(stderr, "\nBundling 1 revision.\n")
@@ -207,6 +232,25 @@ class TestSend(tests.TestCaseWithTransport, TestSendMixin):
         b.get_config_stack().set("submit_to", "jrandom@example.org")
         self.run_bzr_error(
             ('Bad value "bogus" for option "mail_client"',), "send -f branch"
+        )
+
+    def test_mail_authentication_hint(self):
+        b = branch.Branch.open("branch")
+        b.get_config_stack().set("mail_client", "editor")
+        self.overrideAttr(msgeditor, "edit_commit_message", lambda *a, **k: "body")
+
+        def send_email(connection, message):
+            raise smtp_connection.SMTPAuthenticationRequired(
+                "530 Authentication Required"
+            )
+
+        self.overrideAttr(smtp_connection.SMTPConnection, "send_email", send_email)
+        self.run_bzr_error(
+            (
+                "SMTP authentication required: 530 Authentication Required",
+                r"brz config smtp_username=\.\.\.",
+            ),
+            "send -f branch --mail-to jrandom@example.org",
         )
 
     def test_mailto_child_option(self):

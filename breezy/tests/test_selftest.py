@@ -658,6 +658,8 @@ class TestTestCaseInTempDir(tests.TestCaseInTempDir):
         cwd = osutils.getcwd()
         self.assertIsSameRealPath(self.test_dir, cwd)
         self.assertIsSameRealPath(self.test_home_dir, os.environ["HOME"])
+        self.assertIsSameRealPath(self.test_home_dir, os.path.expanduser("~"))
+        self.assertIsSameRealPath(self.test_home_dir, os.environ["USERPROFILE"])
 
     def test_assertEqualStat_equal(self):
         from ..bzr.tests.test_dirstate import _FakeStat
@@ -4203,3 +4205,88 @@ class TestCounterHooks(tests.TestCase, SelfTestHelper):
 
     def test_run_hook_once(self):
         self.assertHookCalls(1, "run_hook_once")
+
+
+class TestInstallNamedHook(tests.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.hooks = hooks.Hooks()
+        self.hooks.add_hook("myhook", "Test hook", (3, 3))
+
+    def test_install_and_cleanup(self):
+        my_hooks = self.hooks
+        calls = []
+
+        class InnerTest(tests.TestCase):
+            def test_body(self):
+                label = self.install_named_hook(
+                    my_hooks, "myhook", calls.append, "my observer"
+                )
+                self.assertEqual("my observer", label)
+                self.assertEqual("my observer", my_hooks.get_hook_name(calls.append))
+                for hook in my_hooks["myhook"]:
+                    hook("payload")
+
+        result = unittest.TestResult()
+        InnerTest("test_body").run(result)
+        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+        self.assertEqual(["payload"], calls)
+        self.assertEqual([], list(my_hooks["myhook"]))
+
+    def test_cleanup_runs_on_failure(self):
+        my_hooks = self.hooks
+
+        class InnerTest(tests.TestCase):
+            def test_body(self):
+                self.install_named_hook(my_hooks, "myhook", lambda: None, "my observer")
+                self.fail("boom")
+
+        result = unittest.TestResult()
+        InnerTest("test_body").run(result)
+        self.assertEqual(1, len(result.failures))
+        self.assertEqual([], result.errors)
+        self.assertEqual([], list(my_hooks["myhook"]))
+
+    def test_default_unique_labels(self):
+        my_hooks = self.hooks
+
+        def existing(x):
+            return None
+
+        my_hooks.install_named_hook("myhook", existing, None)
+        calls = []
+
+        class InnerTest(tests.TestCase):
+            def test_body(self):
+                label1 = self.install_named_hook(
+                    my_hooks, "myhook", lambda x: calls.append(("first", x))
+                )
+                label2 = self.install_named_hook(
+                    my_hooks, "myhook", lambda x: calls.append(("second", x))
+                )
+                self.assertNotEqual(label1, label2)
+                for hook in my_hooks["myhook"]:
+                    hook(42)
+
+        result = unittest.TestResult()
+        InnerTest("test_body").run(result)
+        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+        self.assertEqual([("first", 42), ("second", 42)], calls)
+        self.assertEqual([existing], list(my_hooks["myhook"]))
+
+    def test_unknown_hook_does_not_register_cleanup(self):
+        my_hooks = self.hooks
+
+        class InnerTest(tests.TestCase):
+            def test_body(self):
+                self.assertRaises(
+                    hooks.UnknownHook,
+                    self.install_named_hook,
+                    my_hooks,
+                    "no_such_hook",
+                    lambda: None,
+                )
+
+        result = unittest.TestResult()
+        InnerTest("test_body").run(result)
+        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)

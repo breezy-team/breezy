@@ -105,12 +105,11 @@ impl ToString for ConfigDirKind {
     }
 }
 
-/// Return per-user configuration directory as unicode string
+/// Return the per-user Breezy configuration directory, whether or not it exists.
 ///
 /// By default this is %APPDATA%/breezy on Windows, $XDG_CONFIG_HOME/breezy on
-/// Mac OS X and Linux. If the breezy config directory doesn't exist but
-/// the bazaar one (see bazaar_config_dir()) does, use that instead.
-pub fn _config_dir() -> std::io::Result<(PathBuf, ConfigDirKind)> {
+/// Mac OS X and Linux.
+pub fn breezy_config_dir() -> std::io::Result<PathBuf> {
     // TODO: Global option --config-dir to override this.
     let base = env::var("BRZ_HOME").map(PathBuf::from).ok();
     #[cfg(windows)]
@@ -135,7 +134,16 @@ pub fn _config_dir() -> std::io::Result<(PathBuf, ConfigDirKind)> {
             PathBuf::from,
         )
     });
-    let breezy_dir = base.join("breezy");
+    Ok(base.join("breezy"))
+}
+
+/// Return per-user configuration directory as unicode string
+///
+/// By default this is %APPDATA%/breezy on Windows, $XDG_CONFIG_HOME/breezy on
+/// Mac OS X and Linux. If the breezy config directory doesn't exist but
+/// the bazaar one (see bazaar_config_dir()) does, use that instead.
+pub fn _config_dir() -> std::io::Result<(PathBuf, ConfigDirKind)> {
+    let breezy_dir = breezy_config_dir()?;
     if breezy_dir.is_dir() {
         Ok((breezy_dir, ConfigDirKind::Breezy))
     } else {

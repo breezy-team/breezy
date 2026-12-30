@@ -18,6 +18,7 @@
 """Tests for Git working trees."""
 
 import os
+import shutil
 import stat
 import sys
 
@@ -36,7 +37,7 @@ from ...delta import TreeDelta
 from ...tests import TestCase, TestCaseWithTransport, TestNotApplicable
 from ...tests.features import SymlinkFeature, not_running_as_root
 from ..mapping import default_mapping
-from ..tree import tree_delta_from_git_changes
+from ..tree import GitTreeFile, tree_delta_from_git_changes
 
 
 def changes_between_git_tree_and_working_copy(
@@ -120,8 +121,8 @@ class GitWorkingTreeTests(TestCaseWithTransport):
         os.mkdir(".git/modules")
         self.make_branch(".git/modules/asub", format="git-bare")
         os.mkdir("asub")
-        with open("asub/.git", "w") as f:
-            f.write("gitdir: ../.git/modules/asub\n")
+        with open("asub/.git", "wb") as f:
+            f.write(b"gitdir: ../.git/modules/asub\n")
         subtree = _mod_workingtree.WorkingTree.open("asub")
         subtree.commit("Empty commit")
         self.tree.add(["asub"])
@@ -178,6 +179,46 @@ class GitWorkingTreeTests(TestCaseWithTransport):
         with self.tree.lock_write():
             self.tree.flush()
             self.assertTransportMode(control, "index", 0o644)
+
+    def test_update_basis_by_delta_dir_replaced_by_file(self):
+        self.build_tree(["d/", "d/f", "g"])
+        self.tree.add(["d", "d/f", "g"])
+        revid = self.tree.commit("initial")
+        shutil.rmtree("d")
+        self.build_tree(["d"])
+        file_ie = GitTreeFile(b"git:d", "d", b"TREE_ROOT")
+        delta = [
+            (None, "d", b"git:d", file_ie),
+            ("d", None, b"git:d", None),
+            ("d/f", None, b"git:d/f", None),
+        ]
+        with self.tree.lock_write():
+            self.tree.update_basis_by_delta(revid, delta)
+            self.assertEqual([b"d", b"g"], sorted(self.tree.index))
+        self.assertTrue(self.tree.is_versioned("d"))
+        self.assertFalse(self.tree.is_versioned("d/f"))
+        self.assertTrue(self.tree.is_versioned("g"))
+
+    def test_update_basis_by_delta_nested_dir_replaced_by_file(self):
+        self.build_tree(["d/", "d/sub/", "d/sub/f", "g"])
+        self.tree.add(["d", "d/sub", "d/sub/f", "g"])
+        revid = self.tree.commit("initial")
+        shutil.rmtree("d")
+        self.build_tree(["d"])
+        file_ie = GitTreeFile(b"git:d", "d", b"TREE_ROOT")
+        delta = [
+            (None, "d", b"git:d", file_ie),
+            ("d", None, b"git:d", None),
+            ("d/sub", None, b"git:d/sub", None),
+            ("d/sub/f", None, b"git:d/sub/f", None),
+        ]
+        with self.tree.lock_write():
+            self.tree.update_basis_by_delta(revid, delta)
+            self.assertEqual([b"d", b"g"], sorted(self.tree.index))
+        self.assertTrue(self.tree.is_versioned("d"))
+        self.assertFalse(self.tree.is_versioned("d/sub"))
+        self.assertFalse(self.tree.is_versioned("d/sub/f"))
+        self.assertTrue(self.tree.is_versioned("g"))
 
 
 class GitWorkingTreeFileTests(TestCaseWithTransport):
@@ -262,6 +303,14 @@ class ChangesBetweenGitTreeAndWorkingCopyTests(TestCaseWithTransport):
         if expected_extras is None:
             expected_extras = set()
         self.assertEqual(set(expected_extras), set(extras))
+
+    def test_unsupported_executable(self):
+        self.build_tree(["a"])
+        self.wt.add(["a"])
+        self.wt.commit("add a")
+        os.chmod("a", 0o755)
+        self.overrideAttr(self.wt, "_supports_executable", lambda: False)
+        self.expectDelta([])
 
     def test_empty(self):
         self.expectDelta(
@@ -516,6 +565,143 @@ class ChangesBetweenGitTreeAndWorkingCopyTests(TestCaseWithTransport):
             ],
             want_unversioned=True,
         )
+
+    def test_versioned_dir_replaced_by_file(self):
+        self.build_tree(["d/", "d/f"])
+        self.wt.add(["d", "d/f"])
+        self.wt.commit("")
+        shutil.rmtree("d")
+        self.build_tree(["d"])
+        oldf = Blob.from_string(b"contents of d/f\n")
+        oldd = Tree()
+        oldd.add(b"f", stat.S_IFREG | 0o644, oldf.id)
+        oldt = Tree()
+        oldt.add(b"d", stat.S_IFDIR, oldd.id)
+        missingd = Tree()
+        missingd.add(b"f", 0, ZERO_SHA)
+        missingt = Tree()
+        missingt.add(b"d", stat.S_IFDIR, missingd.id)
+        self.expectDelta(
+            [
+                DulwichTreeChange(
+                    type="modify",
+                    old=TreeEntry(b"", stat.S_IFDIR, oldt.id),
+                    new=TreeEntry(b"", stat.S_IFDIR, missingt.id),
+                ),
+                DulwichTreeChange(
+                    type="modify",
+                    old=TreeEntry(b"d", stat.S_IFDIR, oldd.id),
+                    new=TreeEntry(b"d", stat.S_IFDIR, missingd.id),
+                ),
+                DulwichTreeChange(
+                    type="modify",
+                    old=TreeEntry(b"d/f", stat.S_IFREG | 0o644, oldf.id),
+                    new=TreeEntry(b"d/f", 0, ZERO_SHA),
+                ),
+            ],
+            want_unversioned=False,
+        )
+        newd = Blob.from_string(b"contents of d\n")
+        newt = Tree()
+        newt.add(b"d", stat.S_IFREG | 0o644, newd.id)
+        self.expectDelta(
+            [
+                DulwichTreeChange(
+                    type="modify",
+                    old=TreeEntry(b"", stat.S_IFDIR, oldt.id),
+                    new=TreeEntry(b"", stat.S_IFDIR, newt.id),
+                ),
+                DulwichTreeChange(
+                    type="modify",
+                    old=TreeEntry(b"d", stat.S_IFDIR, oldd.id),
+                    new=TreeEntry(b"d", stat.S_IFREG | 0o644, newd.id),
+                ),
+                DulwichTreeChange(
+                    type="delete",
+                    old=TreeEntry(b"d/f", stat.S_IFREG | 0o644, oldf.id),
+                    new=None,
+                ),
+            ],
+            expected_extras=[b"d"],
+            want_unversioned=True,
+        )
+
+    def test_versioned_dir_replaced_by_added_file(self):
+        self.build_tree(["d/", "d/f"])
+        self.wt.add(["d", "d/f"])
+        self.wt.commit("")
+        shutil.rmtree("d")
+        self.build_tree(["d"])
+        self.wt.add(["d"])
+        oldf = Blob.from_string(b"contents of d/f\n")
+        oldd = Tree()
+        oldd.add(b"f", stat.S_IFREG | 0o644, oldf.id)
+        oldt = Tree()
+        oldt.add(b"d", stat.S_IFDIR, oldd.id)
+        newd = Blob.from_string(b"contents of d\n")
+        newt = Tree()
+        newt.add(b"d", stat.S_IFREG | 0o644, newd.id)
+        expected = [
+            DulwichTreeChange(
+                type="modify",
+                old=TreeEntry(b"", stat.S_IFDIR, oldt.id),
+                new=TreeEntry(b"", stat.S_IFDIR, newt.id),
+            ),
+            DulwichTreeChange(
+                type="modify",
+                old=TreeEntry(b"d", stat.S_IFDIR, oldd.id),
+                new=TreeEntry(b"d", stat.S_IFREG | 0o644, newd.id),
+            ),
+            DulwichTreeChange(
+                type="delete",
+                old=TreeEntry(b"d/f", stat.S_IFREG | 0o644, oldf.id),
+                new=None,
+            ),
+        ]
+        self.expectDelta(expected, want_unversioned=False)
+        self.expectDelta(expected, want_unversioned=True)
+
+    def test_versioned_nested_dir_replaced_by_file(self):
+        self.build_tree(["d/", "d/sub/", "d/sub/f"])
+        self.wt.add(["d", "d/sub", "d/sub/f"])
+        self.wt.commit("")
+        shutil.rmtree("d")
+        self.build_tree(["d"])
+        oldf = Blob.from_string(b"contents of d/sub/f\n")
+        oldsub = Tree()
+        oldsub.add(b"f", stat.S_IFREG | 0o644, oldf.id)
+        oldd = Tree()
+        oldd.add(b"sub", stat.S_IFDIR, oldsub.id)
+        oldt = Tree()
+        oldt.add(b"d", stat.S_IFDIR, oldd.id)
+        newd = Blob.from_string(b"contents of d\n")
+        newt = Tree()
+        newt.add(b"d", stat.S_IFREG | 0o644, newd.id)
+        expected = [
+            DulwichTreeChange(
+                type="modify",
+                old=TreeEntry(b"", stat.S_IFDIR, oldt.id),
+                new=TreeEntry(b"", stat.S_IFDIR, newt.id),
+            ),
+            DulwichTreeChange(
+                type="modify",
+                old=TreeEntry(b"d", stat.S_IFDIR, oldd.id),
+                new=TreeEntry(b"d", stat.S_IFREG | 0o644, newd.id),
+            ),
+            DulwichTreeChange(
+                type="delete",
+                old=TreeEntry(b"d/sub", stat.S_IFDIR, oldsub.id),
+                new=None,
+            ),
+            DulwichTreeChange(
+                type="delete",
+                old=TreeEntry(b"d/sub/f", stat.S_IFREG | 0o644, oldf.id),
+                new=None,
+            ),
+        ]
+        self.expectDelta(expected, expected_extras=[b"d"], want_unversioned=True)
+        self.wt.add(["d"])
+        self.expectDelta(expected, want_unversioned=False)
 
     def test_extra(self):
         self.build_tree(["a"])

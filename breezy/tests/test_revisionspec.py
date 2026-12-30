@@ -16,12 +16,13 @@
 
 import calendar
 import datetime
+import os
 import sys
 import time
 
 from vcsgraph.errors import NoCommonAncestor
 
-from breezy import errors, tests
+from breezy import errors, tests, trace
 from breezy import revision as _mod_revision
 from breezy.tests import TestCaseWithTransport, TestNotApplicable
 
@@ -177,8 +178,21 @@ class TestRevisionSpec_dwim(TestRevisionSpec):
         self.tree.commit("b", rev_id=b"r3")
         self.assertAsRevisionId(b"r3", "3")
 
+    def test_dwim_spec_r_prefix(self):
+        """SVN-style ``r<N>`` resolves like ``revno:N``."""
+        self.assertInHistoryIs(2, b"r2", "r2")
+
     def test_dwim_spec_date(self):
         self.assertAsRevisionId(b"r1", "today")
+
+    def test_dwim_spec_date_yesterday(self):
+        """``yesterday`` as a dwim revspec resolves via the date parser.
+
+        The test fixture commits are dated 2005-11-22, which is earlier
+        than ``yesterday`` relative to now, so the first revision at or
+        after yesterday is returned.
+        """
+        self.assertAsRevisionId(b"r1", "yesterday")
 
     def test_dwim_spec_branch(self):
         self.assertInHistoryIs(None, b"alt_r2", "tree2")
@@ -443,6 +457,48 @@ class TestRevisionSpec_last(TestRevisionSpec):
     def test_as_revision_id(self):
         self.assertAsRevisionId(b"r2", "last:1")
         self.assertAsRevisionId(b"r1", "last:2")
+
+
+class TestRevisionSpec_head(TestRevisionSpec):
+    """``head`` is an alias for ``last:1``."""
+
+    def setUp(self):
+        super().setUp()
+        self.warnings = []
+
+        def warning(*args):
+            self.warnings.append(args[0] % args[1:])
+
+        self.overrideAttr(trace, "warning", warning)
+
+    def test_head(self):
+        self.assertInHistoryIs(2, b"r2", "head")
+        self.assertEqual(
+            ["Revision spec 'head' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
+
+    def test_head_case_insensitive(self):
+        self.assertInHistoryIs(2, b"r2", "HEAD")
+        self.assertEqual(
+            ["Revision spec 'HEAD' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
+
+    def test_head_as_revision_id(self):
+        self.assertAsRevisionId(b"r2", "head")
+        self.assertEqual(
+            ["Revision spec 'head' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
+
+    def test_head_no_history(self):
+        tree = self.make_branch_and_tree("empty")
+        self.assertRaises(errors.NoCommits, spec_in_history, "head", tree.branch)
+        self.assertEqual(
+            ["Revision spec 'head' is an alias for 'last:1'; use 'last:1' instead."],
+            self.warnings,
+        )
 
 
 class TestRevisionSpec_before(TestRevisionSpec):
@@ -799,3 +855,63 @@ class TestRevisionSpec_annotate(TestRevisionSpec):
             r"Requested revision: \'annotate:annotate-tree/fi:le2:1\' does not"
             " exist in branch: .*\nFile 'fi:le2' is not versioned",
         )
+
+
+class TestRevisionSpec_pending(TestCaseWithTransport):
+    def _in_tree(self, basedir, callable_):
+        here = os.getcwd()
+        os.chdir(basedir)
+        try:
+            return callable_()
+        finally:
+            os.chdir(here)
+
+    def _tree_with_pending_merge(self):
+        base = self.make_branch_and_tree("base")
+        self.build_tree_contents([("base/f", b"one\n")])
+        base.add("f")
+        base.commit("first", rev_id=b"first-rev")
+        other = base.controldir.sprout("other").open_workingtree()
+        self.build_tree_contents([("other/f", b"one\ntwo\n")])
+        other.commit("second", rev_id=b"second-rev")
+        base.merge_from_branch(other.branch)
+        return base
+
+    def test_pending_without_index(self):
+        base = self._tree_with_pending_merge()
+        spec = RevisionSpec.from_string("pending:")
+        self.assertEqual(
+            b"second-rev",
+            self._in_tree(base.basedir, lambda: spec.as_revision_id(base.branch)),
+        )
+
+    def test_pending_with_explicit_index(self):
+        base = self._tree_with_pending_merge()
+        spec = RevisionSpec.from_string("pending:1")
+        self.assertEqual(
+            b"second-rev",
+            self._in_tree(base.basedir, lambda: spec.as_revision_id(base.branch)),
+        )
+
+    def test_pending_out_of_range(self):
+        base = self._tree_with_pending_merge()
+        spec = RevisionSpec.from_string("pending:2")
+        e = self.assertRaises(
+            InvalidRevisionSpec,
+            lambda: self._in_tree(
+                base.basedir, lambda: spec.as_revision_id(base.branch)
+            ),
+        )
+        self.assertContainsRe(str(e), "only 1 pending merge")
+
+    def test_pending_no_pending_merges(self):
+        tree = self.make_branch_and_tree("empty")
+        tree.commit("a", allow_pointless=True)
+        spec = RevisionSpec.from_string("pending:")
+        e = self.assertRaises(
+            InvalidRevisionSpec,
+            lambda: self._in_tree(
+                tree.basedir, lambda: spec.as_revision_id(tree.branch)
+            ),
+        )
+        self.assertContainsRe(str(e), "no pending merges")

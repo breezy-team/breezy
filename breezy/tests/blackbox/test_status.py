@@ -216,6 +216,29 @@ class BranchStatus(TestCaseWithTransport):
         self.assertIn("Empty commit 3", message)
         self.assertEndsWith(message, "...\n")
 
+    def test_pending_with_show_ids(self):
+        """``status --show-ids`` includes pending-merge revision ids."""
+        mkdir("./branch")
+        wt = self.make_branch_and_tree("branch")
+        wt.commit("init")
+        b_2_dir = wt.branch.controldir.sprout("./copy")
+        wt2 = b_2_dir.open_workingtree()
+        new_rev = wt.commit(
+            "merge me",
+            committer="Test Author <test@example.com>",
+            timestamp=946684800,
+            timezone=0,
+        )
+        wt2.merge_from_branch(wt.branch)
+        self.overrideAttr(osutils, "terminal_width", lambda: None)
+        uio = self.make_utf8_encoded_stringio()
+        show_tree_status(wt2, to_file=uio, show_ids=True)
+        self.assertEqual(
+            "pending merge tips: (use -v to see all merge revisions)\n"
+            f"  Test Author 2000-01-01 merge me {new_rev.decode('utf-8')}\n",
+            uio.getvalue().decode("utf-8"),
+        )
+
     def test_tree_status_ignores(self):
         """Tests branch status with ignores."""
         wt = self.make_branch_and_tree(".")
@@ -331,14 +354,18 @@ class BranchStatus(TestCaseWithTransport):
         tof = StringIO()
         show_tree_status(tree, specific_files=["dir2"], to_file=tof)
         self.assertEqualDiff(
-            "conflicts:\n  Contents conflict in dir2\n", tof.getvalue()
+            "conflicts:\n"
+            "  Contents conflict in dir2 (file kinds disagree, or binary files differ)\n",
+            tof.getvalue(),
         )
 
         tree.set_conflicts([conflicts.ContentsConflict("dir2/file1")])
         tof = StringIO()
         show_tree_status(tree, specific_files=["dir2"], to_file=tof)
         self.assertEqualDiff(
-            "conflicts:\n  Contents conflict in dir2/file1\n", tof.getvalue()
+            "conflicts:\n"
+            "  Contents conflict in dir2/file1 (file kinds disagree, or binary files differ)\n",
+            tof.getvalue(),
         )
 
     def _prepare_nonexistent(self):
@@ -822,6 +849,47 @@ class TestStatus(TestCaseWithTransport):
         self.assertContainsRe(output.getvalue(), b"pending merge")
         out, _err = self.run_bzr("status tree/a")
         self.assertNotContainsRe(out, "pending merge")
+
+    def test_status_no_working_tree(self):
+        tree = self.make_branch_and_tree("src")
+        self.build_tree(["src/a", "src/b"])
+        tree.add(["a", "b"])
+        tree.commit("first")
+        self.build_tree_contents([("src/a", b"changed a\n"), ("src/b", b"changed b\n")])
+        tree.commit("second")
+
+        bare = self.make_branch("bare")
+        bare.pull(tree.branch)
+
+        out, _err = self.run_bzr("status -r 1..2", working_dir="bare")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr("status -c 2", working_dir="bare")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr("status -r 1..2 bare")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr("status -r 1..2 bare/a")
+        self.assertEqual(out, "modified:\n  a\n")
+
+        out, _err = self.run_bzr("status -r 1..2 bare/a bare/b")
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        out, _err = self.run_bzr(
+            ["status", "-r", "1..2", self.get_readonly_url("bare")]
+        )
+        self.assertEqual(out, "modified:\n  a\n  b\n")
+
+        expected_err = f'brz: ERROR: No WorkingTree exists for "{bare.user_url}".\n'
+        _out, err = self.run_bzr("status", working_dir="bare", retcode=3)
+        self.assertEqual(err, expected_err)
+
+        _out, err = self.run_bzr("status -r 1", working_dir="bare", retcode=3)
+        self.assertEqual(err, expected_err)
+
+        _out, err = self.run_bzr("status -r 1..", working_dir="bare", retcode=3)
+        self.assertEqual(err, expected_err)
 
 
 class TestStatusEncodings(TestCaseWithTransport):

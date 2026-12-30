@@ -303,7 +303,16 @@ class Branch(ControlComponent):
     def _get_fallback_repository(self, url, possible_transports):
         """Get the repository we fallback to at url."""
         url = urlutils.join(self.base, url)
-        a_branch = Branch.open(url, possible_transports=possible_transports)
+        try:
+            a_branch = Branch.open(url, possible_transports=possible_transports)
+        except errors.NotBranchError as exc:
+            raise errors.NotBranchError(
+                url,
+                detail=(
+                    f"branch {self.user_url} is stacked on this location, "
+                    "but it is missing (it may have been renamed or deleted)"
+                ),
+            ) from exc
         return a_branch.repository
 
     def _get_nick(self, local=False, possible_transports=None):
@@ -967,8 +976,13 @@ class Branch(ControlComponent):
         return self.last_revision_info()[0]
 
     def unbind(self):
-        """Older format branches cannot bind or unbind."""
-        raise errors.UpgradeRequired(self.user_url)
+        """Branches that do not support binding cannot be unbound either.
+
+        Suggesting an upgrade here is misleading: upgrading the format does
+        not add binding support to e.g. the master of a lightweight checkout,
+        and the real fix for that case is ``brz reconfigure``.
+        """
+        raise BindingUnsupported(self)
 
     def last_revision(self) -> RevisionID:
         """Return last revision id, or NULL_REVISION."""
@@ -1018,6 +1032,18 @@ class Branch(ControlComponent):
         except ValueError as exc:
             raise errors.NoSuchRevision(self, revision_id) from exc
 
+    def has_revision(self, revision_id: RevisionID) -> bool:
+        """Return True if ``revision_id`` is in this branch's ancestry.
+
+        This includes merged-in revisions, not just mainline ones.
+        ``NULL_REVISION`` is always considered present.
+        """
+        if _mod_revision.is_null(revision_id):
+            return True
+        with self.lock_read():
+            graph = self.repository.get_graph()
+            return graph.is_ancestor(revision_id, self.last_revision())
+
     def get_rev_id(
         self, revno: int, history: list[RevisionID] | None = None
     ) -> RevisionID:
@@ -1044,11 +1070,26 @@ class Branch(ControlComponent):
         possible_transports: list[Transport] | None = None,
         **kwargs,
     ) -> "PullResult":
-        """Mirror source into this branch.
+        """Mirror ``source`` into this branch.
 
         This branch is considered to be 'local', having low latency.
 
-        Returns: PullResult instance
+        Args:
+          source: Branch to pull revisions from.
+          overwrite: If True, replace this branch's history with
+            ``source``'s even when the two have diverged.  May also
+            be a sequence of components (``history``, ``tags``) to
+            overwrite selectively.
+          stop_revision: Stop pulling at this revision id instead of
+            ``source``'s tip.
+          possible_transports: Transports already opened by the
+            caller that may be reused when contacting ``source``.
+          **kwargs: Additional keyword arguments forwarded to the
+            matching :class:`InterBranch.pull` implementation; in
+            particular ``local`` (bind-aware pull) and
+            ``tag_selector`` (filter which tags to copy).
+
+        Returns: a :class:`PullResult` describing the operation.
         """
         return InterBranch.get(source, self).pull(
             overwrite=overwrite,
@@ -2061,6 +2102,12 @@ class _Result:
         to_file.write("Conflicting tags:\n")
         for name, _value1, _value2 in self.tag_conflicts:
             to_file.write(f"    {name}\n")
+        # Explain the common fix, since users have to read the docs to
+        # figure out --overwrite-tags otherwise.
+        to_file.write(
+            "To replace local tags with the ones from the source, "
+            "re-run with --overwrite-tags.\n"
+        )
 
 
 class PullResult(_Result):
@@ -2097,7 +2144,20 @@ class PullResult(_Result):
         tag_updates = getattr(self, "tag_updates", None)
         if not is_quiet():
             if self.old_revid != self.new_revid:
-                to_file.write("Now on revision %d.\n" % self.new_revno)
+                old_revno = self.old_revno
+                new_revno = self.new_revno
+                if (
+                    isinstance(old_revno, int)
+                    and isinstance(new_revno, int)
+                    and new_revno > old_revno
+                ):
+                    added = new_revno - old_revno
+                    unit = "revision" if added == 1 else "revisions"
+                    to_file.write(
+                        f"Now on revision {new_revno} ({added} new {unit}).\n"
+                    )
+                else:
+                    to_file.write(f"Now on revision {new_revno}.\n")
             if tag_updates:
                 to_file.write(f"{len(tag_updates)} tag(s) updated.\n")
             if self.old_revid == self.new_revid and not tag_updates:
@@ -2141,31 +2201,33 @@ class BranchPushResult(_Result):
         """Report the result of a push operation to a file."""
         from .i18n import gettext, ngettext
 
-        # TODO: This function gets passed a to_file, but then
-        # ignores it and calls note() instead. This is also
-        # inconsistent with PullResult(), which writes to stdout.
-        # -- JRV20110901, bug #838853
         tag_conflicts = getattr(self, "tag_conflicts", None)
         tag_updates = getattr(self, "tag_updates", None)
         if not is_quiet():
             if self.old_revid != self.new_revid:
                 if self.new_revno is not None:
-                    note(gettext("Pushed up to revision %d."), self.new_revno)
+                    to_file.write(
+                        gettext("Pushed up to revision %d.\n") % self.new_revno
+                    )
                 else:
-                    note(
-                        gettext("Pushed up to revision id %s."),
-                        self.new_revid.decode("utf-8"),
+                    to_file.write(
+                        gettext("Pushed up to revision id %s.\n")
+                        % self.new_revid.decode("utf-8")
                     )
             if tag_updates:
-                note(
-                    ngettext("%d tag updated.", "%d tags updated.", len(tag_updates))
+                to_file.write(
+                    ngettext(
+                        "%d tag updated.\n",
+                        "%d tags updated.\n",
+                        len(tag_updates),
+                    )
                     % len(tag_updates)
                 )
             if self.old_revid == self.new_revid and not tag_updates:
                 if not tag_conflicts:
-                    note(gettext("No new revisions or tags to push."))
+                    to_file.write(gettext("No new revisions or tags to push.\n"))
                 else:
-                    note(gettext("No new revisions to push."))
+                    to_file.write(gettext("No new revisions to push.\n"))
         self._show_tag_conficts(to_file)
 
 
@@ -2231,11 +2293,25 @@ class InterBranch(InterObject[Branch]):
         local: bool = False,
         tag_selector=None,
     ) -> PullResult:
-        """Mirror source into target branch.
+        """Mirror the source branch into the target branch.
 
         The target branch is considered to be 'local', having low latency.
 
-        Returns: PullResult instance
+        Args:
+          overwrite: If True, replace the target's history with the
+            source's even when they have diverged.  May also be a
+            sequence of components (``history``, ``tags``) to
+            overwrite selectively.
+          stop_revision: Stop pulling at this revision id instead of
+            the source's tip.
+          possible_transports: Transports already opened by the
+            caller that may be reused.
+          local: If True, pull revisions into the local branch of a
+            bound checkout without contacting the master.
+          tag_selector: Callback ``selector(tag_name) -> bool`` used
+            to decide which tags to copy; ``None`` copies all tags.
+
+        Returns: a :class:`PullResult` describing the operation.
         """
         raise NotImplementedError(self.pull)
 
@@ -2448,6 +2524,8 @@ class GenericInterBranch(InterBranch):
             if not local and bound_location and not source_is_master:
                 # not pulling from master, so we need to update master.
                 master_branch = self.target.get_master_branch(possible_transports)
+                if master_branch.controldir.control_transport.is_readonly():
+                    raise errors.ReadOnlyMaster(bound_location)
                 exit_stack.enter_context(master_branch.lock_write())
             if master_branch:
                 # pull from source into master.

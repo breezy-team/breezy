@@ -887,6 +887,116 @@ class ChrootedTests(TestCaseWithTransport):
         self.assertEqual(os.path.realpath("topdir/foo"), self.local_branch_path(branch))
         self.assertEqual("", relpath)
 
+    def test_open_containing_tree_or_branch_paths(self):
+        wt = self.make_branch_and_tree("topdir")
+        # With a working tree and paths
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["topdir/foo", "topdir/sub/bar"]
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertEqual(os.path.realpath("topdir"), self.local_branch_path(branch))
+        self.assertIs(tree.controldir, branch.controldir)
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        # With file_list=None and default_directory
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="topdir"
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertIsNone(relpaths)
+
+        # With file_list and default_directory
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["foo", "sub/bar"], default_directory="topdir"
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        # With file:// URL pointing to a local working tree
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                [urlutils.local_path_to_url("topdir/foo")]
+            )
+        )
+        self.assertEqual(os.path.realpath("topdir"), os.path.realpath(tree.basedir))
+        self.assertEqual(["foo"], relpaths)
+
+        # Paths outside the tree fail with PathNotChild
+        self.assertRaises(
+            transport_errors.PathNotChild,
+            controldir.ControlDir.open_containing_tree_or_branch_paths,
+            ["topdir/foo", "other/bar"],
+        )
+
+        # Views are respected when file_list is None
+        wt.views.set_view("myview", ["foo"])
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="topdir"
+            )
+        )
+        self.assertEqual(["foo"], relpaths)
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="topdir", apply_view=False
+            )
+        )
+        self.assertIsNone(relpaths)
+
+        # Opening from non-local should not return the tree
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                [
+                    self.get_readonly_url("topdir/foo"),
+                    self.get_readonly_url("topdir/bar"),
+                ]
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(["foo", "bar"], relpaths)
+
+        # Non-local with default_directory
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["foo", "sub/bar"], default_directory=self.get_readonly_url("topdir")
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        # Without a working tree
+        self.make_branch("bare")
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(["bare"])
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(os.path.realpath("bare"), self.local_branch_path(branch))
+        self.assertEqual([""], relpaths)
+
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                ["bare/foo", "bare/sub/bar"]
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(os.path.realpath("bare"), self.local_branch_path(branch))
+        self.assertEqual(["foo", "sub/bar"], relpaths)
+
+        tree, branch, relpaths = (
+            controldir.ControlDir.open_containing_tree_or_branch_paths(
+                None, default_directory="bare"
+            )
+        )
+        self.assertIsNone(tree)
+        self.assertEqual(os.path.realpath("bare"), self.local_branch_path(branch))
+        self.assertIsNone(relpaths)
+
     def test_open_tree_or_branch(self):
         self.make_branch_and_tree("topdir")
         tree, branch = bzrdir.BzrDir.open_tree_or_branch("topdir")
@@ -1567,6 +1677,16 @@ class TestMeta1DirColoFormat(TestCaseWithTransport):
             errors.AlreadyBranchError, tree.controldir.create_branch, name="foo"
         )
 
+    def test_create_branch_rejects_path_traversal(self):
+        """Branch names that escape the branches/ directory are rejected."""
+        tree = self.make_branch_and_tree(".", format="development-colo")
+        for bad_name in ("../foo", "/abs", "foo/..", "foo/./bar", "foo\\bar"):
+            self.assertRaises(
+                errors.InvalidBranchName,
+                tree.controldir.create_branch,
+                name=bad_name,
+            )
+
     def test_supports_relative_reference(self):
         tree = self.make_branch_and_tree(".", format="development-colo")
         target1 = tree.controldir.create_branch(name="target1")
@@ -1684,3 +1804,44 @@ class TestBzrFormat(TestCase):
     def test_feature_with_space(self):
         # spaces are not allowed in feature names
         self.assertRaises(ValueError, SampleBzrFormat.register_feature, b"nested trees")
+
+
+class TestBzrProberHttpStatus(TestCase):
+    """BzrProber translates certain HTTP statuses on ``.bzr/branch-format``."""
+
+    def _probe_raising(self, exc):
+        from breezy.bzr import BzrProber
+
+        class _StubTransport:
+            base = "http://example.invalid/"
+
+            def get_bytes(self, path):
+                raise exc
+
+        return BzrProber.probe_transport(_StubTransport())
+
+    def test_http_405_is_not_a_branch(self):
+        self.assertRaises(
+            errors.NotBranchError,
+            self._probe_raising,
+            transport_errors.UnexpectedHttpStatus(
+                "http://example.invalid/.bzr/branch-format", 405
+            ),
+        )
+
+    def test_http_403_is_not_a_branch(self):
+        self.assertRaises(
+            errors.NotBranchError,
+            self._probe_raising,
+            transport_errors.UnexpectedHttpStatus(
+                "http://example.invalid/.bzr/branch-format", 403
+            ),
+        )
+
+    def test_http_503_bubbles_up(self):
+        err = transport_errors.UnexpectedHttpStatus(
+            "http://example.invalid/.bzr/branch-format", 503
+        )
+        self.assertRaises(
+            transport_errors.UnexpectedHttpStatus, self._probe_raising, err
+        )

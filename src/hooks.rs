@@ -153,6 +153,11 @@ impl<P> CallbackList<P> {
         Ok(())
     }
 
+    /// Remove all callbacks.
+    pub fn clear(&self) {
+        self.lock().clear();
+    }
+
     /// The number of callbacks.
     pub fn len(&self) -> usize {
         self.lock().len()
@@ -383,6 +388,15 @@ mod known_hook_tests {
 
     fn labels(list: &CallbackList<u32>) -> Vec<Option<String>> {
         list.snapshot(|p| *p).into_iter().map(|c| c.label).collect()
+    }
+
+    #[test]
+    fn callback_list_clear() {
+        let list = CallbackList::new();
+        list.push(Callback::Object(1), Some("a".to_string()));
+        list.push(Callback::Object(2), None);
+        list.clear();
+        assert!(list.is_empty());
     }
 
     #[test]

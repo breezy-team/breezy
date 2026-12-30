@@ -22,10 +22,17 @@ import sys
 
 profiling = False
 if "--profile-imports" in sys.argv:
-    import profile_imports
-
-    profile_imports.install()
-    profiling = True
+    try:
+        import profile_imports
+    except ImportError:
+        sys.stderr.write(
+            "brz: --profile-imports requires the 'profile_imports' "
+            "module, which is not installed.\n"
+        )
+        sys.exit(1)
+    else:
+        profile_imports.install()
+        profiling = True
 
 
 if os.name == "posix":

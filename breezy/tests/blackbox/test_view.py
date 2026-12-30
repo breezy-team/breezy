@@ -108,3 +108,28 @@ class TestViewUI(TestCaseWithTransport):
         # Check bad usage is reported to the user
         out, err = self.run_bzr("view --switch x --all", retcode=3)
         self.assertContainsRe(err, "Both --switch and --all specified")
+
+
+class TestAddInView(TestCaseWithTransport):
+    def setUp(self):
+        super().setUp()
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/a/", "tree/a/file", "tree/b/"])
+        tree.add(["a", "b"])
+        self.run_bzr("view a", working_dir="tree")
+
+    def test_file_in_subdirectory(self):
+        out, _err = self.run_bzr("add file", working_dir="tree/a")
+        self.assertEqual("adding a/file\n", out)
+
+    def test_no_file_in_subdirectory(self):
+        out, _err = self.run_bzr("add", working_dir="tree/a")
+        self.assertEqual("adding a/file\n", out)
+
+    def test_file_outside_view(self):
+        self.build_tree(["tree/b/a/", "tree/b/a/file"])
+        self.run_bzr_error(
+            ['Specified file "a/file" is outside the current view: a'],
+            "add a/file",
+            working_dir="tree/b",
+        )

@@ -936,6 +936,19 @@ class Repository(controldir.ControlComponent, _RelockDebugMixin):
         """
         raise NotImplementedError(self.has_revisions)
 
+    def is_empty(self):
+        """Return True if this repository contains no revisions.
+
+        Useful for callers (plugins such as bzr-svn) that want to skip
+        expensive setup when they already know there is nothing to
+        compare against.  Subclasses may override with a cheaper
+        implementation.
+        """
+        with self.lock_read():
+            for _ in self.all_revision_ids():
+                return False
+            return True
+
     def get_revision(self, revision_id):
         """Return the Revision object for a named revision."""
         with self.lock_read():
@@ -1154,6 +1167,10 @@ class Repository(controldir.ControlComponent, _RelockDebugMixin):
           clean_obsolete_packs: Clean obsolete packs immediately after
             the pack operation.
         """
+
+    def count_obsolete_pack_files(self):
+        """Return the number of obsolete pack files, or zero if unavailable."""
+        return 0
 
     def get_transaction(self):
         """Return the current transaction from the control files."""
@@ -1690,9 +1707,23 @@ class InterRepository(InterObject[Repository]):
     def _assert_same_model(source, target):
         """Raise an exception if two repositories do not use the same model."""
         if source.supports_rich_root() != target.supports_rich_root():
-            raise errors.IncompatibleRepositories(
-                source, target, "different rich-root support"
-            )
+            # Spell out which side is which and point at ``brz upgrade`` as
+            # the fix.
+            if target.supports_rich_root():
+                detail = (
+                    "different rich-root support: the local repository "
+                    "does not store rich roots but the remote one does. "
+                    "Upgrade the local repository (brz upgrade) or branch "
+                    "into a rich-root format."
+                )
+            else:
+                detail = (
+                    "different rich-root support: the remote repository "
+                    "does not store rich roots but the local one does. "
+                    "Upgrade the remote repository, or fetch from a "
+                    "non-rich-root source."
+                )
+            raise errors.IncompatibleRepositories(source, target, detail)
         if not hasattr(source, "_inventory_serializer") or not hasattr(
             target, "_inventory_serializer"
         ):

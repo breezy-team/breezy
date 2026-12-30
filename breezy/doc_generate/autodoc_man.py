@@ -61,7 +61,12 @@ def infogen(options, outfile):
 def man_escape(string):
     """Escapes strings for man page compatibility."""
     result = string.replace("\\", "\\\\")
-    result = result.replace("`", "\\'")
+    # Map both backtick and apostrophe to the apostrophe glyph in one
+    # step.  Replacing backticks with a sequence that itself contains an
+    # apostrophe (as the previous code did) would get re-processed by
+    # the following apostrophe rule and leave spurious backslashes in
+    # the rendered man page.
+    result = result.replace("`", "\\*(Aq")
     result = result.replace("'", "\\*(Aq")
     result = result.replace("-", "\\-")
     return result
@@ -241,6 +246,32 @@ friendly, and scalable.  Breezy is a fork of the Bazaar version control system.
 Breezy keeps track of changes to software source code (or similar information);
 lets you explore who changed it, when, and why; merges concurrent changes; and
 helps people work together in a team.
+.SH "GLOBAL OPTIONS"
+These options may appear before the subcommand name.
+.TP
+.B "--no-plugins"
+Do not load any plugins.
+.TP
+.B "--builtin"
+Use builtin commands only, ignoring any command added by plugins.
+.TP
+.B "--no-aliases"
+Ignore command aliases configured in breezy.conf.
+.TP
+.B "--concurrency=N"
+Set the concurrency level for parallelisable operations.
+.TP
+.B "--profile"
+Run under the Python profiler.
+.TP
+.B "--lsprof"
+Run under the lsprof profiler.
+.TP
+.B "--coverage=DIR"
+Generate line coverage data in DIR.
+.TP
+.B "-D ARG, --debug=ARG"
+Enable a debug flag (see "brz help debug-flags").
 """
 
 man_foot = """\

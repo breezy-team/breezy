@@ -83,6 +83,19 @@ class TestWithUpgradableBranches(TestCaseWithTransport):
             f"conversion error: {err_msg}\nbrz: ERROR: {err_msg}\n", err
         )
 
+    def test_upgrade_from_subdirectory(self):
+        """``brz upgrade`` run from a subdirectory finds the enclosing branch."""
+        self.make_current_format_branch_and_checkout()
+        burl = self.get_transport("current_format_branch").local_abspath(".")
+        os.mkdir(burl + "/sub")
+        (out, _err) = self.run_bzr(
+            "upgrade", working_dir="current_format_branch/sub", retcode=0
+        )
+        self.assertContainsRe(
+            out,
+            "Upgrading branch .*current_format_branch/ \\.\\.\\.",
+        )
+
     def test_upgrade_up_to_date(self):
         self.make_current_format_branch_and_checkout()
         # when up to date we should get a message to that effect

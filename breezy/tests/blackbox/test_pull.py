@@ -20,9 +20,13 @@
 import os
 import sys
 
+from dromedary import chroot
+from dromedary.tests import http_server
+
 from breezy import branch, debug, osutils, tests, uncommit, urlutils, workingtree
 from breezy.bzr import remote
 from breezy.tests import fixtures, script
+from breezy.transport import get_transport
 
 from ...directory_service import directories
 
@@ -41,6 +45,116 @@ class TestPull(tests.TestCaseWithTransport):
         tree.add("goodbye")
         tree.commit(message="setup")
         return tree
+
+    def test_pull_without_local_branch_suggests_brz_branch(self):
+        """Pulling outside a branch suggests using ``brz branch``."""
+        self.make_branch_and_tree("source")
+        # Keep the lookup from finding the test harness's parent branch.
+        server = chroot.ChrootServer(get_transport("."))
+        self.start_server(server)
+        destination = server.get_url()
+        out, err = self.run_bzr(["pull", "source", "-d", destination], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {destination} is not a branch.  Use ``brz branch`` to "
+            "create one from a remote location, or ``brz init`` to "
+            "initialize an empty one.\n",
+            err,
+        )
+
+    def test_pull_in_shared_repo_without_branch_suggests_brz_branch(self):
+        """Pulling in a shared repo with no branch suggests ``brz branch``."""
+        self.make_branch_and_tree("source")
+        self.make_repository("repo", shared=True)
+        out, err = self.run_bzr(["pull", "../source"], retcode=3, working_dir="repo")
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: . is not a branch.  Use ``brz branch`` to "
+            "create one from a remote location, or ``brz init`` to "
+            "initialize an empty one.\n",
+            err,
+        )
+
+    def test_pull_from_regular_file(self):
+        """``brz pull FILE`` where ``FILE`` is a regular file (not a
+        bundle) now points at ``patch`` instead of reporting
+        ``Not a branch``.
+        """
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/patch.txt", b"not a bundle\n")])
+        out, err = self.run_bzr("pull patch.txt", retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: patch.txt is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_regular_file_url(self):
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("patch.txt", b"not a bundle\n")])
+        url = urlutils.local_path_to_url("patch.txt")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {url} is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_regular_file_smart_server(self):
+        self.setup_smart_server_with_call_log()
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("patch.txt", b"not a bundle\n")])
+        url = self.get_url("patch.txt")
+        self.assertStartsWith(url, "bzr://")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {url} is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_regular_file_http(self):
+        self.transport_readonly_server = http_server.HttpServer
+        self.make_branch_and_tree("a")
+        self.build_tree_contents([("patch.txt", b"not a bundle\n")])
+        url = self.get_readonly_url("patch.txt")
+        self.assertStartsWith(url, "http://")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"brz: ERROR: {url} is a file, not a branch.  "
+            "If it is a patch, apply it with ``patch``; if you meant "
+            "to pull a bundle, make sure the file is a valid merge "
+            "directive.\n",
+            err,
+        )
+
+    def test_pull_from_http_directory(self):
+        self.transport_readonly_server = http_server.HttpServer
+        self.make_branch_and_tree("a")
+        self.build_tree(["somedir/"])
+        url = self.get_readonly_url("somedir")
+        self.assertStartsWith(url, "http://")
+        out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(
+            f"{url} is permanently redirected to {url}/\n"
+            f'brz: ERROR: Not a branch: "{url}/".\n',
+            err,
+        )
+        root_url = self.get_readonly_url()
+        out, err = self.run_bzr(["pull", root_url], retcode=3, working_dir="a")
+        self.assertEqual("", out)
+        self.assertEqual(f'brz: ERROR: Not a branch: "{root_url}".\n', err)
 
     def test_pull(self):
         """Pull changes from one branch to another."""
@@ -93,6 +207,40 @@ class TestPull(tests.TestCaseWithTransport):
         self.run_bzr("pull ../b", working_dir="a")
         self.run_bzr("pull ../b", working_dir="a")
 
+    def test_pull_preview(self):
+        source = self.make_branch_and_tree("source")
+        self.build_tree_contents([("source/file", b"base\n")])
+        source.add("file")
+        base_revision = source.commit("Add file", timestamp=946684800, timezone=0)
+        source.controldir.sprout("target")
+
+        self.build_tree_contents([("source/file", b"base\nsecond\n")])
+        source.commit("Add second line", timestamp=946684801, timezone=0)
+        self.build_tree_contents([("source/file", b"base\nsecond\nthird\n")])
+        source.commit("Add third line", timestamp=946684802, timezone=0)
+        self.build_tree_contents([("target/file", b"base\nlocal edit\n")])
+
+        for revision_args, expected_second, expected_hunk in (
+            ([], "02", "@@ -1,1 +1,3 @@\n base\n+second\n+third\n"),
+            (["-r", "2"], "01", "@@ -1,1 +1,2 @@\n base\n+second\n"),
+        ):
+            with self.subTest(revision_args=revision_args):
+                out, err = self.run_bzr(
+                    ["pull", "--preview", "-d", "target", "source", *revision_args]
+                )
+                self.assertEqual("", err)
+                self.assertEqual(
+                    "=== modified file 'file'\n"
+                    "--- a/file\t2000-01-01 00:00:00 +0000\n"
+                    f"+++ b/file\t2000-01-01 00:00:{expected_second} +0000\n"
+                    f"{expected_hunk}\n",
+                    out,
+                )
+                target = workingtree.WorkingTree.open("target")
+                self.assertEqual(base_revision, target.branch.last_revision())
+                self.assertEqual([base_revision], target.get_parent_ids())
+                self.assertFileEqual(b"base\nlocal edit\n", "target/file")
+
     def test_pull_dash_d(self):
         self.example_branch("a")
         self.make_branch_and_tree("b")
@@ -103,6 +251,26 @@ class TestPull(tests.TestCaseWithTransport):
         c_url = urlutils.local_path_to_url("c")
         self.assertStartsWith(c_url, "file://")
         self.run_bzr(["pull", "-d", c_url, "a"])
+
+    def test_pull_dash_d_parent_alias(self):
+        """``:parent`` honours -d rather than cwd."""
+        # Two branches with different parents: ``a_parent`` is parent of ``a``,
+        # ``b_parent`` is parent of ``b``.
+        a_parent = self.example_branch("a_parent")
+        b_parent = self.example_branch("b_parent")
+        a_parent.controldir.sprout("a").open_workingtree()
+        b_parent.controldir.sprout("b").open_workingtree()
+        # Add an extra commit to ``b_parent`` so "pull :parent" into ``b`` is
+        # a no-op, but if cwd is used instead of -d, it would pull from
+        # ``a_parent``.
+        self.build_tree_contents([("b_parent/new", b"x")])
+        b_parent.add("new")
+        b_parent.commit(message="extra on b_parent")
+        # Run ``pull :parent`` with --directory=b from inside ``a``.  The
+        # fix ensures ``:parent`` resolves to ``b_parent``, not ``a_parent``.
+        self.run_bzr("pull -d ../b :parent", working_dir="a")
+        b_after = branch.Branch.open("b")
+        self.assertEqual(3, b_after.revno())
 
     def test_pull_revision(self):
         """Pull some changes from one branch to another."""
@@ -263,6 +431,24 @@ class TestPull(tests.TestCaseWithTransport):
         branch_b = branch_b.controldir.open_branch()
         self.assertEqual(branch_c.controldir.root_transport.base, branch_b.get_parent())
 
+    def test_pull_unrelated_branches_mentions_unrelated(self):
+        """Pulling from a totally unrelated branch says so."""
+        tree_a = self.make_branch_and_tree("branch_a")
+        self.build_tree(["branch_a/f"])
+        tree_a.add("f")
+        tree_a.commit("init a")
+        tree_b = self.make_branch_and_tree("branch_b")
+        self.build_tree(["branch_b/g"])
+        tree_b.add("g")
+        tree_b.commit("init b")
+        _out, err = self.run_bzr("pull ../branch_a", retcode=3, working_dir="branch_b")
+        self.assertEqual(
+            "brz: ERROR: These branches have no common ancestor and "
+            "may be unrelated.  Check that you are operating on the "
+            "intended branches.\n",
+            err,
+        )
+
     def test_pull_bundle(self):
         from ...bzr.testament import Testament
 
@@ -284,7 +470,7 @@ class TestPull(tests.TestCaseWithTransport):
         self.run_bzr("bundle ../branch_b -o ../bundle", working_dir="branch_a")
 
         out, err = self.run_bzr("pull ../bundle", working_dir="branch_b")
-        self.assertEqual(out, "Now on revision 2.\n")
+        self.assertEqual(out, "Now on revision 2 (1 new revision).\n")
         self.assertEqual(err, " M  a\nAll changes applied successfully.\n")
 
         self.assertEqualDiff(
@@ -366,6 +552,33 @@ class TestPull(tests.TestCaseWithTransport):
         out = self.run_bzr("pull -v source -d target")[0]
         self.assertContainsRe(out, r"\n {4}1 .*\n {6}setup\n")
         self.assertNotContainsRe(out, r"revno: 1\ncommitter: .*\nbranch nick: source")
+
+    def test_pull_verbose_log_format_override(self):
+        """``brz pull -v --log-format=line`` picks the line formatter."""
+        self.example_branch("source")
+        self.make_branch_and_tree("target")
+        out = self.run_bzr("pull -v --log-format=line source -d target")[0]
+        self.assertContainsRe(out, r"1: .*setup")
+        self.assertNotContainsRe(out, r"revno: 1\ncommitter: ")
+
+    def test_pull_readonly_master(self):
+        master = self.make_branch_and_tree("master")
+        master_revision = master.commit("first commit")
+        source = master.controldir.sprout("source").open_workingtree()
+        source_revision = source.commit("second commit")
+        checkout = master.branch.create_checkout("checkout")
+        checkout.branch.set_bound_location("readonly+" + master.branch.user_url)
+
+        self.run_bzr_error(
+            ["use 'brz update'.*'brz pull --local'"],
+            ["pull", "../source"],
+            working_dir="checkout",
+        )
+        self.assertEqual(master_revision, checkout.last_revision())
+
+        self.run_bzr(["pull", "--local", "../source"], working_dir="checkout")
+        self.assertEqual(source_revision, checkout.branch.last_revision())
+        self.assertEqual(master_revision, master.branch.last_revision())
 
     def test_pull_smart_bound_branch(self):
         self.setup_smart_server_with_call_log()
@@ -515,8 +728,15 @@ class TestPull(tests.TestCaseWithTransport):
         to_tree = self.make_branch_and_tree("to")
         to_tree.branch.tags.set_tag("mytag", b"anotherrevid")
         out = self.run_bzr(["pull", "-d", "to", "from"], retcode=1)
+        # Output now also hints at ``--overwrite-tags``.
         self.assertEqual(
-            out, ("No revisions to pull.\nConflicting tags:\n    mytag\n", "")
+            out,
+            (
+                "No revisions to pull.\nConflicting tags:\n    mytag\n"
+                "To replace local tags with the ones from the source, "
+                "re-run with --overwrite-tags.\n",
+                "",
+            ),
         )
 
     def test_pull_tag_notification(self):
@@ -537,7 +757,13 @@ class TestPull(tests.TestCaseWithTransport):
         revid1 = to_tree.commit("my commit")
         out = self.run_bzr(["pull", "-d", "to", "from"], retcode=1)
         self.assertEqual(
-            out, ("No revisions to pull.\nConflicting tags:\n    mytag\n", "")
+            out,
+            (
+                "No revisions to pull.\nConflicting tags:\n    mytag\n"
+                "To replace local tags with the ones from the source, "
+                "re-run with --overwrite-tags.\n",
+                "",
+            ),
         )
         out = self.run_bzr(["pull", "-d", "to", "--overwrite-tags", "from"])
         self.assertEqual(out, ("1 tag(s) updated.\n", ""))
@@ -575,7 +801,7 @@ class TestPullOutput(script.TestCaseWithTransportAndScript):
             Created a standalone tree (format: 2a)
             $ cd feature
             $ brz pull -v ../trunk -Olog_format=line
-            Now on revision 1.
+            Now on revision 1 (1 new revision).
             Added Revisions:
             1: jrandom@example.com ...we need some foo
             2>+N  file
