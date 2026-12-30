@@ -52,6 +52,10 @@ Bug Fixes
 .. Fixes for situations where brz would previously crash or give incorrect
    or undesirable results.
 
+ * ``brz diff --using`` now sends added and removed files to the configured
+   external diff tool, as it already does for modified files.
+   (Tim Marston, #1028223)
+
 Documentation
 *************
 

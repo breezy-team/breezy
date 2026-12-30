@@ -1086,6 +1086,114 @@ class TestDiffFromTool(tests.TestCaseWithTransport):
         (result, _err) = proc.communicate()
         self.assertContainsRe(result.replace("\r\n", "\n"), regex)
 
+    def _recording_tool(self):
+        """Return a command template that prints both files' bytes."""
+        code = (
+            "import sys\n"
+            "old, new = sys.argv[1], sys.argv[2]\n"
+            "out = sys.stdout.buffer\n"
+            "out.write(b'OLD:' + open(old, 'rb').read())\n"
+            "out.write(b'NEW:' + open(new, 'rb').read())\n"
+        )
+        return [tests.python_executable(), "-c", code, "{old_path}", "{new_path}"]
+
+    def _make_added_removed_trees(self):
+        """Return locked (basis, working) trees with one add and one removal."""
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree_contents(
+            [
+                ("tree/gone", b"gone\n"),
+                ("tree/sub/",),
+                ("tree/sub/added", b"added\n"),
+            ]
+        )
+        tree.add("gone")
+        tree.commit("base")
+        tree.remove("gone", keep_files=False)
+        tree.add("sub")
+        tree.add("sub/added")
+        tree.lock_read()
+        self.addCleanup(tree.unlock)
+        basis = tree.basis_tree()
+        basis.lock_read()
+        self.addCleanup(basis.unlock)
+        return basis, tree
+
+    def test_diff_added_file_uses_external_tool(self):
+        output = BytesIO()
+        basis, tree = self._make_added_removed_trees()
+        diff_obj = diff.DiffFromTool(self._recording_tool(), basis, tree, output)
+        self.addCleanup(diff_obj.finish)
+        result = diff_obj.diff(None, "sub/added", None, "file")
+        self.assertIsNot(result, diff.DiffPath.CANNOT_DIFF)
+        self.assertEqual(b"OLD:NEW:added\n", output.getvalue())
+        # The new side is the working file, so its path can be copied into
+        # an editor. The old side is the empty stand-in.
+        old_disk, new_disk = diff_obj._prepare_files(None, "sub/added", old_kind=None)
+        self.assertEqual(tree.abspath("sub/added"), new_disk)
+        self.assertIn(os.path.join("missing", "sub", "added"), old_disk)
+
+    def test_diff_removed_file_uses_external_tool(self):
+        output = BytesIO()
+        basis, tree = self._make_added_removed_trees()
+        diff_obj = diff.DiffFromTool(self._recording_tool(), basis, tree, output)
+        self.addCleanup(diff_obj.finish)
+        result = diff_obj.diff("gone", None, "file", None)
+        self.assertIsNot(result, diff.DiffPath.CANNOT_DIFF)
+        self.assertEqual(b"OLD:gone\nNEW:", output.getvalue())
+
+    def test_diff_kind_change_does_not_read_new_directory(self):
+        """A file replaced by a directory is diffed as a removal of the file."""
+        output = BytesIO()
+        tree = self.make_branch_and_tree("kind-tree")
+        self.build_tree_contents([("kind-tree/path", b"was-file\n")])
+        tree.add("path")
+        tree.commit("file")
+        os.unlink("kind-tree/path")
+        os.mkdir("kind-tree/path")
+        tree.lock_read()
+        self.addCleanup(tree.unlock)
+        basis = tree.basis_tree()
+        basis.lock_read()
+        self.addCleanup(basis.unlock)
+        diff_obj = diff.DiffFromTool(self._recording_tool(), basis, tree, output)
+        self.addCleanup(diff_obj.finish)
+        # Kind changes pass the surviving path with the other kind set to None.
+        result = diff_obj.diff("path", "path", "file", None)
+        self.assertIsNot(result, diff.DiffPath.CANNOT_DIFF)
+        self.assertEqual(b"OLD:was-file\nNEW:", output.getvalue())
+
+    def test_diff_non_file_still_cannot_diff(self):
+        output = BytesIO()
+        diff_obj = diff.DiffFromTool(self._recording_tool(), None, None, output)
+        self.addCleanup(diff_obj.finish)
+        self.assertIs(
+            diff.DiffPath.CANNOT_DIFF,
+            diff_obj.diff(None, "dir", None, "directory"),
+        )
+        self.assertEqual(b"", output.getvalue())
+
+    def test_show_diff_added_and_removed_use_external_tool(self):
+        output = BytesIO()
+        basis, tree = self._make_added_removed_trees()
+
+        def factory(diff_tree):
+            return diff.DiffFromTool(
+                self._recording_tool(),
+                diff_tree.old_tree,
+                diff_tree.new_tree,
+                diff_tree.to_file,
+            )
+
+        differ = diff.DiffTree(basis, tree, output, extra_factories=[factory])
+        differ.show_diff(None)
+        text = output.getvalue()
+        self.assertIn(b"=== added file 'sub/added'\nOLD:NEW:added\n", text)
+        self.assertIn(b"=== removed file 'gone'\nOLD:gone\nNEW:", text)
+        # The built-in diff (and GNU diff --label) would emit these headers.
+        self.assertNotIn(b"\n--- ", text)
+        self.assertNotIn(b"\n+++ ", text)
+
     def test_prepare_files(self):
         output = BytesIO()
         tree = self.make_branch_and_tree("tree")
