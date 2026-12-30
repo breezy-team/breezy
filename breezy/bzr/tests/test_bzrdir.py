@@ -997,6 +997,13 @@ class ChrootedTests(TestCaseWithTransport):
         self.assertEqual(os.path.realpath("bare"), self.local_branch_path(branch))
         self.assertIsNone(relpaths)
 
+        # Paths outside the bare branch fail with PathNotChild
+        self.assertRaises(
+            transport_errors.PathNotChild,
+            controldir.ControlDir.open_containing_tree_or_branch_paths,
+            ["bare/foo", "other/bar"],
+        )
+
     def test_open_tree_or_branch(self):
         self.make_branch_and_tree("topdir")
         tree, branch = bzrdir.BzrDir.open_tree_or_branch("topdir")

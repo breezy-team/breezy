@@ -147,7 +147,7 @@ class TestPull(tests.TestCaseWithTransport):
         out, err = self.run_bzr(["pull", url], retcode=3, working_dir="a")
         self.assertEqual("", out)
         self.assertEqual(
-            f"{url} is permanently redirected to {url}/\n"
+            f"Following permanently redirect: {url} -> {url}/\n"
             f'brz: ERROR: Not a branch: "{url}/".\n',
             err,
         )

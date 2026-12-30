@@ -195,6 +195,26 @@ class TestMergeImplementation(TestCaseWithTransport):
         self.assertRaises(errors.ExistingPendingDeletion, self.do_merge, wt, wt)
         self.assertRaises(errors.LockError, wt.unlock)
 
+    def test_merge_missing_nested_tree(self):
+        other_tree = self.make_branch_and_tree("other")
+        self.build_tree(["other/a"])
+        other_tree.add(["a"])
+        other_tree.commit("base")
+        this_tree = other_tree.controldir.sprout("this").open_workingtree()
+        subtree = self.make_branch_and_tree("other/subtree")
+        sub_revid = subtree.commit("subtree")
+        other_tree.add_reference(subtree)
+        other_tree.commit("add subtree")
+        self.build_tree(["this/b"])
+        this_tree.add(["b"])
+        this_tree.commit("this")
+        with this_tree.lock_write():
+            self.do_merge(this_tree, other_tree)
+            this_tree.commit("merge")
+        basis = this_tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual(sub_revid, basis.get_reference_revision("subtree"))
+
 
 class TestHookMergeFileContent(TestCaseWithTransport):
     """Tests that the 'merge_file_content' hook is invoked."""

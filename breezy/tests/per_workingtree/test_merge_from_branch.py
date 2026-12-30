@@ -19,7 +19,7 @@
 
 import os
 
-from breezy import errors, merge
+from breezy import errors, merge, tests
 from breezy.tests import per_workingtree
 
 from ...workingtree import PointlessMerge
@@ -124,6 +124,28 @@ class TestMergeFromBranch(per_workingtree.TestCaseWithWorkingTree):
 
         this.merge_from_branch(other.branch, merge_type=QuxMerge)
         self.assertEqual(b"qux", this.get_file_text("foo"))
+
+    def test_merge_missing_nested_tree(self):
+        other = self.make_branch_and_tree("other")
+        if not other.supports_tree_reference():
+            raise tests.TestNotApplicable("Tree format does not support references")
+        self.build_tree(["other/a"])
+        other.add(["a"])
+        other.commit("base")
+        this = other.controldir.sprout("this").open_workingtree()
+        subtree = self.make_branch_and_tree("other/subtree")
+        sub_revid = subtree.commit("subtree")
+        other.add_reference(subtree)
+        other.commit("add subtree")
+        self.build_tree(["this/b"])
+        this.add(["b"])
+        this.commit("this")
+        with this.lock_write():
+            self.assertEqual([], this.merge_from_branch(other.branch))
+            this.commit("merge")
+        basis = this.basis_tree()
+        with basis.lock_read():
+            self.assertEqual(sub_revid, basis.get_reference_revision("subtree"))
 
 
 class TestMergedBranch(per_workingtree.TestCaseWithWorkingTree):

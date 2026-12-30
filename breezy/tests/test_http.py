@@ -1210,7 +1210,12 @@ class TestProxyHttpServer(http_utils.TestCaseWithTwoWebservers):
 
     def test_http_proxy_without_scheme(self):
         self.overrideEnv("http_proxy", self.server_host_port)
-        self.assertRaises(urlutils.InvalidURL, self.assertProxied)
+        e = self.assertRaises(urlutils.InvalidURL, self.assertProxied)
+        self.assertEqual(
+            f"Invalid url supplied to transport: {self.server_host_port!r}: "
+            'proxy settings should look like "http://host:port"',
+            str(e),
+        )
 
 
 class TestRanges(http_utils.TestCaseWithWebserver):

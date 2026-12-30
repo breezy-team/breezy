@@ -774,7 +774,7 @@ class TestPushRedirect(tests.TestCaseWithTransport):
         self.assertEqual(remote_revision, local_revision)
         self.assertEqual(
             err,
-            f"{destination_url} is permanently redirected to {target_url}\n"
+            f"Following permanently redirect: {destination_url} -> {target_url}\n"
             "Created new branch.\n",
         )
 
