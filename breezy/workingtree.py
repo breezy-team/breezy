@@ -188,7 +188,11 @@ class WorkingTree(mutabletree.MutableTree, ControlComponent):
         return self._format.supports_merge_modified
 
     def _supports_executable(self):
-        return osutils.supports_executable(self.basedir)
+        supported = osutils.supports_executable(self.basedir)
+        if supported is None:
+            # Not known: read the bit from disk so real chmod changes are not missed.
+            return True
+        return supported
 
     def break_lock(self):
         """Break a lock if one is present from another instance.
