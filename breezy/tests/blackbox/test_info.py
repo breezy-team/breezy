@@ -88,6 +88,14 @@ class TestInfo(tests.TestCaseWithTransport):
         )
         self.assertEqual(err, "")
 
+    def test_info_dangling_branch_reference_verbose(self):
+        """``brz info -v`` on a dangling lightweight checkout doesn't crash."""
+        br = self.make_branch("target")
+        br.create_checkout("from", lightweight=True)
+        shutil.rmtree("target")
+        _out, err = self.run_bzr("info -v from")
+        self.assertEqual(err, "")
+
     def test_info_colocated(self):
         br = self.make_branch_and_tree("target", format="development-colo")
         target = br.controldir.create_branch(name="dichtbij")
@@ -177,7 +185,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -214,7 +222,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
          0 committers
 
 Repository:
@@ -276,7 +284,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -327,7 +335,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -373,7 +381,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -419,7 +427,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -470,7 +478,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -516,7 +524,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -559,7 +567,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -602,7 +610,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         2 revisions
+         2 mainline revisions
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_last}
@@ -634,7 +642,7 @@ Control directory:
          1 branches
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -695,7 +703,7 @@ Control directory:
          1 branches
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -761,7 +769,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -776,7 +784,7 @@ Repository:
         # Out of date checkout
         out, err = self.run_bzr("info -v tree/checkout")
         self.assertEqualDiff(
-            f"""Checkout (format: unnamed)
+            f"""Checkout (format: BzrDirMetaFormat1 (repo={format.repository_format.get_format_description()}, branch={format.get_branch_format().get_format_description()}, tree=Working tree format 6))
 Location:
        checkout root: tree/checkout
   checkout of branch: repo/branch
@@ -804,7 +812,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -819,7 +827,7 @@ Repository:
         tree3.add("b")
         out, err = self.run_bzr("info tree/checkout --verbose")
         self.assertEqualDiff(
-            f"""Checkout (format: unnamed)
+            f"""Checkout (format: BzrDirMetaFormat1 (repo={format.repository_format.get_format_description()}, branch={format.get_branch_format().get_format_description()}, tree=Working tree format 6))
 Location:
        checkout root: tree/checkout
   checkout of branch: repo/branch
@@ -845,7 +853,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -892,7 +900,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         2 revisions
+         2 mainline revisions
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_last}
@@ -921,7 +929,7 @@ Control directory:
          1 branches
 
 Branch history:
-         2 revisions
+         2 mainline revisions
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_last}
@@ -1019,7 +1027,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -1063,7 +1071,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -1107,7 +1115,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          1 revision
@@ -1150,7 +1158,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         1 revision
+         1 mainline revision
          0 days old
    first revision: {datestring_first}
   latest revision: {datestring_first}
@@ -1246,7 +1254,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions
@@ -1364,7 +1372,17 @@ Location:
             (False, True): "Lightweight checkout",
             (False, False): "Checkout",
         }[(shared_repo is not None, light_checkout)]
-        format = {True: self._repo_strings, False: "unnamed"}[light_checkout]
+        if light_checkout:
+            format = self._repo_strings
+        else:
+            # The working-tree format of a non-lightweight checkout doesn't
+            # match any single named format combination, so the components
+            # are listed.
+            format = "BzrDirMetaFormat1 (repo={}, branch={}, tree={})".format(
+                lco_tree.branch.repository._format.get_format_description().strip(),
+                lco_tree.branch._format.get_format_description().strip(),
+                lco_tree._format.get_format_description().strip(),
+            )
         if repo_locked:
             repo_locked = lco_tree.branch.repository.get_physical_lock_status()
         if repo_locked or branch_locked or tree_locked:
@@ -1438,7 +1456,7 @@ In the working tree:
          0 versioned subdirectories
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 {verbose_info}
 Repository:
          0 revisions
@@ -1634,7 +1652,7 @@ Control directory:
          4 branches
 
 Branch history:
-         0 revisions
+         0 mainline revisions
 
 Repository:
          0 revisions

@@ -44,26 +44,24 @@ def _config_dir():
     """
     path, kind = _cmd_rs._config_dir()
     if kind == "bazaar":
-        _warn_bazaar_fallback(path)
+        _warn_bazaar_fallback(path, _cmd_rs._breezy_config_dir())
     return (path, kind)
 
 
-def config_dir():
-    """Return per-user configuration directory as unicode string."""
-    return _config_dir()[0]
-
-
-def _warn_bazaar_fallback(bazaar_dir):
-    """Warn the user, once per process, about the Bazaar config fallback.
-
-    Suggests they move their configuration to the new breezy location.
-    """
+def _warn_bazaar_fallback(bazaar_dir, breezy_dir):
+    """Warn once per process when falling back to a legacy Bazaar config dir."""
     global _bazaar_fallback_warned
     if _bazaar_fallback_warned:
         return
     _bazaar_fallback_warned = True
     trace.warning(
         "Using legacy Bazaar configuration in %s. "
-        "Consider moving your configuration to ~/.config/breezy.",
+        "Consider moving it to %s (and renaming bazaar.conf to breezy.conf).",
         bazaar_dir,
+        breezy_dir,
     )
+
+
+def config_dir():
+    """Return per-user configuration directory as unicode string."""
+    return _config_dir()[0]

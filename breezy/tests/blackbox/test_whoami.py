@@ -65,6 +65,15 @@ class TestWhoami(tests.TestCaseWithTransport):
         self.assertWhoAmI("Different ID <other@environ.ment>")
         self.assertWhoAmI("other@environ.ment", "--email")
 
+    def test_whoami_tree_alias(self):
+        """``--tree`` sets the per-branch identity, just like ``--branch``."""
+        self.make_branch_and_tree(".")
+        self.run_bzr(["whoami", "--tree", "Tree Me <me@tree.example.com>"])
+        b = branch.Branch.open(".")
+        self.assertEqual(
+            "Tree Me <me@tree.example.com>", b.get_config_stack().get("email")
+        )
+
     def test_whoami_utf8(self):
         """Verify that an identity can be in utf-8."""
         self.run_bzr(
@@ -110,11 +119,31 @@ class TestWhoami(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertContainsRe(err, r"Empty identity")
 
+    def test_whoami_rejects_newline(self):
+        """Line terminators break testaments; reject them at ``whoami``."""
+        self.make_branch_and_tree(".")
+        out, err = self.run_bzr(["whoami", "Alice <a@example.com>\nextra"], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual("brz: ERROR: Identity must not contain line breaks.\n", err)
+
+    def test_whoami_rejects_carriage_return(self):
+        r"""``\r`` by itself is also rejected."""
+        self.make_branch_and_tree(".")
+        out, err = self.run_bzr(["whoami", "Alice <a@example.com>\rextra"], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual("brz: ERROR: Identity must not contain line breaks.\n", err)
+
     def test_whoami_not_set(self):
         """Ensure whoami error if username is not set and not inferred."""
         override_whoami(self)
         _out, err = self.run_bzr(["whoami"], 3)
-        self.assertContainsRe(err, "Unable to determine your name")
+        self.assertEqual(
+            "brz: ERROR: Unable to determine your name.\n"
+            "Please set your identity with: brz whoami"
+            ' "Your Name <name@example.com>"\n'
+            "or, for a single invocation, set BRZ_EMAIL in the environment.\n",
+            err,
+        )
 
     def test_whoami_directory(self):
         """Test --directory option."""

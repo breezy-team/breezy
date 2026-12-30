@@ -151,6 +151,7 @@ class Shelver:
         destroy=False,
         manager=None,
         reporter=None,
+        keep=False,
     ):
         """Constructor.
 
@@ -165,6 +166,8 @@ class Shelver:
             changes.
         :param manager: The shelf manager to use.
         :param reporter: Object for reporting changes to user.
+        :param keep: If True, store the shelved changes but leave the
+            working tree unchanged.
         """
         self.work_tree = work_tree
         self.target_tree = target_tree
@@ -179,11 +182,13 @@ class Shelver:
         self.file_list = file_list
         self.message = message
         self.destroy = destroy
+        self.keep = keep
         if reporter is None:
             reporter = ShelfReporter()
         self.reporter = reporter
         config = self.work_tree.branch.get_config()
         self.change_editor = config.get_change_editor(target_tree, work_tree)
+        self._warned_no_editor = False
         self.work_tree.lock_tree_write()
 
     @classmethod
@@ -196,6 +201,7 @@ class Shelver:
         message=None,
         directory=None,
         destroy=False,
+        keep=False,
     ):
         """Create a shelver from commandline arguments.
 
@@ -209,6 +215,8 @@ class Shelver:
         :param directory: The directory containing the working tree.
         :param destroy: Change the working tree without storing the shelved
             changes.
+        :param keep: If True, store the shelved changes but leave the
+            working tree unchanged.
         """
         if directory is None:
             directory = "."
@@ -223,7 +231,15 @@ class Shelver:
             )
             files = tree.safe_relpath_files(file_list)
             return klass(
-                tree, target_tree, diff_writer, all, all, files, message, destroy
+                tree,
+                target_tree,
+                diff_writer,
+                all,
+                all,
+                files,
+                message,
+                destroy,
+                keep=keep,
             )
 
     def run(self):
@@ -257,7 +273,9 @@ class Shelver:
                         creator.transform()
                         self.reporter.changes_destroyed()
                     else:
-                        shelf_id = self.manager.shelve_changes(creator, self.message)
+                        shelf_id = self.manager.shelve_changes(
+                            creator, self.message, apply=not self.keep
+                        )
                         self.reporter.shelved_id(shelf_id)
             else:
                 self.reporter.no_changes()
@@ -318,6 +336,8 @@ class Shelver:
         This may be overridden by self.auto.  It may also *set* self.auto.  It
         may also raise UserAbort.
         :param question: The question to ask the user.
+        :param allow_editor: If True, offer '(e)dit manually' to launch the
+            configured change_editor.
         :return: True or False
         """
         if self.auto:
@@ -385,6 +405,19 @@ class Shelver:
         parsed = self.get_parsed_patch(file_id, self.reporter.invert_diff)
         final_hunks = []
         if not self.auto:
+            if (
+                parsed.hunks
+                and self.change_editor is None
+                and not self._warned_no_editor
+            ):
+                self._warned_no_editor = True
+                trace.warning(
+                    gettext(
+                        "No change_editor is configured. Set the change_editor "
+                        "option in your config (see 'brz help configuration') to "
+                        "edit changes manually in an external editor."
+                    )
+                )
             offset = 0
             self.diff_writer.write(parsed.get_header())
             for hunk in parsed.hunks:

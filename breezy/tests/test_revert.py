@@ -17,6 +17,7 @@
 import os
 
 from breezy import merge, tests, transform, workingtree
+from breezy.tests import features
 
 
 class TestRevert(tests.TestCaseWithTransport):
@@ -43,6 +44,67 @@ class TestRevert(tests.TestCaseWithTransport):
         target_tree.revert()
         self.assertPathDoesNotExist("target/dir/contents")
         self.assertPathDoesNotExist("target/dir")
+
+    def _test_revert_keeps_added(self, format):
+        self.requireFeature(features.SymlinkFeature(self.test_dir))
+        tree = self.make_branch_and_tree("tree", format=format)
+        tree.commit("empty tree")
+        self.build_tree(["tree/dir/", "tree/dir/file"])
+        os.symlink("target", "tree/link")
+        tree.add(["dir", "dir/file", "link"])
+        self.assertEqual([], list(tree.revert()))
+        self.assertPathExists("tree/dir/file")
+        self.assertEqual("target", os.readlink("tree/link"))
+        self.assertFalse(tree.is_versioned("dir"))
+        self.assertFalse(tree.is_versioned("link"))
+
+    def test_revert_keeps_added(self):
+        self._test_revert_keeps_added("bzr")
+
+    def test_revert_keeps_added_git(self):
+        self._test_revert_keeps_added("git")
+
+    def test_revert_keeps_added_empty_dir(self):
+        tree = self.make_branch_and_tree("tree")
+        tree.commit("empty tree")
+        self.build_tree(["tree/dir/", "tree/dir/subdir/"])
+        tree.add(["dir", "dir/subdir"])
+        self.assertEqual([], list(tree.revert()))
+        self.assertPathExists("tree/dir/subdir")
+        self.assertFalse(tree.is_versioned("dir"))
+
+    def _test_revert_deletes_merged(self, format):
+        self.requireFeature(features.SymlinkFeature(self.test_dir))
+        tree = self.make_branch_and_tree("tree", format=format)
+        tree.commit("empty tree")
+        other = tree.controldir.sprout("other").open_workingtree()
+        self.build_tree(["other/dir/", "other/dir/file"])
+        os.symlink("target", "other/link")
+        other.add(["dir", "dir/file", "link"])
+        other.commit("add")
+        tree.merge_from_branch(other.branch)
+        self.assertEqual("target", os.readlink("tree/link"))
+        tree.revert()
+        self.assertFalse(os.path.lexists("tree/link"))
+
+    def test_revert_deletes_merged(self):
+        self._test_revert_deletes_merged("bzr")
+        self.assertPathDoesNotExist("tree/dir")
+
+    def test_revert_deletes_merged_git(self):
+        self._test_revert_deletes_merged("git")
+
+    def test_revert_deletes_committed(self):
+        self.requireFeature(features.SymlinkFeature(self.test_dir))
+        tree = self.make_branch_and_tree("tree")
+        rev1 = tree.commit("empty tree")
+        self.build_tree(["tree/dir/"])
+        os.symlink("target", "tree/link")
+        tree.add(["dir", "link"])
+        tree.commit("add")
+        tree.revert(old_tree=tree.branch.repository.revision_tree(rev1))
+        self.assertPathDoesNotExist("tree/dir")
+        self.assertFalse(os.path.lexists("tree/link"))
 
     def test_revert_new(self):
         """Only locally-changed new files should be preserved when reverting.

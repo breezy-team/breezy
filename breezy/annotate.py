@@ -29,7 +29,7 @@ import sys
 import time
 from typing import TextIO
 
-from . import config, errors, osutils
+from . import config, errors, osutils, textfile
 from ._annotator_rs import (
     _apply_parent_annotations,  # noqa: F401
     _merge_annotations,  # noqa: F401
@@ -38,6 +38,25 @@ from .repository import _strip_NULL_ghosts
 from .revision import CURRENT_REVISION, Revision, RevisionID
 from .tree import Tree
 from .workingtree import WorkingTree
+
+
+class BinaryFile(errors.BinaryFile):
+    """``brz annotate`` refuses to run on a file with non-text content.
+
+    The output is line-oriented; a binary file has no meaningful lines to
+    attribute.  Raised early rather than letting the UTF-8 decode of a
+    raw byte line explode with ``UnicodeDecodeError``.
+    """
+
+    _fmt = (
+        "Cannot annotate %(path)s: file is not text (contains non-UTF-8 "
+        "bytes).  Use ``brz log`` to see the file's history instead."
+    )
+
+    def __init__(self, path):
+        """Initialize with the path of the file."""
+        errors.BinaryFile.__init__(self)
+        self.path = path
 
 
 def annotate_file_tree(
@@ -72,6 +91,10 @@ def annotate_file_tree(
     encoding = osutils.get_terminal_encoding()
     # Handle the show_ids case
     annotations = list(tree.annotate_iter(path))
+    try:
+        textfile.check_text_lines(text for _origin, text in annotations)
+    except errors.BinaryFile as err:
+        raise BinaryFile(path) from err
     if show_ids:
         return _show_id_annotations(annotations, to_file, full, encoding)
 
@@ -95,7 +118,9 @@ def annotate_file_tree(
         )
     else:
         current_rev = None
-    annotation = list(_expand_annotations(annotations, branch, current_rev))
+    annotation = list(
+        _expand_annotations(annotations, branch, current_rev, verbose=verbose)
+    )
     _print_annotations(annotation, verbose, to_file, full, encoding)
 
 
@@ -157,7 +182,9 @@ def _show_id_annotations(
         last_rev_id = origin
 
 
-def _expand_annotations(annotations, branch, current_rev: Revision | None = None):
+def _expand_annotations(
+    annotations, branch, current_rev: Revision | None = None, verbose: bool = False
+):
     """Expand a file's annotations into command line UI ready tuples.
 
     Each tuple includes detailed information, such as the author name, and date
@@ -166,6 +193,8 @@ def _expand_annotations(annotations, branch, current_rev: Revision | None = None
     :param annotations: The annotations to expand.
     :param revision_id_to_revno: A map from id to revision numbers.
     :param branch: A locked branch to query for revision details.
+    :param verbose: If True, use the full apparent-author string (name
+        and email); otherwise fall back to just the email, as before.
     """
     from vcsgraph import tsort
 
@@ -227,12 +256,14 @@ def _expand_annotations(annotations, branch, current_rev: Revision | None = None
             rev = revisions[origin]
             tz = rev.timezone or 0
             date_str = time.strftime("%Y%m%d", time.gmtime(rev.timestamp + tz))
-            # a lazy way to get something like the email address
-            # TODO: Get real email address
             author = rev.get_apparent_authors()[0]
-            _, email = config.parse_username(author)
-            if email:
-                author = email
+            if not verbose:
+                # In non-verbose output, keep showing just the email so
+                # we don't blow the annotate column wider than it used
+                # to be.
+                _, email = config.parse_username(author)
+                if email:
+                    author = email
         yield (revno_str, author, date_str, origin, text)
 
 

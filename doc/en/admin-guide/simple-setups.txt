@@ -48,6 +48,10 @@ they can create new branches themselves using::
 Of course, if this isn't desired, then developers should not have write access
 to the ``/srv/bzr/projectx`` directory.
 
+See `Security <security.html>`_ for how to use ``bzr_ssh_path_limiter``
+and ``bzr_access`` to restrict the SSH account to Bazaar-only access, or
+share one SSH account between developers using per-developer keys.
+
 Further Configuration
 ~~~~~~~~~~~~~~~~~~~~~
 

@@ -17,7 +17,12 @@
 import json
 from datetime import datetime
 
-from dromedary.errors import NoSuchFile, RedirectRequested, UnexpectedHttpStatus
+from dromedary.errors import (
+    NoSuchFile,
+    RedirectRequested,
+    TooManyRedirections,
+    UnexpectedHttpStatus,
+)
 from dromedary.tests import http_server
 
 from breezy.forge import (
@@ -26,6 +31,8 @@ from breezy.forge import (
     DiffSide,
     HeadChanged,
     InlineComment,
+    MergeProposalExists,
+    MergeRequestsDisabled,
     MergeStatus,
     NoSuchProject,
     ProposalComment,
@@ -40,11 +47,13 @@ from breezy.git.mapping import default_mapping
 from breezy.tests import TestCase, TestCaseInTempDir
 from breezy.transport import get_transport
 
+from .. import forge
 from ..forge import (
     GitLab,
     GitLabConflict,
     GitLabError,
     GitLabMergeProposal,
+    GitlabMergeProposalBuilder,
     NotGitLabUrl,
     NotMergeRequestUrl,
     UnpublishedDraftNotes,
@@ -222,6 +231,153 @@ class GetProjectTests(TestCase):
             ],
             transport.calls,
         )
+
+
+class ApiRedirectTests(TestCase):
+    old = "https://gitlab.example.com/api/v4/projects/foo%2Fbar"
+    new = "https://gitlab.example.com/api/v4/projects/123"
+
+    def test_moved_project(self):
+        transport = FakeTransport(
+            {
+                self.old: RedirectRequested(self.old, self.new, is_permanent=True),
+                self.new: FakeResponse(200, b'{"path_with_namespace": "new/bar"}'),
+            }
+        )
+        gl = GitLab(transport, "token")
+        self.assertEqual({"path_with_namespace": "new/bar"}, gl._get_project("foo/bar"))
+        self.assertEqual([("GET", self.old), ("GET", self.new)], transport.calls)
+
+    def test_redirect_outside_api(self):
+        target = "https://gitlab.example.com/users/sign_in"
+        transport = FakeTransport(
+            {self.old: RedirectRequested(self.old, target, is_permanent=False)}
+        )
+        gl = GitLab(transport, "token")
+        e = self.assertRaises(RedirectRequested, gl._get_project, "foo/bar")
+        self.assertEqual(target, e.target)
+        self.assertEqual([("GET", self.old)], transport.calls)
+
+    def test_redirect_loop(self):
+        transport = FakeTransport(
+            {
+                self.old: RedirectRequested(self.old, self.new, is_permanent=True),
+                self.new: RedirectRequested(self.new, self.old, is_permanent=True),
+            }
+        )
+        gl = GitLab(transport, "token")
+        self.assertRaises(TooManyRedirections, gl._get_project, "foo/bar")
+
+    def test_post_not_followed(self):
+        url = "https://gitlab.example.com/api/v4/projects/foo%2Fbar/fork"
+        transport = FakeTransport(
+            {url: RedirectRequested(url, self.new + "/fork", is_permanent=True)}
+        )
+        gl = GitLab(transport, "token")
+        self.assertRaises(RedirectRequested, gl.fork_project, "foo/bar")
+        self.assertEqual([("POST", url)], transport.calls)
+
+
+class ConflictTests(TestCase):
+    def _gitlab(self, path, message):
+        data = json.dumps({"message": message}).encode()
+        url = "https://gitlab.example.com/api/v4/" + path
+        return GitLab(FakeTransport({url: FakeResponse(409, data)}), "token")
+
+    def test_fork_project(self):
+        gl = self._gitlab(
+            "projects/group%2Fproj/fork",
+            {"name": ["has already been taken"], "path": ["is reserved", "is bad"]},
+        )
+        e = self.assertRaises(GitLabConflict, gl.fork_project, "group/proj")
+        self.assertEqual(
+            "name has already been taken; path is reserved, is bad", e.reason
+        )
+
+    def test_update_merge_request(self):
+        gl = self._gitlab("projects/1/merge_requests/2", "Some conflict")
+        e = self.assertRaises(GitLabConflict, gl._update_merge_request, 1, 2, {})
+        self.assertEqual("Some conflict", e.reason)
+
+    def test_create_merge_request(self):
+        gl = self._gitlab(
+            "projects/1/merge_requests",
+            ["Another open merge request already exists for this source branch: !5"],
+        )
+        e = self.assertRaises(
+            GitLabConflict,
+            gl._create_mergerequest,
+            "title",
+            1,
+            2,
+            "source",
+            "target",
+            "description",
+        )
+        self.assertEqual(
+            "Another open merge request already exists for this source branch: !5",
+            e.reason,
+        )
+
+    def test_merge_request_exists(self):
+        path = "projects/group%2Fproj/merge_requests/5"
+        url = "https://gitlab.example.com/api/v4/" + path
+        mr = {"web_url": "https://gitlab.example.com/group/proj/-/merge_requests/5"}
+        gl = GitLab(
+            FakeTransport({url: FakeResponse(200, json.dumps(mr).encode())}), "token"
+        )
+        e = self.assertRaises(
+            MergeProposalExists,
+            gl._handle_merge_request_conflict,
+            "Another open merge request already exists for this source branch: !5",
+            "https://gitlab.example.com/fork/proj",
+            "group/proj",
+        )
+        self.assertEqual(mr["web_url"], e.existing_proposal.get_web_url())
+
+
+class FakeBranch:
+    def __init__(self, user_url, name):
+        self.user_url = user_url
+        self.name = name
+
+
+class MergeRequestsDisabledTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.source = FakeBranch("https://gitlab.example.com/fork/proj", "fix")
+        self.target = FakeBranch("https://gitlab.example.com/group/proj", "main")
+        base = "https://gitlab.example.com/api/v4/projects/"
+        self.gl = GitLab(
+            FakeTransport(
+                {
+                    base + "fork%2Fproj": FakeResponse(
+                        200, b'{"id": 2, "path_with_namespace": "fork/proj"}'
+                    ),
+                    base + "group%2Fproj": FakeResponse(
+                        200,
+                        b'{"id": 1, "path_with_namespace": "group/proj", '
+                        b'"merge_requests_enabled": false}',
+                    ),
+                }
+            ),
+            "token",
+        )
+
+    def test_iter_proposals(self):
+        e = self.assertRaises(
+            MergeRequestsDisabled,
+            list,
+            self.gl.iter_proposals(self.source, self.target, "open"),
+        )
+        self.assertEqual("group/proj", e.project)
+
+    def test_create_proposal(self):
+        builder = GitlabMergeProposalBuilder(self.gl, self.source, self.target)
+        e = self.assertRaises(
+            MergeRequestsDisabled, builder.create_proposal, "Fix a thing"
+        )
+        self.assertEqual("group/proj", e.project)
 
 
 class GetAuthorTests(TestCase):
@@ -1156,6 +1312,52 @@ class DeleteProjectTests(TestCase):
         gl = GitLab(transport, "token")
         e = self.assertRaises(NoSuchProject, gl.delete_project, 123)
         self.assertEqual("123", e.project)
+
+
+class ListPagedTests(TestCase):
+    url = "https://gitlab.example.com/api/v4/merge_requests?per_page=2&page="
+
+    def setUp(self):
+        super().setUp()
+        self.overrideAttr(forge, "LIST_PAGE_RETRY_DELAY", 0)
+
+    def test_retries_transient_error(self):
+        page1 = FakeResponse(200, b"[1, 2]", {"X-Next-Page": "2"})
+        page2 = FakeResponse(200, b"[3]")
+        transport = FakeTransport(
+            {
+                self.url + "1": [page1],
+                self.url + "2": [FakeResponse(503), FakeResponse(500), page2],
+            }
+        )
+        gl = GitLab(transport, "token")
+        self.assertEqual([1, 2, 3], list(gl._list_paged("merge_requests", per_page=2)))
+        self.assertEqual(
+            [
+                ("GET", self.url + "1"),
+                ("GET", self.url + "2"),
+                ("GET", self.url + "2"),
+                ("GET", self.url + "2"),
+            ],
+            transport.calls,
+        )
+
+    def test_gives_up(self):
+        transport = FakeTransport({self.url + "1": [FakeResponse(503)] * 4})
+        gl = GitLab(transport, "token")
+        e = self.assertRaises(
+            UnexpectedHttpStatus, list, gl._list_paged("merge_requests", per_page=2)
+        )
+        self.assertEqual(503, e.code)
+        self.assertEqual([("GET", self.url + "1")] * 4, transport.calls)
+
+    def test_other_errors_not_retried(self):
+        transport = FakeTransport({self.url + "1": [FakeResponse(404)]})
+        gl = GitLab(transport, "token")
+        self.assertRaises(
+            UnexpectedHttpStatus, list, gl._list_paged("merge_requests", per_page=2)
+        )
+        self.assertEqual([("GET", self.url + "1")], transport.calls)
 
 
 class UnexpectedStatusTests(TestCase):

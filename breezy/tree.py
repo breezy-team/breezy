@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Optional, cast
 from bzrformats.inventory import NoSuchId
 from dromedary import errors as transport_errors
 
-from . import errors, lock, osutils, trace
+from . import errors, lock, osutils, symbol_versioning, trace
 from . import revision as _mod_revision
 from .inter import InterObject
 
@@ -742,8 +742,8 @@ class Tree:
         """Release any locks held by this tree."""
         pass
 
-    def filter_unversioned_files(self, paths):
-        """Filter out paths that are versioned.
+    def unversioned_paths(self, paths):
+        """Return the subset of ``paths`` that are not versioned in this tree.
 
         Returns: set of paths.
         """
@@ -751,6 +751,14 @@ class Tree:
         # WorkingTrees that can indicate files that exist on disk but that
         # are not versioned.
         return {p for p in paths if not self.is_versioned(p)}
+
+    @symbol_versioning.deprecated_method(symbol_versioning.deprecated_in((3, 3, 27)))
+    def filter_unversioned_files(self, paths):
+        """Return the subset of ``paths`` that are not versioned in this tree.
+
+        Deprecated alias for :meth:`unversioned_paths`.
+        """
+        return self.unversioned_paths(paths)
 
     def walkdirs(self, prefix=""):
         """Walk the contents of this tree from path down.

@@ -480,3 +480,28 @@ class TestReconfigure(tests.TestCaseWithTransport):
         self.assertEqual(
             ("../location", "path"), checkout_branch.get_reference_info(b"file_id")
         )
+
+    def test_reconfigure_stacked_on_resolves_directory_service(self):
+        """``ReconfigureStackedOn.apply`` dereferences directory
+        service aliases like ``lp:``.  Register a fake alias so the
+        test does not need Launchpad access.
+        """
+        from breezy import directory_service
+
+        target = self.make_branch("target", format="1.9")
+        stackable = self.make_branch("stackable", format="1.9")
+
+        class FakeAlias(directory_service.Directory):
+            def look_up(self, name, url, purpose=None):
+                return target.base
+
+        directory_service.directories.register("fake-498057:", FakeAlias, "test alias")
+        self.addCleanup(directory_service.directories.remove, "fake-498057:")
+
+        reconfigure.ReconfigureStackedOn().apply(
+            stackable.controldir, "fake-498057:anything"
+        )
+        # Reload the branch; the stored URL is relative to the branch
+        # and ``target`` is a sibling of ``stackable``.
+        stacked = stackable.controldir.open_branch()
+        self.assertEqual("../target/", stacked.get_stacked_on_url())

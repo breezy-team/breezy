@@ -104,6 +104,17 @@ class AutoMergeUnsupported(errors.BzrError):
     _fmt = "The merge proposal %(mp)s does not support automerge."
 
 
+class MergeRequestsDisabled(errors.BzrError):
+    """The project does not accept merge requests."""
+
+    _fmt = "Merge requests on project %(project)s are disabled."
+
+    def __init__(self, project):
+        """Initialize with the name of the project."""
+        errors.BzrError.__init__(self)
+        self.project = project
+
+
 class ProposeMergeHooks(hooks.Hooks):
     """Hooks for proposing a merge on Launchpad."""
 

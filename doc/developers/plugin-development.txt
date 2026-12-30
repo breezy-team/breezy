@@ -90,8 +90,8 @@ Providing custom code via hooks
 -------------------------------
 
 Hooks let you provide custom code at certain processing points.
-The available hook point are documented in the `User Reference
-<http://doc.bazaar-vcs.org/development/en/user-reference/index.html#hooks>`_.
+The available hook points are documented in ``brz help hooks`` and in
+the user guide "Using hooks" chapter.
 
 Adding a new hook is done with, for example::
 
@@ -99,8 +99,8 @@ Adding a new hook is done with, for example::
   breezy.branch.Branch.hooks.install_named_hook('post_push', post_push_hook,
                                  'My post_push hook')
 
-For more information on how to write hooks,
-see http://doc.bazaar-vcs.org/development/en/user-guide/hooks.html.
+For more information on how to write hooks, see the user guide
+"Using hooks" chapter.
 
 
 Defining a new command

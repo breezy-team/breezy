@@ -24,6 +24,18 @@ working directory since the last revision::
 The status command can optionally be given the name of some files or
 directories to check.
 
+Pass ``--all`` (or ``-A``) if you also want unchanged versioned
+files listed under an ``unchanged:`` heading -- useful when writing
+a script that needs the full set of tracked paths, or when sanity-
+checking which files are present in the current revision::
+
+    % brz status --all
+    modified:
+       foo
+    unchanged:
+       bar
+       baz
+
 brz diff
 --------
 

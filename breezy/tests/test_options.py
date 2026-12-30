@@ -37,7 +37,17 @@ class OptionTests(TestCase):
         # to cmd_commit, when they are meant to be about option parsing in
         # general.
         self.assertEqual(
-            ([], {"author": [], "exclude": [], "fixes": [], "help": True, "bugs": []}),
+            (
+                [],
+                {
+                    "author": [],
+                    "exclude": [],
+                    "fixes": [],
+                    "help": True,
+                    "bugs": [],
+                    "commit_property": [],
+                },
+            ),
             parse_args(cmd_commit(), ["--help"]),
         )
         self.assertEqual(
@@ -49,6 +59,7 @@ class OptionTests(TestCase):
                     "fixes": [],
                     "message": "biter",
                     "bugs": [],
+                    "commit_property": [],
                 },
             ),
             parse_args(cmd_commit(), ["--message=biter"]),
@@ -59,7 +70,13 @@ class OptionTests(TestCase):
         self.assertEqual(
             (
                 ["-file-with-dashes"],
-                {"author": [], "exclude": [], "fixes": [], "bugs": []},
+                {
+                    "author": [],
+                    "exclude": [],
+                    "fixes": [],
+                    "bugs": [],
+                    "commit_property": [],
+                },
             ),
             parse_args(cmd_commit(), ["--", "-file-with-dashes"]),
         )
@@ -510,6 +527,15 @@ class TestOptionMisc(TestCase):
             "format", short_name="F", help="", registry=registry
         )
         self.assertEqual("F", opt.short_name())
+
+    def test_overwrite_help_mentions_history(self):
+        """``--overwrite`` help clarifies it's about revision history."""
+        the_opt = option.Option.OPTIONS["overwrite"]
+        self.assertEqual(
+            "Ignore differences in revision history between branches "
+            "and overwrite the target's history with the source's.",
+            the_opt.help,
+        )
 
     def test_option_custom_help(self):
         the_opt = option.Option.OPTIONS["help"]

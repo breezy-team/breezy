@@ -98,6 +98,25 @@ one. This can be done by adding a cron job, using a Subversion hook,
 or whatever makes sense in your environment.
 
 
+Converting a branch with bind/unbind
+------------------------------------
+
+If you want to work locally against a Breezy branch but still land
+each commit on Subversion, you can ``bind`` your local branch to the
+Subversion one and let Breezy forward commits automatically::
+
+  brz branch svn+ssh://svn.example.com/project/trunk project
+  cd project
+  brz bind svn+ssh://svn.example.com/project/trunk
+  # Normal brz workflow from here on; every commit also lands on SVN.
+
+When you later want to stop pushing to Subversion -- for example, to
+rebase or to shelve a series of experimental commits -- call
+``brz unbind``.  The branch then becomes standalone again, ``bind``
+remembers the previous master location, and ``brz bind`` with no
+argument rebinds to the Subversion URL.
+
+
 Limitations of brz-svn
 ----------------------
 

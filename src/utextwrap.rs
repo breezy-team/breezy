@@ -61,6 +61,8 @@ pub struct Options {
     pub subsequent_indent: String,
     /// Whether words longer than `width` may be broken.
     pub break_long_words: bool,
+    /// Whether compound words may be broken after their hyphens.
+    pub break_on_hyphens: bool,
     /// How ambiguous-width characters are measured.
     pub ambiguous_width: AmbiguousWidth,
 }
@@ -73,6 +75,7 @@ impl Default for Options {
             initial_indent: String::new(),
             subsequent_indent: String::new(),
             break_long_words: true,
+            break_on_hyphens: true,
             ambiguous_width: AmbiguousWidth::Single,
         }
     }
@@ -244,11 +247,31 @@ impl<'w> TextWrapper<'w> {
         chunks
     }
 
+    /// Equivalent of `wordsep_simple_re`, used with `break_on_hyphens=False`:
+    /// the only chunk boundaries are around runs of whitespace.
+    fn split_whitespace_runs(text: &str) -> Vec<String> {
+        let mut chunks: Vec<String> = Vec::new();
+        let mut previous_blank = None;
+        for c in text.chars() {
+            let blank = is_whitespace(c);
+            match chunks.last_mut() {
+                Some(chunk) if previous_blank == Some(blank) => chunk.push(c),
+                _ => chunks.push(c.to_string()),
+            }
+            previous_blank = Some(blank);
+        }
+        chunks
+    }
+
     /// Split into chunks, then split off double-width characters into single
     /// chunks so CJK text can break between any two wide characters
     /// (`UTextWrapper._split`).
     fn split(&self, text: &str) -> Vec<String> {
-        let chunks = self.split_hyphens(text);
+        let chunks = if self.opts.break_on_hyphens {
+            self.split_hyphens(text)
+        } else {
+            Self::split_whitespace_runs(text)
+        };
         let mut out = Vec::new();
         for chunk in chunks {
             let cs: Vec<char> = chunk.chars().collect();
@@ -666,6 +689,19 @@ mod tests {
         assert_eq!(w.split("co-op"), vec!["co-", "op"]);
         // digits don't hyphenate
         assert_eq!(w.split("1-2-3"), vec!["1-2-3"]);
+    }
+
+    #[test]
+    fn no_break_on_hyphens() {
+        let options = Options {
+            break_on_hyphens: false,
+            break_long_words: false,
+            ..opts(12)
+        };
+        assert_eq!(
+            wrap(options, "see http://bazaar-vcs.org/a--b now"),
+            vec!["see", "http://bazaar-vcs.org/a--b", "now"]
+        );
     }
 
     #[test]

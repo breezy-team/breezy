@@ -419,9 +419,11 @@ class TestLogErrors(TestLog):
 
     def test_log_reversed_dotted_revspecs(self):
         self.make_merged_branch()
-        self.run_bzr_error(
-            ("brz: ERROR: Start revision not found in history of end revision.\n",),
-            "log -r 1.1.1..1",
+        _out, err = self.run_bzr(["log", "-r1.1.1..1"], retcode=3)
+        self.assertEqual(
+            "brz: ERROR: Start revision not found in history of end "
+            "revision. Use ``--include-merged`` to search inside merges.\n",
+            err,
         )
 
     def test_log_bad_message_re(self):
@@ -1080,6 +1082,25 @@ class TestLogMatch(TestLogWithLogCatcher):
             ["--match-committer", "committer1", "--match-committer", "committer2"],
             ["2", "1"],
         )
+
+    def test_bugs_match_does_not_crash(self):
+        """``brz log -m S`` on a tree with ``--fixes`` revisions must not crash.
+
+        Regression for the TypeError from treating (url, status) tuples
+        from ``iter_bugs`` as regex inputs.
+        """
+        tree = self.make_branch_and_tree("")
+        self.build_tree(["/hello.txt"])
+        tree.add("hello.txt")
+        tree.commit(
+            message="fix SomeThing",
+            revprops={"bugs": "http://example.com/S fixed"},
+        )
+        # Match against any field (``-m``) and specifically against bugs.
+        self.assertLogRevnos(["-m", "S"], ["1"])
+        self.assertLogRevnos(["--match-bugs", "example.com"], ["1"])
+        self.assertLogRevnos(["--match-bugs", "fixed"], ["1"])
+        self.assertLogRevnos(["--match-bugs", "no-match"], [])
 
     def test_author(self):
         self.prepare_tree()

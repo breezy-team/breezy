@@ -700,6 +700,7 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
         ignore_globs.update(ignores.get_user_ignores())
         if self.has_filename(self._format.ignore_filename):
             with self.get_file(self._format.ignore_filename) as f:
+                # TODO: pass the file name for use in warnings, once bzrformats takes it
                 ignore_globs.update(ignores.parse_ignore_file(f))
         self._ignoreset = ignore_globs
         return ignore_globs
@@ -1106,8 +1107,8 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
             finally:
                 hashfile.close()
 
-    def subsume(self, other_tree):
-        """Subsume another tree into this one."""
+    def subsume(self, other_tree, *, copy_tags=True):
+        """Subsume another tree into this one, optionally copying its tags."""
         with self.lock_write():
             if other_tree.path2id("") == self.path2id(""):
                 raise errors.BadSubsumeSource(
@@ -1150,6 +1151,9 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
                 for parent_id in other_tree.get_parent_ids():
                     self.branch.fetch(other_tree.branch, parent_id)
                     self.add_parent_tree_id(parent_id)
+                if copy_tags:
+                    with contextlib.suppress(errors.TagsNotSupported):
+                        other_tree.branch.tags.merge_to(self.branch.tags)
             other_tree.controldir.retire_controldir()
 
     def extract(self, sub_path, format=None):
@@ -2292,7 +2296,8 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
 
                 basis = self.basis_tree()
                 with basis.lock_read():
-                    if basis.path2id("") is None or basis.path2id("") != to_root_id:
+                    # The null revision has no root; keep the current one.
+                    if to_root_id is not None and basis.path2id("") != to_root_id:
                         self.set_root_id(to_root_id)
                         self.flush()
 
@@ -2314,7 +2319,10 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
                 self.set_last_revision(revision)
                 # TODO - dedup parents list with things merged by pull ?
                 # reuse the tree we've updated to to set the basis:
-                parent_trees = [(revision, to_tree)]
+                if _mod_revision.is_null(revision):
+                    parent_trees = []
+                else:
+                    parent_trees = [(revision, to_tree)]
                 merges = self.get_parent_ids()[1:]
                 # Ideally we ask the tree for the trees here, that way the working
                 # tree can decide whether to give us the entire tree or give us a
@@ -2330,7 +2338,6 @@ class InventoryWorkingTree(WorkingTree, MutableInventoryTree):
                         (old_tip, self.branch.repository.revision_tree(old_tip))
                     )
                 self.set_parent_trees(parent_trees)
-                last_rev = parent_trees[0][0]
             return len(nb_conflicts)
 
     def pull(

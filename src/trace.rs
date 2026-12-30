@@ -138,6 +138,16 @@ pub fn open_brz_log() -> Option<File> {
         Ok(fd) => fd,
         Err(e) => {
             warn!(target: "brz", "failed to open trace file: {}: {}", filename.display(), e);
+            // A permission-denied on the log file usually means the user
+            // doesn't own it (e.g. it was created by root under sudo). Point
+            // them at BRZ_LOG so they can redirect without chowning.
+            if e.kind() == std::io::ErrorKind::PermissionDenied {
+                warn!(
+                    target: "brz",
+                    "Set BRZ_LOG to another path (or /dev/null to disable) \
+                     if the log file is not owned by you."
+                );
+            }
             return None;
         }
     };

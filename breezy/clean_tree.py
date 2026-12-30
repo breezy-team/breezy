@@ -18,6 +18,7 @@
 
 import os
 import shutil
+import stat
 
 from . import controldir, errors, ui
 from .i18n import gettext
@@ -58,6 +59,7 @@ def clean_tree(
     detritus=False,
     dry_run=False,
     no_prompt=False,
+    force=False,
 ):
     """Remove files in the specified classes from the tree."""
     tree = WorkingTree.open_containing(directory)[0]
@@ -76,7 +78,7 @@ def clean_tree(
             if not ui.ui_factory.get_boolean(prompt):
                 ui.ui_factory.note(gettext("Canceled"))
                 return 0
-        delete_items(deletables, dry_run=dry_run)
+        delete_items(deletables, dry_run=dry_run, force=force)
 
 
 def _filter_out_nested_controldirs(deletables):
@@ -100,16 +102,43 @@ def _filter_out_nested_controldirs(deletables):
     return result
 
 
-def delete_items(deletables, dry_run=False):
+def _force_unlink(path):
+    """Delete ``path`` even if it is read-only.
+
+    On some platforms (notably Windows) ``os.unlink`` refuses to remove
+    read-only files; chmod the path writable and retry.
+    """
+    try:
+        os.unlink(path)
+    except PermissionError as e:
+        try:
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+        except OSError:
+            raise e from None
+        os.unlink(path)
+
+
+def delete_items(deletables, dry_run=False, force=False):
     """Delete files in the deletables iterable."""
+    unlink = _force_unlink if force else os.unlink
 
     def onerror(function, path, excinfo):
         """Show warning for errors seen by rmtree."""
-        # Handle only permission error while removing files.
-        # Other errors are re-raised.
-        if function is not os.remove or not isinstance(excinfo[1], PermissionError):
-            raise
-        ui.ui_factory.show_warning(gettext("unable to remove %s") % path)
+        exc = excinfo[1]
+        # Retry permission failures during file removal only in force mode.
+        if (function is os.remove or (force and function is os.unlink)) and isinstance(
+            exc, PermissionError
+        ):
+            if force:
+                try:
+                    unlink(path)
+                    return
+                except OSError:
+                    pass
+            ui.ui_factory.show_warning(gettext("unable to remove %s") % path)
+            return
+        # Other errors are re-raised with the original traceback.
+        raise exc
 
     has_deleted = False
     for path, subp in deletables:
@@ -121,7 +150,7 @@ def delete_items(deletables, dry_run=False):
                 shutil.rmtree(path, onerror=onerror)
             else:
                 try:
-                    os.unlink(path)
+                    unlink(path)
                     note("  " + subp)
                 except PermissionError as e:
                     ui.ui_factory.show_warning(

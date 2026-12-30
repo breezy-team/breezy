@@ -38,6 +38,7 @@ from ...forge import (
     MergeProposal,
     MergeProposalBuilder,
     MergeProposalExists,
+    MergeRequestsDisabled,
     MergeStatus,
     NoSuchProject,
     PrerequisiteBranchUnsupported,
@@ -55,10 +56,15 @@ from ...forge import (
 )
 from ...git.urls import git_url_to_bzr_url
 from ...trace import mutter
-from ...transport import get_transport
+from ...transport import get_transport_from_url
 
 _DEFAULT_FILES = ["/etc/python-gitlab.cfg", "~/.python-gitlab.cfg"]
 DEFAULT_PAGE_SIZE = 50
+# Server errors that are worth retrying when fetching a page of a listing.
+TRANSIENT_STATUSES = (500, 502, 503, 504)
+MAX_API_REDIRECTS = 5
+LIST_PAGE_RETRIES = 3
+LIST_PAGE_RETRY_DELAY = 5
 DEFAULT_PREFERRED_SCHEMES = ["ssh", "http"]
 
 # The REST API does not say what a system note records, so use GraphQL.
@@ -282,6 +288,22 @@ class GitlabLoginError(errors.BzrError):
         self.error = error
 
 
+def _conflict_reason(response) -> str:
+    """Return the reason for a conflict response as text.
+
+    GitLab reports it as a string, a list of strings or a dictionary with a
+    list of strings per field.
+    """
+    message = json.loads(response.data).get("message")
+    if isinstance(message, dict):
+        return "; ".join(
+            "{} {}".format(field, ", ".join(errs)) for field, errs in message.items()
+        )
+    if isinstance(message, list):
+        return "; ".join(message)
+    return message or response.reason
+
+
 class GitLabConflict(errors.BzrError):
     """Raised when GitLab API returns HTTP 409 Conflict.
 
@@ -317,6 +339,16 @@ class ForkingDisabled(errors.BzrError):
             project: The project name that cannot be forked
         """
         self.project = project
+
+
+def _check_merge_requests_enabled(project):
+    """Raise MergeRequestsDisabled if a project takes no merge requests.
+
+    GitLab answers requests for the merge requests of such a project with a
+    plain 403.
+    """
+    if project.get("merge_requests_enabled") is False:
+        raise MergeRequestsDisabled(project["path_with_namespace"])
 
 
 class MergeRequestConflict(Exception):
@@ -1507,13 +1539,24 @@ class GitLab(Forge):
         Returns:
             The HTTP response object from the GitLab API
         """
-        return self.transport.request(
-            method,
-            self._api_url(path),
-            headers=self.headers,
-            fields=fields,
-            body=body,
-        )
+        url = self._api_url(path)
+        for _ in range(MAX_API_REDIRECTS + 1):
+            try:
+                return self.transport.request(
+                    method,
+                    url,
+                    headers=self.headers,
+                    fields=fields,
+                    body=body,
+                )
+            except transport_errors.RedirectRequested as e:
+                # GitLab redirects lookups of a project that has moved to
+                # its numeric id. Anything else is not ours to follow.
+                if method != "GET" or not e.target.startswith(self._api_url("")):
+                    raise
+                mutter("following API redirect from %s to %s", url, e.target)
+                url = e.target
+        raise transport_errors.TooManyRedirections(url)
 
     def _json_request(self, method, path, data=None):
         """Make an API request with a JSON body, returning the decoded reply.
@@ -1777,8 +1820,7 @@ class GitLab(Forge):
         if response.status == 404:
             raise ForkingDisabled(project_name)
         if response.status == 409:
-            resp = json.loads(response.data)
-            raise GitLabConflict(resp.get("message"))
+            raise GitLabConflict(_conflict_reason(response))
         if response.status not in (200, 201):
             _unexpected_status(url, response)
         # The response should be valid JSON, but let's ignore it
@@ -1811,10 +1853,10 @@ class GitLab(Forge):
             request already exists for the same source branch, and provides
             a reference to the existing merge request.
         """
-        m = re.fullmatch(
+        m = re.match(
             r"Another open merge request already exists for "
             r"this source branch: \!([0-9]+)",
-            message[0],
+            message,
         )
         if m:
             merge_id = int(m.group(1))
@@ -1846,6 +1888,22 @@ class GitLab(Forge):
         """
         return urlutils.join(self.base_url, username)
 
+    def _get_page(self, url):
+        """Fetch a page of a listing, retrying on transient server errors.
+
+        A listing can't be resumed, so a single failed page would
+        otherwise throw away all the pages fetched before it.
+        """
+        delay = LIST_PAGE_RETRY_DELAY
+        for _ in range(LIST_PAGE_RETRIES):
+            response = self._api_request("GET", url)
+            if response.status not in TRANSIENT_STATUSES:
+                return response
+            mutter("got status %d for %s, retrying in %ds", response.status, url, delay)
+            time.sleep(delay)
+            delay *= 2
+        return self._api_request("GET", url)
+
     def _list_paged(self, path, parameters=None, per_page=None):
         """Iterate through paginated GitLab API results.
 
@@ -1872,11 +1930,10 @@ class GitLab(Forge):
         url = self._api_url(path)
         while page:
             parameters["page"] = page
-            response = self._api_request(
-                "GET",
+            response = self._get_page(
                 url
                 + "?"
-                + "&".join(["{}={}".format(*item) for item in parameters.items()]),
+                + "&".join(["{}={}".format(*item) for item in parameters.items()])
             )
             if response.status == 403:
                 raise transport_errors.PermissionDenied(response.text)
@@ -2011,7 +2068,7 @@ class GitLab(Forge):
         if response.status == 200:
             return json.loads(response.data)
         if response.status == 409:
-            raise GitLabConflict(json.loads(response.data).get("message"))
+            raise GitLabConflict(_conflict_reason(response))
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         _unexpected_status(url, response)
@@ -2143,7 +2200,7 @@ class GitLab(Forge):
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         if response.status == 409:
-            raise GitLabConflict(json.loads(response.data).get("message"))
+            raise GitLabConflict(_conflict_reason(response))
         if response.status == 422:
             data = json.loads(response.data)
             raise GitLabUnprocessable(data.get("error") or data.get("message"), data)
@@ -2376,6 +2433,7 @@ class GitLab(Forge):
             raise DifferentGitLabInstances(source_host, target_host)
         source_project = self._get_project(source_project_name)
         target_project = self._get_project(target_project_name)
+        _check_merge_requests_enabled(target_project)
         state = mp_status_to_status(status)
         for mr in self._list_merge_requests(project=target_project["id"], state=state):
             if (
@@ -2458,7 +2516,9 @@ class GitLab(Forge):
         base_url = _https_url(hostname)
         credentials = get_credentials_by_url(base_url)
         if credentials is not None:
-            transport = get_transport(base_url, possible_transports=possible_transports)
+            transport = get_transport_from_url(
+                base_url, possible_transports=possible_transports
+            )
             instance = cls(transport, credentials.get("private_token"))
             instance._retrieve_user()
             return instance
@@ -2493,7 +2553,9 @@ class GitLab(Forge):
         except NotGitLabUrl as e:
             raise UnsupportedForge(url) from e
         base_url = _https_url(host)
-        transport = get_transport(base_url, possible_transports=possible_transports)
+        transport = get_transport_from_url(
+            base_url, possible_transports=possible_transports
+        )
         credentials = get_credentials_by_url(transport.base)
         if credentials is not None:
             instance = cls(transport, credentials.get("private_token"))
@@ -2529,7 +2591,7 @@ class GitLab(Forge):
         """
         for _name, credentials in iter_tokens():
             yield cls(
-                get_transport(credentials["url"]),
+                get_transport_from_url(credentials["url"]),
                 private_token=credentials.get("private_token"),
             )
 
@@ -2831,6 +2893,7 @@ class GitlabMergeProposalBuilder(MergeProposalBuilder):
         # Note that commit_message is ignored, since Gitlab doesn't support it.
         source_project = self.gl._get_project(self.source_project_name)
         target_project = self.gl._get_project(self.target_project_name)
+        _check_merge_requests_enabled(target_project)
         if title is None:
             title = determine_title(description)
         if work_in_progress:

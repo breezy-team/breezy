@@ -117,6 +117,7 @@ def find_touching_revisions(repository, last_revision, last_tree, last_path):
             this_verifier = this_tree.get_file_verifier(this_path)
         elif this_path is None and last_path is not None:
             yield revno, revision_id, "added " + last_path
+            return
         elif this_path != last_path:
             yield revno, revision_id, (f"renamed {this_path} => {last_path}")
             this_verifier = this_tree.get_file_verifier(this_path)
@@ -128,8 +129,6 @@ def find_touching_revisions(repository, last_revision, last_tree, last_path):
         last_verifier = this_verifier
         last_path = this_path
         last_tree = this_tree
-        if last_path is None:
-            return
         revno -= 1
 
 
@@ -776,10 +775,15 @@ def _generate_all_revisions(
                 # No merged revisions found
                 return initial_revisions
         except _StartNotLinearAncestor as e:
-            # A merge was never detected so the lower revision limit can't
-            # be nested down somewhere
+            # A merge was never detected so the lower revision limit
+            # can't be nested down somewhere.  Hint at
+            # ``--include-merged`` since the revision may be reachable
+            # only via a merge.
             raise errors.CommandError(
-                gettext("Start revision not found in history of end revision.")
+                gettext(
+                    "Start revision not found in history of end revision. "
+                    "Use ``--include-merged`` to search inside merges."
+                )
             ) from e
 
     # We exit the loop above because we encounter a revision with merges, from
@@ -1058,11 +1062,18 @@ def _filter_re(search_re, log_rev_iterator):
 
 
 def _match_filter(search_re, rev):
+    # ``iter_bugs`` yields ``(url, status)`` tuples; flatten them to plain
+    # strings so the regex filter below doesn't crash with ``TypeError:
+    # expected string or bytes-like object``.
+    bug_strings = []
+    for url, status in _mod_revision.iter_bugs(rev):
+        bug_strings.append(url)
+        bug_strings.append(status)
     strings = {
         "message": (rev.message,),
         "committer": (rev.committer,),
         "author": (rev.get_apparent_authors()),
-        "bugs": list(_mod_revision.iter_bugs(rev)),
+        "bugs": bug_strings,
         "branch-nick": (rev.properties.get("branch-nick", ""),),
     }
     strings[""] = [item for inner_list in strings.values() for item in inner_list]
@@ -2372,13 +2383,15 @@ def get_history_change(old_revision_id, new_revision_id, repository):
     return old_history, new_history
 
 
-def show_branch_change(branch, output, old_revno, old_revision_id):
+def show_branch_change(branch, output, old_revno, old_revision_id, log_format=None):
     """Show the changes made to a branch.
 
     :param branch: The branch to show changes about.
     :param output: A file-like object to write changes to.
     :param old_revno: The revno of the old tip.
     :param old_revision_id: The revision_id of the old tip.
+    :param log_format: A log formatter class.  If None, the branch's
+        default formatter is used.
     """
     new_revno, new_revision_id = branch.last_revision_info()
     old_history, new_history = get_history_change(
@@ -2388,7 +2401,8 @@ def show_branch_change(branch, output, old_revno, old_revision_id):
         output.write("Nothing seems to have changed\n")
         return
 
-    log_format = log_formatter_registry.get_default(branch)
+    if log_format is None:
+        log_format = log_formatter_registry.get_default(branch)
     lf = log_format(show_ids=False, to_file=output, show_timezone="original")
     if old_history != []:
         output.write("*" * 60)

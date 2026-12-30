@@ -15,6 +15,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
 import contextlib
+import difflib
 import os
 import re
 import subprocess
@@ -545,6 +546,17 @@ class TestDiffDates(tests.TestCaseWithTransport):
 """,
         )
 
+    def test_patch_header_uses_local_tz(self):
+        """Diff headers use the local timezone, not UTC."""
+        self.overrideAttr(osutils, "local_time_offset", lambda t=None: 7200)
+        tree1 = self.b.repository.revision_tree(b"rev-2")
+        tree2 = self.b.repository.revision_tree(b"rev-3")
+        output = get_diff_as_string(tree1, tree2)
+        # The important thing: the offset is +0200 (local tz), not +0000.
+        self.assertContainsRe(output, b"old/file2\t.*? \\+0200")
+        self.assertContainsRe(output, b"new/file2\t.*? \\+0200")
+        self.assertNotContainsRe(output, b"\\+0000")
+
     def test_show_diff_specified(self):
         """A working tree filename can be used to identify a file."""
         self.wt.rename_one("file1", "file1b")
@@ -797,6 +809,51 @@ class TestShowDiffTrees(tests.TestCaseWithTransport):
         }
         self.assertEqualDiff(output, shouldbe)
 
+    def test_sequence_matcher(self):
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree_contents(
+            [("tree/a", b" x\n  A\n y\n x\n  B\n y\n x\n  C\n y\n x\n  D\n y\n")]
+        )
+        tree.add("a")
+        tree.commit("initial")
+        self.build_tree_contents(
+            [("tree/a", b" x\n  A\n y\n x\n  b\n y\n x\n  c\n y\n x\n  d\n y\n")]
+        )
+        default_out = BytesIO()
+        diff.show_diff_trees(tree.basis_tree(), tree, default_out)
+        myers_out = BytesIO()
+        diff.show_diff_trees(
+            tree.basis_tree(),
+            tree,
+            myers_out,
+            sequence_matcher=difflib.SequenceMatcher,
+        )
+        self.assertEqual(
+            b"=== modified file 'a'\n"
+            b"--- a/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            b"+++ b/a\tYYYY-MM-DD HH:MM:SS +ZZZZ\n"
+            b"@@ -2,11 +2,11 @@\n"
+            b"   A\n"
+            b"  y\n"
+            b"  x\n"
+            b"-  B\n"
+            b"+  b\n"
+            b"  y\n"
+            b"  x\n"
+            b"-  C\n"
+            b"+  c\n"
+            b"  y\n"
+            b"  x\n"
+            b"-  D\n"
+            b"+  d\n"
+            b"  y\n\n",
+            subst_dates(myers_out.getvalue()),
+        )
+        self.assertNotEqual(
+            subst_dates(default_out.getvalue()),
+            subst_dates(myers_out.getvalue()),
+        )
+
 
 class DiffWasIs(diff.DiffPath):
     def diff(self, old_path, new_path, old_kind, new_kind):
@@ -845,6 +902,67 @@ class TestDiffTree(tests.TestCaseWithTransport):
         self.assertEqual(
             b"--- old label\n+++ new label\n@@ -1,1 +1,1 @@\n-old\n+new\n\n",
             differ.to_file.getvalue(),
+        )
+
+    def test_diff_binary_sha1_and_size(self):
+        old_data = b"\x00old"
+        new_data = b"\x00new-content"
+        self.build_tree_contents(
+            [("old-tree/bin", old_data), ("new-tree/bin", new_data)]
+        )
+        self.old_tree.add("bin", ids=b"file-id")
+        self.new_tree.add("bin", ids=b"file-id")
+        differ = diff.DiffText(self.old_tree, self.new_tree, BytesIO())
+        differ.diff_text("bin", "bin", "old label", "new label")
+        old_sha = osutils.sha_string(old_data).decode("ascii")[:12]
+        new_sha = osutils.sha_string(new_data).decode("ascii")[:12]
+        self.assertEqual(
+            f"Binary files bin and bin differ "
+            f"(sha1 {old_sha} -> {new_sha}, "
+            f"{len(old_data)} -> {len(new_data)} bytes)\n".encode(),
+            differ.to_file.getvalue(),
+        )
+
+    def test_diff_binary_missing_file(self):
+        self.build_tree_contents([("old-tree/bin", b"\x00old")])
+        self.old_tree.add("bin", ids=b"file-id")
+        differ = diff.DiffText(self.old_tree, self.new_tree, BytesIO())
+        differ.diff_text("bin", "missing", "old label", "new label")
+        self.assertEqual(
+            b"Binary files bin and missing differ\n",
+            differ.to_file.getvalue(),
+        )
+
+    def test_diff_binary_does_not_swallow_bzr_error(self):
+        self.build_tree_contents(
+            [("old-tree/bin", b"\x00old"), ("new-tree/bin", b"\x00new")]
+        )
+        self.old_tree.add("bin", ids=b"file-id")
+        self.new_tree.add("bin", ids=b"file-id")
+
+        def fail(*args, **kwargs):
+            raise errors.BzrError("unexpected failure")
+
+        differ = diff.DiffText(self.old_tree, self.new_tree, BytesIO())
+        orig_sha1 = self.new_tree.get_file_sha1
+        self.overrideAttr(self.new_tree, "get_file_sha1", fail)
+        self.assertRaises(
+            errors.BzrError,
+            differ.diff_text,
+            "bin",
+            "bin",
+            "old label",
+            "new label",
+        )
+        self.overrideAttr(self.new_tree, "get_file_sha1", orig_sha1)
+        self.overrideAttr(self.new_tree, "get_file_size", fail)
+        self.assertRaises(
+            errors.BzrError,
+            differ.diff_text,
+            "bin",
+            "bin",
+            "old label",
+            "new label",
         )
 
     def test_diff_deletion(self):

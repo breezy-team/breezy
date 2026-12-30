@@ -946,6 +946,9 @@ $ brz merge ../trunk
 2>Conflict adding files to dir.  Created directory.
 2>Conflict because dir is not versioned, but has versioned children.  Versioned directory.
 2>2 conflicts encountered.
+$ brz conflicts
+Conflict adding files to dir.  Created directory.  Use 'brz resolve dir' once you have fixed it.
+Conflict because dir is not versioned, but has versioned children.  Versioned directory.
 """
 
     def test_take_this(self):
@@ -1361,7 +1364,7 @@ $ brz commit -m 'create file on trunk'
 # Create a debian branch based on trunk
 $ cd ..
 $ brz branch trunk -r 1 debian
-2>Branched 1 revision.
+2>Branched 1 mainline revision.
 $ cd debian
 $ mkdir dir
 $ brz add

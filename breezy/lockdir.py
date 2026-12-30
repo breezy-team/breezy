@@ -107,6 +107,7 @@ but helps protect against colliding host names.
 # the existing locking code and needs a new format of the containing object.
 # -- robertc, mbp 20070628
 
+import os
 import time
 
 from dromedary import errors as transport_errors
@@ -609,6 +610,14 @@ class LockDir(lock.Lock):
             # don't know who holds the lock.  For simplicity we peek
             # always.
             new_info = self.peek()
+            # If we're waiting on a lock that we already hold in this
+            # process, there's no prospect of ever acquiring it; fail
+            # immediately rather than polling a doomed loop.
+            if new_info is not None and new_info.is_locked_by_this_process():
+                raise LockContention(
+                    lock_url,
+                    f"already held by this process (pid {os.getpid()})",
+                )
             if new_info is not None and new_info != last_info:
                 if last_info is None:
                     start = gettext("Unable to obtain")

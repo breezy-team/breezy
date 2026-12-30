@@ -917,6 +917,17 @@ class BzrDirMeta1(BzrDir):
         """
         if name == "":
             return "branch"
+        # Reject names that would resolve outside the branches/ directory
+        # (e.g. '../x' or an absolute path).  urlutils.escape() does not
+        # escape '/' or '.', so without this check a malformed name could
+        # cause the branch to be placed anywhere on the transport.
+        parts = name.split("/")
+        if (
+            name.startswith(("/", "\\"))
+            or "\\" in name
+            or any(p in (".", "..", "") for p in parts)
+        ):
+            raise errors.InvalidBranchName(name)
         return urlutils.join("branches", urlutils.escape(name))
 
     def _read_branch_list(self):
@@ -1026,11 +1037,12 @@ class BzrDirMeta1(BzrDir):
         wt = self.open_workingtree(recommend_upgrade=False)
         repository = wt.branch.repository
         empty = repository.revision_tree(_mod_revision.NULL_REVISION)
-        # We ignore the conflicts returned by wt.revert since we're about to
-        # delete the wt metadata anyway, all that should be left here are
+        # We don't abort on conflicts returned by wt.revert since we're about
+        # to delete the wt metadata anyway; all that should be left here are
         # detritus. But see bug #634470 about subtree .bzr dirs.
-        wt.revert(old_tree=empty)
+        conflicts = wt.revert(old_tree=empty)
         self.destroy_workingtree_metadata()
+        return conflicts
 
     def destroy_workingtree_metadata(self):
         """Destroy the working tree metadata in the checkout directory."""

@@ -16,13 +16,18 @@
 
 """Tests for bzr-git's object store."""
 
+import io
 import os
 
+from dromedary.memory import MemoryTransport
 from dulwich.objects import Blob
+from dulwich.pack import write_pack_objects
 from dulwich.tests.test_object_store import PackBasedObjectStoreTests
 from dulwich.tests.utils import make_object
 
+from ...errors import LockContention
 from ...tests import TestCaseWithTransport
+from .. import transportgit
 from ..transportgit import (
     TransportGitFile,
     TransportObjectStore,
@@ -116,6 +121,46 @@ class TransportObjectStoreTests(PackBasedObjectStoreTests, TestCaseWithTransport
         self.assertEqual([pack._basename], [p._basename for p in other.packs])
         self.assertEqual(b"data", other[blob.id].data)
 
+    def _break_index_writing(self):
+        def write_pack_index(*args):
+            raise MemoryError
+
+        self.overrideAttr(transportgit, "write_pack_index", write_pack_index)
+
+    def test_add_pack_abort_after_move(self):
+        self._break_index_writing()
+        f, commit, abort = self.store.add_pack()
+        blob = make_object(Blob, data=b"data")
+        write_pack_objects(f.write, [blob], self.store.object_format)
+        self.assertRaises(MemoryError, commit)
+        abort()
+
+    def test_add_thin_pack_error_after_move(self):
+        self._break_index_writing()
+        pack = io.BytesIO()
+        blob = make_object(Blob, data=b"data")
+        write_pack_objects(pack.write, [blob], self.store.object_format)
+        pack.seek(0)
+        self.assertRaises(MemoryError, self.store.add_thin_pack, pack.read, pack.read)
+
+    def test_add_thin_pack_reports_indexing_progress(self):
+        blobs = [make_object(Blob, data=data) for data in (b"first", b"second")]
+        pack = io.BytesIO()
+        write_pack_objects(pack.write, blobs, self.store.object_format)
+        pack.seek(0)
+        messages = []
+
+        self.store.add_thin_pack(pack.read, pack.read, progress=messages.append)
+
+        self.assertEqual(
+            [b"generating index: 0/2\r", b"generating index: 1/2\r"],
+            [
+                message
+                for message in messages
+                if message.startswith(b"generating index:")
+            ],
+        )
+
 
 # TODO: The dulwich RefsContainerTests base class used to provide a shared set
 # of symref tests, but it was dropped from dulwich. Reinstate the symref
@@ -126,6 +171,26 @@ class TransportRefContainerTests(TestCaseWithTransport):
     def setUp(self):
         TestCaseWithTransport.setUp(self)
         self._refs = TransportRefsContainer(self.get_transport())
+
+    def test_lock_ref_already_locked(self):
+        lock = self._refs.lock_ref(b"refs/heads/master")
+        self.addCleanup(lock.unlock)
+        e = self.assertRaises(LockContention, self._refs.lock_ref, b"refs/heads/master")
+        self.assertEqual("refs/heads/master", e.lock)
+        self.assertEqual(
+            ": {} already exists".format(
+                self.get_transport().local_abspath("refs/heads/master.lock")
+            ),
+            e.msg,
+        )
+
+    def test_lock_ref_already_locked_remote(self):
+        refs = TransportRefsContainer(MemoryTransport())
+        lock = refs.lock_ref(b"refs/heads/master")
+        self.addCleanup(lock.unlock)
+        e = self.assertRaises(LockContention, refs.lock_ref, b"refs/heads/master")
+        self.assertEqual("refs/heads/master", e.lock)
+        self.assertEqual(": refs/heads/master.lock already exists", e.msg)
 
     def test_packed_refs_missing(self):
         self.assertEqual({}, self._refs.get_packed_refs())

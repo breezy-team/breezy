@@ -42,6 +42,16 @@ class TestMissing(tests.TestCaseWithTransport):
         self.assertEqual("", out)
         self.assertEqual("", err)
 
+    def test_missing_in_checkout_uses_master(self):
+        """``brz missing`` in a checkout falls back to the bound master."""
+        master = self.make_branch_and_tree("master")
+        self.build_tree_contents([("master/a", b"initial\n")])
+        master.add("a")
+        master.commit("initial")
+        self.run_bzr("checkout master wt")
+        out, _err = self.run_bzr("missing", working_dir="wt", retcode=0)
+        self.assertContainsRe(out, "Using saved parent location: .*master")
+
     def test_missing(self):
         missing_one = "You are missing 1 revision:"
         extra_one = "You have 1 extra revision:"
@@ -197,6 +207,37 @@ class TestMissing(tests.TestCaseWithTransport):
         )
         self.assertMessages(out, ("a3", "a4", "b3", "b4"), ("a2", "a5", "b2", "b5"))
 
+    def test_missing_limit(self):
+        """``--limit N`` caps the output to N revisions per side."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/a", b"initial\n")])
+        a_tree.add("a")
+        a_tree.commit(message="r1")
+        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        for i in range(2, 6):
+            a_tree.commit(message=f"a{i}")
+            b_tree.commit(message=f"b{i}")
+        out, _err = self.run_bzr(
+            "missing ../b --long --limit 2", retcode=1, working_dir="a"
+        )
+        # Default order is reverse chronological; limit should drop earlier ones.
+        messages = [line[2:] for line in out.splitlines() if line.startswith("  ")]
+        self.assertEqual(["a5", "a4", "b5", "b4"], messages)
+
+    def test_missing_authors_option(self):
+        """``--authors committer`` is accepted and does not raise."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/a", b"initial\n")])
+        a_tree.add("a")
+        a_tree.commit(message="r1")
+        a_tree.controldir.sprout("b").open_workingtree()
+        a_tree.commit(message="a2")
+        out, _err = self.run_bzr(
+            "missing ../b --long --authors committer", retcode=1, working_dir="a"
+        )
+        messages = [line[2:] for line in out.splitlines() if line.startswith("  ")]
+        self.assertEqual(["a2"], messages)
+
     def test_missing_check_last_location(self):
         # check that last location shown as filepath not file URL
 
@@ -221,6 +262,17 @@ class TestMissing(tests.TestCaseWithTransport):
             lines,
         )
         self.assertEqual("", err)
+
+    def test_missing_colon_parent(self):
+        """``brz missing :parent`` resolves the ``:parent`` alias."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/a", b"initial\n")])
+        a_tree.add("a")
+        a_tree.commit(message="initial")
+        a_tree.controldir.sprout("b").open_workingtree()
+        out, err = self.run_bzr("missing :parent", working_dir="b")
+        self.assertEqualDiff("Branches are up to date.\n", out)
+        self.assertEqualDiff("", err)
 
     def test_missing_directory(self):
         """Test --directory option."""
@@ -264,3 +316,18 @@ class TestMissing(tests.TestCaseWithTransport):
                 f"missing --log-format={log_format} ../b", working_dir="a", retcode=1
             )
             self.assertContainsString(out, "a-tag")
+
+    def test_missing_parent_alias(self):
+        # ``brz missing :parent`` resolves the alias through the directory
+        # service registry, matching ``brz pull :parent`` and so on.
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/f", b"initial\n")])
+        a_tree.add("f")
+        a_tree.commit(message="initial")
+
+        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        self.build_tree_contents([("b/f", b"initial\nmore\n")])
+        b_tree.commit(message="more")
+
+        out, _err = self.run_bzr("missing :parent", working_dir="b", retcode=1)
+        self.assertContainsString(out, "more")

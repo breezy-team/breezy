@@ -377,7 +377,10 @@ def get_trees_and_branches_to_diff_locked(
             if view_files:
                 specific_files = view_files
                 view_str = views.view_display_str(view_files)
-                note(gettext("*** Ignoring files outside view. View is %s") % view_str)
+                note(
+                    gettext("*** Operating on view %s; files outside it are ignored")
+                    % view_str
+                )
 
     # Get extra trees that ought to be searched for file-ids
     extra_trees = None
@@ -413,6 +416,8 @@ def show_diff_trees(
     using: str | None = None,
     format_cls=None,
     context=DEFAULT_CONTEXT_AMOUNT,
+    sequence_matcher=None,
+    exclude=None,
 ):
     """Show in text form the changes from one tree to another.
 
@@ -424,7 +429,10 @@ def show_diff_trees(
     :param extra_trees: If set, more Trees to use for looking up file ids
     :param path_encoding: If set, the path will be encoded as specified,
         otherwise is supposed to be utf8
-    :param format_cls: Formatter class (DiffTree subclass)
+    :param format_cls: Formatter class (DiffTree subclass) whose show_diff
+        method accepts the exclude keyword.
+    :param sequence_matcher: SequenceMatcher class to use for internal diffs
+    :param exclude: Skip changes whose old or new path is under these paths.
     """
     if context is None:
         context = DEFAULT_CONTEXT_AMOUNT
@@ -446,17 +454,23 @@ def show_diff_trees(
             new_label,
             using,
             context_lines=context,
+            sequence_matcher=sequence_matcher,
         )
-        return differ.show_diff(specific_files, extra_trees)
+        return differ.show_diff(specific_files, extra_trees, exclude=exclude)
 
 
 def _patch_header_date(tree, path):
-    """Returns a timestamp suitable for use in a patch header."""
+    """Returns a timestamp suitable for use in a patch header.
+
+    Dates are rendered using the local timezone so that patch headers
+    match the timezone ``brz log`` reports.
+    """
     try:
         mtime = tree.get_file_mtime(path)
     except FileTimestampUnavailable:
         mtime = 0
-    return patch.format_patch_date(mtime)
+    offset = osutils.local_time_offset(mtime) if mtime else 0
+    return patch.format_patch_date(mtime, offset)
 
 
 def get_executable_change(old_is_x, new_is_x):
@@ -683,6 +697,7 @@ class DiffText(DiffPath):
         new_label="",
         text_differ=internal_diff,
         context_lines=DEFAULT_CONTEXT_AMOUNT,
+        sequence_matcher=None,
     ):
         """Initialize DiffText.
 
@@ -702,6 +717,7 @@ class DiffText(DiffPath):
         self.new_label = new_label
         self.path_encoding = path_encoding
         self.context_lines = context_lines
+        self.sequence_matcher = sequence_matcher
 
     def diff(self, old_path, new_path, old_kind, new_kind):
         """Compare two files in unified diff format.
@@ -750,26 +766,59 @@ class DiffText(DiffPath):
         try:
             from_text = _get_text(self.old_tree, from_path)
             to_text = _get_text(self.new_tree, to_path)
+            kwargs = {
+                "path_encoding": self.path_encoding,
+                "context_lines": self.context_lines,
+            }
+            if self.sequence_matcher is not None:
+                kwargs["sequence_matcher"] = self.sequence_matcher
             self.text_differ(
                 from_label,
                 from_text,
                 to_label,
                 to_text,
                 self.to_file,
-                path_encoding=self.path_encoding,
-                context_lines=self.context_lines,
+                **kwargs,
             )
         except errors.BinaryFile:
-            self.to_file.write(
-                (
-                    "Binary files {}{} and {}{} differ\n".format(
-                        self.old_label,
-                        from_path or to_path,
-                        self.new_label,
-                        to_path or from_path,
-                    )
-                ).encode(self.path_encoding, "replace")
+            # Report byte sizes and sha1 fingerprints so users can at
+            # least tell something changed and make a cross-reference,
+            # rather than just "Binary files differ".
+            summary = "Binary files {}{} and {}{} differ".format(
+                self.old_label,
+                from_path or to_path,
+                self.new_label,
+                to_path or from_path,
             )
+
+            def _get_sha1(tree, path):
+                try:
+                    return tree.get_file_sha1(path)
+                except NoSuchFile:
+                    return None
+
+            def _get_size(tree, path):
+                try:
+                    return tree.get_file_size(path)
+                except NoSuchFile:
+                    return None
+
+            extras = []
+            if from_path is not None and to_path is not None:
+                old_sha = _get_sha1(self.old_tree, from_path)
+                new_sha = _get_sha1(self.new_tree, to_path)
+                old_size = _get_size(self.old_tree, from_path)
+                new_size = _get_size(self.new_tree, to_path)
+                if old_sha and new_sha:
+                    extras.append(
+                        f"sha1 {old_sha.decode('ascii', 'replace')[:12]} "
+                        f"-> {new_sha.decode('ascii', 'replace')[:12]}"
+                    )
+                if old_size is not None and new_size is not None:
+                    extras.append(f"{old_size} -> {new_size} bytes")
+            if extras:
+                summary = summary + " (" + ", ".join(extras) + ")"
+            self.to_file.write((summary + "\n").encode(self.path_encoding, "replace"))
         return self.CHANGED
 
 
@@ -1045,7 +1094,8 @@ class DiffTree:
         old_label,
         new_label,
         using,
-        context_lines,
+        context_lines=DEFAULT_CONTEXT_AMOUNT,
+        sequence_matcher=None,
     ):
         """Factory for producing a DiffTree.
 
@@ -1060,6 +1110,8 @@ class DiffTree:
         :param old_label: Prefix to use for old file labels
         :param new_label: Prefix to use for new file labels
         :param using: Commandline to use to invoke an external diff tool
+        :param context_lines: Number of context lines to show
+        :param sequence_matcher: SequenceMatcher class to use for internal diffs
         """
         if using is not None:
             extra_factories = [
@@ -1078,6 +1130,7 @@ class DiffTree:
                 to_file,
                 path_encoding=None,
                 context_lines=None,
+                sequence_matcher=None,
             ):
                 """:param path_encoding: not used but required
                 to match the signature of internal_diff.
@@ -1094,32 +1147,42 @@ class DiffTree:
             new_label,
             diff_file,
             context_lines=context_lines,
+            sequence_matcher=sequence_matcher,
         )
         return klass(
             old_tree, new_tree, to_file, path_encoding, diff_text, extra_factories
         )
 
-    def show_diff(self, specific_files, extra_trees=None):
+    def show_diff(self, specific_files, extra_trees=None, *, exclude=None):
         """Write tree diff to self.to_file.
 
         :param specific_files: the specific files to compare (recursive)
         :param extra_trees: extra trees to use for mapping paths to file_ids
+        :param exclude: paths to exclude from the diff
         """
         try:
-            return self._show_diff(specific_files, extra_trees)
+            return self._show_diff(specific_files, extra_trees, exclude=exclude)
         finally:
             for differ in self.differs:
                 differ.finish()
 
-    def _show_diff(self, specific_files, extra_trees):
-        # TODO: Generation of pseudo-diffs for added/deleted files could
-        # be usefully made into a much faster special case.
+    def _iter_changes(self, specific_files, extra_trees, exclude):
         iterator = self.new_tree.iter_changes(
             self.old_tree,
             specific_files=specific_files,
             extra_trees=extra_trees,
             require_versioned=True,
         )
+        if exclude:
+            from .commit import filter_excluded
+
+            iterator = filter_excluded(iterator, exclude)
+        return iterator
+
+    def _show_diff(self, specific_files, extra_trees, *, exclude=None):
+        # TODO: Generation of pseudo-diffs for added/deleted files could
+        # be usefully made into a much faster special case.
+        iterator = self._iter_changes(specific_files, extra_trees, exclude)
         has_changes = 0
 
         def changes_key(change):

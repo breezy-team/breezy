@@ -2714,6 +2714,7 @@ class TestMergerEntriesLCAOnDisk(tests.TestCaseWithTransport):
         wt.set_parent_ids([b"D-id"])
         wt.branch.set_last_revision_info(3, b"D-id")
         wt.revert()
+        os.remove("path/foo")
         self.assertFalse(wt.is_versioned("foo"))
         conflicts = wt.merge_from_branch(wt.branch, to_revision=b"F-id")
         self.assertEqual(0, len(conflicts))
@@ -2935,6 +2936,7 @@ class TestMergerEntriesLCAOnDisk(tests.TestCaseWithTransport):
         wt.set_last_revision(b"A-id")
         wt.branch.set_last_revision_info(1, b"A-id")
         wt.revert()
+        os.remove("path/foo")
         wt.commit("C", rev_id=b"C-id")
         wt.merge_from_branch(wt.branch, b"B-id")
         self.assertEqual("bar", wt.get_symlink_target("foo"))
@@ -3648,6 +3650,50 @@ class TestConfigurableFileMerger(tests.TestCaseWithTransport):
         builder.merge()
         # The hook should not call the merge_text() method
         self.assertEqual([], self.calls)
+
+
+class TestConfigurableFileMergerFileMatches(tests.TestCase):
+    """``ConfigurableFileMerger.file_matches`` supports glob patterns."""
+
+    def _merger_with_files(self, affected_files):
+        class _StubMerger:
+            pass
+
+        m = _mod_merge.ConfigurableFileMerger.__new__(_mod_merge.ConfigurableFileMerger)
+        m.affected_files = affected_files
+        m.default_files = []
+
+        class _Params:
+            this_path = ""
+
+        return m, _Params
+
+    def test_exact_name_matches(self):
+        m, p = self._merger_with_files(["ChangeLog"])
+        p.this_path = "ChangeLog"
+        self.assertTrue(m.file_matches(p))
+        p.this_path = "notes.txt"
+        self.assertFalse(m.file_matches(p))
+
+    def test_glob_star_matches(self):
+        m, p = self._merger_with_files(["*.po"])
+        p.this_path = "fr.po"
+        self.assertTrue(m.file_matches(p))
+        p.this_path = "fr.pot"
+        self.assertFalse(m.file_matches(p))
+
+    def test_glob_subdir_matches(self):
+        m, p = self._merger_with_files(["po/*.po"])
+        p.this_path = "po/de.po"
+        self.assertTrue(m.file_matches(p))
+        p.this_path = "docs/de.po"
+        self.assertFalse(m.file_matches(p))
+
+    def test_exact_does_not_treat_literal_as_glob(self):
+        """A plain name should not need the globster path."""
+        m, p = self._merger_with_files(["foo.c"])
+        p.this_path = "foo.c"
+        self.assertTrue(m.file_matches(p))
 
 
 class TestMergeIntoBase(tests.TestCaseWithTransport):

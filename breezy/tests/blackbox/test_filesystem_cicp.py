@@ -221,7 +221,7 @@ lowercaseparent/lowercase is already versioned.
             self,
             """
             $ brz mv camelcaseparent NewCamelCaseParent
-            CamelCaseParent => NewCamelCaseParent
+            CamelCaseParent/ => NewCamelCaseParent/
             """,
         )
 

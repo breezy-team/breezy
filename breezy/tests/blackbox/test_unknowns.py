@@ -33,7 +33,7 @@ class TestUnknowns(TestCaseWithTransport):
 
         # multiple unknown files, including one with a space in its name
         self.build_tree(["b", "c", "d e"])
-        self.assertEqual(self.run_bzr("unknowns")[0], 'a\nb\nc\n"d e"\n')
+        self.assertEqual(self.run_bzr("unknowns")[0], "a\nb\nc\nd e\n")
 
         # after add, file no longer shown
         tree.add(["a", "d e"])

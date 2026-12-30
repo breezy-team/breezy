@@ -3277,6 +3277,20 @@ may be provided by plugins.
 option_registry.register_lazy("mail_client", "breezy.mail_client", "opt_mail_client")
 option_registry.register(
     Option(
+        "merge.show_base",
+        default=False,
+        from_unicode=bool_from_store,
+        help="""\
+Default for ``brz merge --show-base``.
+
+When true, text conflicts include the base-revision contents in
+addition to THIS and OTHER.  Pass ``--no-show-base`` to override on
+a single command.
+""",
+    )
+)
+option_registry.register(
+    Option(
         "output_encoding",
         help="Unicode encoding for output (terminal encoding if not specified).",
     )
@@ -3354,6 +3368,22 @@ Flush repository changes onto physical disk?
 If true (default), repository changes are flushed through the OS buffers
 to physical disk.  This is somewhat slower, but means data should not be
 lost if the machine crashes.  See also dirstate.fdatasync.
+""",
+    )
+)
+option_registry.register(
+    Option(
+        "repository.autopack",
+        default=True,
+        from_unicode=bool_from_store,
+        help="""\
+Automatically pack repositories after many writes?
+
+If true (default), bzr pack-format repositories autopack once the pack
+count grows beyond a size-dependent threshold.  Setting this to false
+on slow or dumb transports (sftp over a thin uplink, for example)
+avoids lengthy repacks during ``brz commit``.  Autopacking can still
+be triggered manually with ``brz pack``.
 """,
     )
 )
@@ -4422,6 +4452,15 @@ class LocationMatcher(SectionMatcher):
         _url, params = urlutils.split_segment_parameters(location)
         if location.startswith("file://"):
             location = urlutils.local_path_from_url(location)
+        else:
+            # Normalise percent-encoded sequences so that section headers
+            # like ``[sftp://host/~foo]`` match a branch at
+            # ``sftp://host/%7Efoo``.  Keep the scheme as-is so
+            # ``local_path_from_url`` would still do the right thing above.
+            try:
+                location = urlutils.unescape(location)
+            except urlutils.InvalidURL:
+                pass
         self.location = location
         branch_name = params.get("branch")
         if branch_name is None:
@@ -5058,7 +5097,12 @@ class cmd_config(commands.Command):
         # http://pad.lv/788991 -- vila 20101115
         CommandOption(
             "scope",
-            help="Reduce the scope to the specified configuration file.",
+            help=(
+                "Reduce the scope to the specified configuration file. "
+                "One of 'breezy' (global config), 'locations' (location-"
+                "matched user config) or 'branch' (current branch's "
+                "branch.conf)."
+            ),
             type=str,
         ),
         CommandOption(

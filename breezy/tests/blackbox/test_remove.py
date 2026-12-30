@@ -144,6 +144,15 @@ class TestRemove(TestCaseWithTransport):
         # missing files unversioned
         self.assertNotInWorkingTree("linkname", tree=tree)
 
+    def test_rm_backslash_filename(self):
+        """``brz rm`` on a file whose name is a single backslash should not crash."""
+        if sys.platform == "win32":
+            self.skipTest("backslashes aren't valid filenames on Windows")
+        self._make_tree_and_add(["\\"])
+        self.run_bzr("commit -m 'added backslash'")
+        self.run_bzr("rm \\\\")
+        self.assertFilesDeleted(["\\"])
+
     def test_rm_one_file(self):
         self._make_tree_and_add([a])
         self.run_bzr("commit -m 'added a'")
@@ -172,7 +181,16 @@ class TestRemove(TestCaseWithTransport):
     def test_remove_invalid_files(self):
         self.build_tree(files)
         self.make_branch_and_tree(".")
-        self.run_bzr(["remove", ".", "xyz", "abc/def"])
+        self.run_bzr(["remove", "xyz", "abc/def"])
+
+    def test_remove_root(self):
+        self._make_tree_and_add([a, b])
+        self.run_bzr_error(["brz: ERROR: can not remove root of branch"], "rm .")
+        self.run_bzr_error(
+            ["brz: ERROR: can not remove root of branch"], "rm ..", working_dir="b"
+        )
+        self.assertInWorkingTree(a)
+        self.assertPathExists(a)
 
     def test_remove_unversioned_files(self):
         self.build_tree(files)

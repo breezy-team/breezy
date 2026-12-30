@@ -48,6 +48,7 @@ def send(
     body,
     to_file,
     strict=None,
+    overwrite=False,
 ):
     """Send a merge request from a branch to a target branch.
 
@@ -191,6 +192,13 @@ def send(
             submit_branch,
         )
         if output is None:
+            if directive.multiple_output_files:
+                raise errors.CommandError(
+                    gettext(
+                        "This format uses more than one output file, which can "
+                        "not be mailed. Use --output to specify a directory."
+                    )
+                )
             directive.compose_merge_request(mail_client, mail_to, body, branch, tree)
         else:
             if directive.multiple_output_files:
@@ -205,10 +213,29 @@ def send(
                     os.mkdir(output, 0o755)
                 for filename, lines in directive.to_files():
                     path = os.path.join(output, filename)
+                    if not overwrite and os.path.exists(path):
+                        raise errors.CommandError(
+                            gettext(
+                                "Output file %s already exists; "
+                                "pass --overwrite to replace it."
+                            )
+                            % path
+                        )
                     with open(path, "wb") as outfile:
                         outfile.writelines(lines)
             else:
-                outfile = to_file if output == "-" else open(output, "wb")
+                if output == "-":
+                    outfile = to_file
+                else:
+                    if not overwrite and os.path.exists(output):
+                        raise errors.CommandError(
+                            gettext(
+                                "Output file %s already exists; "
+                                "pass --overwrite to replace it."
+                            )
+                            % output
+                        )
+                    outfile = open(output, "wb")
                 try:
                     outfile.writelines(directive.to_lines())
                 finally:

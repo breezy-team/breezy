@@ -22,6 +22,7 @@ For concrete class tests see this file, and for meta-branch tests
 also see this file.
 """
 
+import shutil
 from io import StringIO
 
 from .. import bedding, config, controldir, errors, tests, trace, urlutils
@@ -41,6 +42,30 @@ class TestErrors(tests.TestCase):
             "You will need to upgrade the branch to permit branch stacking.",
             str(error),
         )
+
+
+class TestDefaultBindUnbind(tests.TestCase):
+    """The default ``bind``/``unbind`` should fail with consistent errors.
+
+    Formats that do not support binding used to have ``bind()`` raise
+    ``BindingUnsupported`` but ``unbind()`` raise ``UpgradeRequired``.  The
+    latter sends users looking for ``brz upgrade``, when the real tool is
+    ``brz reconfigure``.  Bug 716006.
+    """
+
+    def test_default_unbind_raises_binding_unsupported(self):
+        class _Stub:
+            user_url = "file:///stub/"
+
+        unbind = _mod_branch.Branch.unbind
+        self.assertRaises(_mod_branch.BindingUnsupported, unbind, _Stub())
+
+    def test_default_bind_raises_binding_unsupported(self):
+        class _Stub:
+            user_url = "file:///stub/"
+
+        bind = _mod_branch.Branch.bind
+        self.assertRaises(_mod_branch.BindingUnsupported, bind, _Stub(), None)
 
 
 class TestDefaultFormat(tests.TestCase):
@@ -443,6 +468,27 @@ class TestBranch7(TestBranch67, tests.TestCaseWithTransport):
         revid = target.commit("foo")
         self.assertTrue(branch.repository.has_revision(revid))
 
+    def test_missing_fallback_mentions_stacked_branch(self):
+        """When the stacked-on branch cannot be opened, the error should
+        name the dependent branch so the user knows where the reference
+        comes from.
+        """
+        stacked = self.make_branch("stacked", format=self.get_format_name())
+        target = self.make_branch_and_tree("target", format=self.get_format_name())
+        stacked.set_stacked_on_url(target.branch.base)
+        stacked_url = stacked.user_url
+        target_url = target.branch.user_url
+        shutil.rmtree("target")
+        exc = self.assertRaises(errors.NotBranchError, stacked.controldir.open_branch)
+        self.assertEqual(
+            'Not a branch: "{}": branch {} is stacked on this location, '
+            "but it is missing (it may have been renamed or deleted).".format(
+                urlutils.unescape_for_display(target_url, "ascii"),
+                stacked_url,
+            ),
+            str(exc),
+        )
+
 
 class BzrBranch8(tests.TestCaseWithTransport):
     def make_branch(self, location, format=None):
@@ -718,6 +764,36 @@ class TestPullResult(tests.TestCase):
         r = _mod_branch.PullResult()
         r.old_revid = b"old-revid"
         r.old_revno = 10
+        r.new_revid = b"new-revid"
+        r.new_revno = 20
+        f = StringIO()
+        r.report(f)
+        self.assertEqual("Now on revision 20 (10 new revisions).\n", f.getvalue())
+
+    def test_report_changed_single(self):
+        r = _mod_branch.PullResult()
+        r.old_revid = b"old-revid"
+        r.old_revno = 10
+        r.new_revid = b"new-revid"
+        r.new_revno = 11
+        f = StringIO()
+        r.report(f)
+        self.assertEqual("Now on revision 11 (1 new revision).\n", f.getvalue())
+
+    def test_report_changed_non_positive(self):
+        r = _mod_branch.PullResult()
+        r.old_revid = b"old-revid"
+        r.old_revno = 10
+        r.new_revid = b"new-revid"
+        r.new_revno = 5
+        f = StringIO()
+        r.report(f)
+        self.assertEqual("Now on revision 5.\n", f.getvalue())
+
+    def test_report_changed_no_old_revno(self):
+        r = _mod_branch.PullResult()
+        r.old_revid = b"old-revid"
+        r.old_revno = None
         r.new_revid = b"new-revid"
         r.new_revno = 20
         f = StringIO()

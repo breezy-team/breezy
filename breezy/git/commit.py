@@ -17,8 +17,9 @@
 
 """Support for committing in native Git working trees."""
 
-from dulwich.index import commit_tree, read_submodule_head
+from dulwich.index import commit_tree
 from dulwich.objects import Blob, Commit
+from dulwich.signature import SIGNATURE_FORMAT_OPENPGP, get_signature_vendor
 
 from .. import bugtracker, gpg, osutils, trace
 from .. import config as _mod_config
@@ -139,8 +140,9 @@ class GitCommitBuilder(CommitBuilder):
                 entry.symlink_target = symlink_target
                 st = None
             elif change.kind[1] == "tree-reference":
-                sha = read_submodule_head(workingtree.abspath(change.path[1]))
+                # This is in the index if the submodule is not checked out.
                 reference_revision = workingtree.get_reference_revision(change.path[1])
+                sha = self.repository.lookup_bzr_revision_id(reference_revision)[0]
                 entry.reference_revision = reference_revision
                 st = None
             else:
@@ -253,9 +255,8 @@ class GitCommitBuilder(CommitBuilder):
             _mod_config.SIGN_ALWAYS,
             _mod_config.SIGN_WHEN_POSSIBLE,
         ):
-            strategy = gpg.GPGStrategy(self._config_stack)
             try:
-                c.gpgsig = strategy.sign(c.as_raw_string(), gpg.MODE_DETACH)
+                c.gpgsig = self._sign(c.as_raw_string())
             except gpg.GpgNotInstalled as e:
                 if create_signatures == _mod_config.SIGN_WHEN_POSSIBLE:
                     trace.note("skipping commit signature: %s", e)
@@ -270,6 +271,20 @@ class GitCommitBuilder(CommitBuilder):
         self.repository.commit_write_group()
         self._new_revision_id = self._mapping.revision_id_foreign_to_bzr(c.id)
         return self._new_revision_id
+
+    def _sign(self, data):
+        signature_format = self._config_stack.get("git.signature_format")
+        if signature_format == SIGNATURE_FORMAT_OPENPGP:
+            strategy = gpg.GPGStrategy(self._config_stack)
+            return strategy.sign(data, gpg.MODE_DETACH)
+        keyid = self._config_stack.get("gpg_signing_key")
+        if keyid == "default":
+            keyid = None
+        vendor = get_signature_vendor(
+            format=signature_format,
+            config=self.repository._git.get_config_stack(),
+        )
+        return vendor.sign(data, keyid=keyid)
 
     def abort(self):
         """Abort the commit process.

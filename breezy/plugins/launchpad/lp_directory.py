@@ -83,7 +83,7 @@ def _resolve_via_api(path, url, api_base_url=LPNET_SERVICE_ROOT):
         )
 
 
-def _resolve(url, _lp_login=None):
+def _resolve(url, _lp_login=None, *, purpose=None):
     """Resolve the base URL for this transport."""
     scheme, netloc, path, query, fragment = urlsplit(url)
     if scheme == "lp" and netloc:
@@ -102,26 +102,49 @@ def _resolve(url, _lp_login=None):
     if debug.debug_flag_enabled("launchpad"):
         trace.mutter("resolve_lp_path(%r) == %r", url, result)
 
-    _warned_login = False
-    for url in result["urls"]:
-        scheme, netloc, path, query, fragment = urlsplit(url)
+    skipped_login_required = False
+    for candidate in result["urls"]:
+        scheme, netloc, path, query, fragment = urlsplit(candidate)
         if _requires_launchpad_login(scheme, netloc, path, query, fragment):
             # Only accept launchpad.net bzr+ssh URLs if we know
             # the user's Launchpad login:
             if _lp_login is not None:
-                break
-            if _lp_login is None:
-                if not _warned_login:
-                    trace.warning(
-                        "You have not informed brz of your Launchpad ID, and you must do this to\n"
-                        'write to Launchpad or access private data.  See "brz help launchpad-login".'
-                    )
-                    _warned_login = True
-        else:
-            break
-    else:
-        raise InvalidURL(path=url, extra="no supported schemes")
-    return url
+                return candidate
+            skipped_login_required = True
+            continue
+        if skipped_login_required and purpose == "write":
+            continue
+        if purpose is None:
+            # An HTTP(S) Git URL provides anonymous access. If the repository
+            # is private, the user may need to configure a login to use SSH.
+            if scheme in ("http", "https") and _lp_login is None:
+                trace.note(
+                    "Using anonymous HTTP(S) access to Launchpad. If you get a "
+                    '"Not a branch" error for a private repository, try '
+                    '"brz launchpad-login YOUR_ID" to use SSH.'
+                )
+            elif skipped_login_required:
+                trace.note(
+                    f'Using read-only {scheme} access; set a Launchpad ID with "brz launchpad-login" to push.'
+                )
+        return candidate
+    if skipped_login_required and purpose == "write":
+        raise InvalidURL(
+            path=url,
+            extra='Set a Launchpad ID with "brz launchpad-login" to push.',
+        )
+    # If all returned URLs needed a login, be explicit so the user knows
+    # the fix is ``brz launchpad-login`` rather than some transport
+    # misconfiguration.
+    if skipped_login_required:
+        raise InvalidURL(
+            path=url,
+            extra=(
+                "all URLs for this Launchpad resource require a login; "
+                'run "brz launchpad-login" to set your Launchpad ID'
+            ),
+        )
+    raise InvalidURL(path=url, extra="no supported schemes")
 
 
 class LaunchpadDirectory:
@@ -129,7 +152,7 @@ class LaunchpadDirectory:
 
     def look_up(self, name, url, purpose=None):
         """See DirectoryService.look_up."""
-        return _resolve(url)
+        return _resolve(url, purpose=purpose)
 
 
 def get_test_permutations():

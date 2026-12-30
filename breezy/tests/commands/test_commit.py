@@ -14,9 +14,11 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
+import io
 import os
+import sys
 
-from breezy import branch, builtins, errors
+from breezy import branch, builtins, errors, tests
 from breezy.tests import transport_util
 
 
@@ -67,3 +69,44 @@ class TestCommitWithBoundBranch(transport_util.TestCaseWithConnectionHookedTrans
 
         # it shouldn't open any connections
         self.assertEqual(0, len(self.connections))
+
+
+class TestReadTargetsFile(tests.TestCaseInTempDir):
+    def test_reads_paths_from_file(self):
+        self.build_tree_contents([("targets", b"a\nb\ndir/c\n")])
+        self.assertEqual(
+            ["a", "b", "dir/c"],
+            builtins.read_targets_file("targets"),
+        )
+
+    def test_ignores_blanks_comments_and_crlf(self):
+        self.build_tree_contents(
+            [("targets", b"\n# comment\r\na\r\n\r\n# another\nb\n")]
+        )
+        self.assertEqual(
+            ["a", "b"],
+            builtins.read_targets_file("targets", None),
+        )
+
+    def test_extends_selected_list_without_mutating(self):
+        self.build_tree_contents([("targets", b"b\nc\n")])
+        original = ["a"]
+        result = builtins.read_targets_file("targets", original)
+        self.assertEqual(["a", "b", "c"], result)
+        self.assertEqual(["a"], original)
+
+    def test_reads_stdin_on_dash(self):
+        stream = io.StringIO("# header\na\n\nb\n")
+        self.overrideAttr(sys, "stdin", stream)
+        self.assertEqual(
+            ["x", "a", "b"],
+            builtins.read_targets_file("-", ["x"]),
+        )
+        self.assertFalse(stream.closed)
+
+    def test_missing_file_raises(self):
+        self.assertRaises(
+            FileNotFoundError,
+            builtins.read_targets_file,
+            "does-not-exist",
+        )

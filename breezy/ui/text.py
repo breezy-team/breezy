@@ -73,6 +73,7 @@ class _ChooseUI:
         shortcuts.
         """
         help_list = []
+        self.help_lines = []
         self.alternatives = {}
         choices = choices.split("\n")
         if default is not None and default not in range(0, len(choices)):
@@ -102,6 +103,7 @@ class _ChooseUI:
                 self.alternatives[""] = choice
                 self.alternatives["\r"] = choice
             help_list.append(help)
+            self.help_lines.append("  {} - {}".format(shortcut, name))
 
         self.prompt = f"{msg} ({', '.join(help_list)}): "
 
@@ -138,6 +140,11 @@ class _ChooseUI:
                 self.ui.stderr.write("\n")
                 raise
             choice = choice.lower()
+            if choice == "?":
+                # Print a per-option help list so users don't have to guess
+                # what each letter means.
+                self.ui.stderr.write("\n".join(self.help_lines) + "\n")
+                continue
             if choice not in self.alternatives:
                 # Not a valid choice, keep on asking.
                 continue
@@ -188,6 +195,13 @@ class TextUIFactory(UIFactory):
         self.stdout = _wrap_out_stream(self.raw_stdout)
         self.raw_stderr = _unwrap_stream(self.stderr)
         self.stderr = _wrap_out_stream(self.raw_stderr)
+
+    def can_prompt(self):
+        """Return whether this UI's input stream is a terminal."""
+        try:
+            return bool(_unwrap_stream(self.stdin).isatty())
+        except (AttributeError, ValueError):
+            return False
 
     def choose(self, msg, choices, default=None):
         r"""Prompt the user for a list of alternatives.

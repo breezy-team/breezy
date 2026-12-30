@@ -185,4 +185,39 @@ appropriate location::
   $ brz branch bzr+ssh://backup.example.com/var/backup/feature-gui
 
 If there are multiple backups, then change the URL above to restore from the
-other backups.  
+other backups.
+
+
+Protecting against repository corruption
+----------------------------------------
+
+Breezy repositories are append-only and transactional: each write
+lands in a pack file and the pack-names index is only updated once
+the pack has been fully written and fsync'd.  A truncated or
+interrupted write leaves an orphan pack on disk but does not corrupt
+the branch, so discarding incomplete packs under
+``.bzr/repository/obsolete_packs/`` is safe.
+
+To catch corruption that does slip in -- most often from underlying
+hardware or filesystem problems -- run::
+
+  $ brz check
+
+in the repository or branch root.  ``brz check`` recomputes hashes
+for every revision, inventory, and text, and reports any mismatch.
+The check is read-only, so it can run against a live branch.
+Related commands:
+
+* ``brz reconcile`` recomputes the derived indexes (revision history,
+  inventory parents) that ``brz check`` relies on; run it if
+  ``brz check`` reports graph inconsistencies.
+* ``brz pack`` combines small pack files into one.  It is not
+  required for correctness but makes ``brz check`` faster on
+  repositories with many packs.
+
+For long-lived shared repositories we recommend scheduling
+``brz check`` as part of the same cron job that performs backups: a
+checksum failure detected immediately after a backup gives a good
+chance of recovering from the previous day's known-good snapshot
+instead of propagating corruption forward.
+

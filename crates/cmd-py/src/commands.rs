@@ -735,15 +735,18 @@ impl CommandRegistry {
             .register_class(cmd, decorate, overridden.as_ref())
     }
 
-    /// Register a command without importing its module until it is used.
+    /// Register a command without importing its module until it is used,
+    /// replacing an existing command of the same name if `override` is set.
+    #[pyo3(signature = (command_name, aliases, module_name, r#override=false))]
     fn register_lazy(
         &self,
         command_name: &str,
         aliases: Vec<String>,
         module_name: &str,
+        r#override: bool,
     ) -> PyResult<()> {
         self.table
-            .register_lazy(command_name, aliases, module_name)
+            .register_lazy(command_name, aliases, module_name, r#override)
             .map_err(|e| pyo3::exceptions::PyKeyError::new_err(e.to_string()))
     }
 

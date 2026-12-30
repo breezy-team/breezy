@@ -18,6 +18,7 @@
 """Black-box tests for bzr-git."""
 
 import os
+import shutil
 
 from dulwich.repo import Repo as GitRepo
 
@@ -106,10 +107,7 @@ class TestGitBlackBox(ExternalBase):
 
         _output, error = self.run_bzr(["branch", "gitbranch", "bzrbranch"])
         errlines = error.splitlines(False)
-        self.assertTrue(
-            "Branched 1 revision(s)." in errlines or "Branched 1 revision." in errlines,
-            errlines,
-        )
+        self.assertIn("Branched 1 mainline revision.", errlines)
 
     def test_checkout(self):
         os.mkdir("gitbranch")
@@ -147,6 +145,8 @@ class TestGitBlackBox(ExternalBase):
         self.assertIn("control: Local Git Repository", output)
         self.assertIn("branch: Local Git Branch", output)
         self.assertIn("repository: Git Repository", output)
+        self.assertIn("foreign VCS: git", output)
+        self.assertIn("mapping: git-v1", output)
 
     def test_push_roundtripping(self):
         self.knownFailure("roundtripping is not yet supported")
@@ -167,8 +167,8 @@ class TestGitBlackBox(ExternalBase):
         output, error = self.run_bzr(
             ["push", "-Ocalculate_revnos=no", "-d", "foo", "bla"]
         )
-        self.assertEqual("", output)
-        self.assertContainsRe(error, "Pushed up to revision id git(.*).\n")
+        self.assertContainsRe(output, "^Pushed up to revision id git(.*).\n$")
+        self.assertNotIn("Pushed up to", error)
 
     def test_merge(self):
         self.run_bzr(["init", "--git", "orig"])
@@ -194,12 +194,11 @@ class TestGitBlackBox(ExternalBase):
         self.run_bzr(["merge", "-d", "foo", "foo1"])
         self.run_bzr(["commit", "--unchanged", "-m", "merge", "foo"])
         output, error = self.run_bzr(["push", "--lossy", "-r1.1.1", "-d", "foo", "bla"])
-        self.assertEqual("", output)
+        self.assertEqual("Pushed up to revision 2.\n", output)
         self.assertEqual(
             "Pushing from a Bazaar to a Git repository. For better "
             "performance, push into a Bazaar repository.\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 2.\n",
+            "All changes applied successfully.\n",
             error,
         )
 
@@ -209,22 +208,20 @@ class TestGitBlackBox(ExternalBase):
         self.run_bzr(["commit", "--unchanged", "-m", "bla", "foo"])
         self.run_bzr(["commit", "--unchanged", "-m", "bla", "foo"])
         output, error = self.run_bzr(["push", "--lossy", "-d", "foo", "bla"])
-        self.assertEqual("", output)
+        self.assertEqual("Pushed up to revision 2.\n", output)
         self.assertEqual(
             "Pushing from a Bazaar to a Git repository. For better "
             "performance, push into a Bazaar repository.\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 2.\n",
+            "All changes applied successfully.\n",
             error,
         )
         self.run_bzr(["commit", "--unchanged", "-m", "bla", "foo"])
         output, error = self.run_bzr(["push", "--lossy", "-d", "foo", "bla"])
-        self.assertEqual("", output)
+        self.assertEqual("Pushed up to revision 3.\n", output)
         self.assertEqual(
             "Pushing from a Bazaar to a Git repository. For better "
             "performance, push into a Bazaar repository.\n"
-            "All changes applied successfully.\n"
-            "Pushed up to revision 3.\n",
+            "All changes applied successfully.\n",
             error,
         )
 
@@ -523,6 +520,101 @@ class TestGitBlackBox(ExternalBase):
         self.assertEqual(err, "")
 
 
+class BzrIntoGitTests(ExternalBase):
+    def setUp(self):
+        super().setUp()
+        bzr_tree = self.make_branch_and_tree("bzr", format="bzr")
+        bzr_tree.commit("in bzr")
+        git_tree = self.make_branch_and_tree("git", format="git")
+        git_tree.commit("in git")
+
+    def assertLossyError(self, command):
+        self.run_bzr_error(
+            [
+                "brz: ERROR: It is not possible to losslessly copy revisions "
+                "from .*/bzr/ to .*/git/,branch=master\\.\n$"
+            ],
+            command,
+            working_dir="git",
+        )
+
+    def test_merge(self):
+        self.assertLossyError("merge ../bzr")
+
+    def test_pull(self):
+        self.assertLossyError("pull --overwrite ../bzr")
+
+
+class DirectoryToFileTests(ExternalBase):
+    def setUp(self):
+        super().setUp()
+        self.tree = self.make_branch_and_tree(".", format="git")
+        self.build_tree(["d/", "d/f", "g"])
+        self.tree.add(["d", "d/f", "g"])
+        self.tree.commit("initial")
+        shutil.rmtree("d")
+        self.build_tree(["d"])
+
+    def test_status(self):
+        out, err = self.run_bzr("status --short")
+        self.assertEqual("?   d\n-D  d/\n-D  d/f\n", out)
+        self.assertEqual("", err)
+
+    def test_commit_unversioned(self):
+        self.tree.commit("remove d/f")
+        basis = self.tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual({"", "g"}, set(basis.all_versioned_paths()))
+
+    def test_commit_added(self):
+        self.tree.add(["d"])
+        self.tree.commit("replace d")
+        basis = self.tree.basis_tree()
+        with basis.lock_read():
+            self.assertEqual({"", "d", "g"}, set(basis.all_versioned_paths()))
+            self.assertEqual("file", basis.kind("d"))
+        self.assertEqual([b"d", b"g"], sorted(GitRepo(".").open_index()))
+
+
+class SendTests(ExternalBase):
+    def test_mail(self):
+        parent = self.make_branch_and_tree("parent", format="git")
+        parent.commit("initial commit")
+        tree = parent.controldir.sprout("branch").open_workingtree()
+        tree.commit("last commit")
+        self.run_bzr_error(
+            [
+                r"This format uses more than one output file, which can "
+                r"not be mailed\. Use --output to specify a directory\."
+            ],
+            ["send", "-f", "branch", "--format=git", "parent"],
+        )
+
+    def test_existing_git_patch_requires_overwrite(self):
+        parent = self.make_branch_and_tree("parent", format="git")
+        parent.commit("initial commit")
+        tree = parent.controldir.sprout("branch").open_workingtree()
+        self.build_tree_contents([("branch/file", b"new content\n")])
+        tree.add("file")
+        tree.commit("last commit")
+
+        command = ["send", "-f", "branch", "--format=git", "-o", "patches", "parent"]
+        path = "patches/0001-last-commit.patch"
+        self.build_tree_contents([("patches/",), (path, b"existing patch")])
+        self.run_bzr_error(
+            [
+                r"Output file patches[/\\]0001-last-commit\.patch already exists; "
+                r"pass --overwrite to replace it\."
+            ],
+            command,
+        )
+        self.assertFileEqual(b"existing patch", path)
+
+        self.run_bzr(command + ["--overwrite"])
+        with open(path, "rb") as patch_file:
+            self.assertIn(b"+new content\n", patch_file.read())
+
+
 class ShallowTests(ExternalBase):
     def setUp(self):
         super().setUp()
@@ -639,6 +731,34 @@ class SwitchTests(ExternalBase):
         target_subtree = WorkingTree.open("target/subtree")
         self.assertTreesEqual(orig, target)
         self.assertTreesEqual(subtree, target_subtree)
+
+    def test_export_nested_after_branch(self):
+        orig = self.make_branch_and_tree("source", format="git")
+        subtree = self.make_branch_and_tree("lib", format="git")
+        self.build_tree(["lib/a"])
+        subtree.add(["a"])
+        subtree.commit("add subtree contents")
+        self.build_tree(["source/web/"])
+        nested = subtree.controldir.sprout("source/web/lib").open_workingtree()
+        self.build_tree_contents(
+            [
+                (
+                    "source/.gitmodules",
+                    """\
+[submodule "some name"]
+    path = web/lib
+    url = {}
+""".format(subtree.user_url),
+                )
+            ]
+        )
+        orig.add_reference(nested)
+        orig.add([".gitmodules"])
+        orig.commit("add subtree", recursive=None)
+
+        self.run_bzr("branch source target")
+        self.run_bzr("export --recurse-nested out target")
+        self.assertFileEqual(b"contents of lib/a\n", "out/web/lib/a")
 
     def test_branch_with_nested_tree_scp_url(self):
         import dulwich.client

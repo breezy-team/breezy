@@ -253,7 +253,9 @@ def show_tree_status(
                 prefix = "X  " if short else " "
                 to_file.write(f"{prefix} {nonexistent}\n")
             if new_is_working_tree and show_pending:
-                show_pending_merges(new, to_file, short, verbose=verbose)
+                show_pending_merges(
+                    new, to_file, short, verbose=verbose, show_ids=show_ids
+                )
             if nonexistents:
                 raise errors.PathsDoNotExist(nonexistents)
             for hook in hooks["post_status"]:
@@ -298,8 +300,13 @@ def _get_sorted_revisions(tip_revision, revision_ids, parent_map):
     return sorter.iter_topo_order()
 
 
-def show_pending_merges(new, to_file, short=False, verbose=False):
-    """Write out a display of pending merges in a working tree."""
+def show_pending_merges(new, to_file, short=False, verbose=False, show_ids=False):
+    """Write out a display of pending merges in a working tree.
+
+    :param show_ids: if True, prefix each entry with its revision id so
+        ``status --show-ids`` reflects the pending merge tips too
+       .
+    """
     parents = new.get_parent_ids()
     if len(parents) < 2:
         return
@@ -318,6 +325,8 @@ def show_pending_merges(new, to_file, short=False, verbose=False):
     def show_log_message(rev, prefix):
         width = term_width if term_width is None else term_width - len(prefix)
         log_message = log_formatter.log_string(None, rev, width, prefix=prefix)
+        if show_ids:
+            log_message += " " + rev.revision_id.decode("utf-8")
         to_file.write(log_message + "\n")
 
     pending = parents[1:]
@@ -390,8 +399,8 @@ def _filter_nonexistent(orig_paths, old_tree, new_tree):
     mutter("check paths: %r", orig_paths)
     if not orig_paths:
         return orig_paths, []
-    s = old_tree.filter_unversioned_files(orig_paths)
-    s = new_tree.filter_unversioned_files(s)
+    s = old_tree.unversioned_paths(orig_paths)
+    s = new_tree.unversioned_paths(s)
     nonexistent = [path for path in s if not new_tree.has_filename(path)]
     remaining = [path for path in orig_paths if path not in nonexistent]
     # Sorting the 'remaining' list doesn't have much effect in

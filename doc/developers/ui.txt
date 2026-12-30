@@ -121,13 +121,11 @@ The user should call `finish` on the `ProgressTask` when the logical
 operation has finished, so it can be removed from the stack.
 
 Progress tasks have a complex relationship with generators: it's a very
-good place to use them, but because python2.4 does not allow ``finally``
-blocks in generators it's hard to clean them up properly.  In this case
-it's probably better to have the code calling the generator allocate a
-progress task for its use and then call `finalize` when it's done, which
-will close it if it was not already closed.  The generator should also
-finish the progress task when it exits, because it may otherwise be a long
-time until the finally block runs.
+good place to use them, but it can be hard to clean them up properly if
+the caller iterates only part of a generator.  In that case have the
+calling code allocate a progress task and call `finalize` when it's
+done, which will close it if it was not already closed.  The generator
+should also finish the progress task when it exits.
 
 
 Message guidelines

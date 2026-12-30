@@ -89,6 +89,7 @@ def _help_commands_to_text(topic):
                 subsequent_indent=indent,
                 width=width,
                 break_long_words=False,
+                break_on_hyphens=False,
             )
         )
     return "".join(out)

@@ -242,7 +242,16 @@ pub fn command_listing(py: Python<'_>, hidden: bool) -> PyResult<(Vec<String>, u
 
     let mut summaries = Vec::new();
     for name in names {
-        let cmd = commands.call_method1("get_cmd_object", (&name,))?;
+        let cmd = match commands.call_method1("get_cmd_object", (&name,)) {
+            Ok(cmd) => cmd,
+            // A plugin lazily registered this command but failed to import at
+            // look-up time. Log and skip it so the whole listing still renders.
+            Err(e) if e.is_instance_of::<pyo3::exceptions::PyImportError>(py) => {
+                log::debug!(target: "brz", "Skipping {name} in help listing: {e}");
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         if cmd.getattr("hidden")?.is_truthy()? != hidden {
             continue;
         }

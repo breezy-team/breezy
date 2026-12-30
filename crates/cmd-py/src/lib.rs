@@ -140,6 +140,12 @@ fn _config_dir() -> PyResult<(String, String)> {
 }
 
 #[pyfunction]
+fn _breezy_config_dir() -> PyResult<String> {
+    let path = breezy::bedding::breezy_config_dir()?;
+    path_to_forward_string(&path, "config directory")
+}
+
+#[pyfunction]
 fn bazaar_config_dir() -> PyResult<String> {
     let path = breezy::bedding::bazaar_config_dir()?;
     path_to_forward_string(&path, "bazaar config directory")
@@ -961,6 +967,11 @@ impl PyHookPoint {
         self.callbacks
             .uninstall(label.as_deref())
             .map_err(|e| pyo3::exceptions::PyKeyError::new_err(e.to_string()))
+    }
+
+    /// Uninstall all callbacks.
+    fn clear(&self) {
+        self.callbacks.clear()
     }
 
     fn __iter__(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
@@ -1852,6 +1863,7 @@ fn _cmd_rs(py: Python, m: &Bound<PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(config_dir, m)?)?;
     m.add_function(wrap_pyfunction!(bazaar_config_dir, m)?)?;
     m.add_function(wrap_pyfunction!(_config_dir, m)?)?;
+    m.add_function(wrap_pyfunction!(_breezy_config_dir, m)?)?;
     m.add_function(wrap_pyfunction!(config_path, m)?)?;
     m.add_function(wrap_pyfunction!(locations_config_path, m)?)?;
     m.add_function(wrap_pyfunction!(authentication_config_path, m)?)?;

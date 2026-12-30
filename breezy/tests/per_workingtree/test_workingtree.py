@@ -16,9 +16,9 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
-import contextlib
 import errno
 import os
+import sys
 from io import StringIO
 
 from bzrformats.inventory import Inventory
@@ -26,7 +26,17 @@ from dromedary import errors as transport_errors
 from dromedary.errors import NoSuchFile
 
 from ... import branch as _mod_branch
-from ... import config, controldir, errors, merge, osutils, tests, trace, urlutils
+from ... import (
+    config,
+    controldir,
+    errors,
+    merge,
+    osutils,
+    symbol_versioning,
+    tests,
+    trace,
+    urlutils,
+)
 from ... import revision as _mod_revision
 from ...bzr import bzrdir
 from ...bzr.conflicts import ConflictList, ContentsConflict, TextConflict
@@ -158,6 +168,20 @@ class TestWorkingTree(TestCaseWithWorkingTree):
                 (result[0][0], result[0][1], result[0][2]),
             )
 
+    def test_list_files_dir_replaced_by_file(self):
+        tree = self.make_branch_and_tree("tree")
+        self.build_tree(["tree/d/", "tree/d/f"])
+        tree.add(["d", "d/f"])
+        tree.commit("initial")
+        osutils.rmtree("tree/d")
+        self.build_tree(["tree/d"])
+        with tree.lock_read():
+            result = [(path, v, kind) for path, v, kind, _ie in tree.list_files()]
+        if tree.has_versioned_directories():
+            self.assertEqual([("d", "V", "file")], result)
+        else:
+            self.assertEqual([("d", "?", "file")], result)
+
     def test_get_config_stack(self):
         # Smoke test that all working trees succeed getting a config
         wt = self.make_branch_and_tree(".")
@@ -260,6 +284,20 @@ class TestWorkingTree(TestCaseWithWorkingTree):
         tree.remove("hello.txt")
         tree.revert(["hello.txt"])
         self.assertPathExists("hello.txt")
+
+    def test_revert_missing_tree_reference(self):
+        tree = self.make_branch_and_tree("tree")
+        if not tree.supports_tree_reference():
+            raise TestNotApplicable("Tree format does not support references")
+        subtree = self.make_branch_and_tree("tree/subtree")
+        sub_revid = subtree.commit("subtree")
+        tree.add_reference(subtree)
+        tree.commit("added subtree")
+        osutils.rmtree("tree/subtree")
+        tree.revert()
+        with tree.lock_read():
+            self.assertEqual(["subtree"], list(tree.iter_references()))
+            self.assertEqual(sub_revid, tree.get_reference_revision("subtree"))
 
     def test_versioned_files_not_unknown(self):
         tree = self.make_branch_and_tree(".")
@@ -952,8 +990,7 @@ class TestWorkingTree(TestCaseWithWorkingTree):
             else:
                 self.skipTest("format does not support versioning directories")
 
-    def test_filter_unversioned_files(self):
-        # smoke test for filter_unversioned_files
+    def test_unversioned_paths(self):
         tree = self.make_branch_and_tree(".")
         paths = [
             "here-and-versioned",
@@ -969,7 +1006,30 @@ class TestWorkingTree(TestCaseWithWorkingTree):
         self.addCleanup(tree.unlock)
         self.assertEqual(
             {"not-here-and-not-versioned", "here-and-not-versioned"},
-            tree.filter_unversioned_files(paths),
+            tree.unversioned_paths(paths),
+        )
+
+    def test_filter_unversioned_files(self):
+        tree = self.make_branch_and_tree(".")
+        paths = [
+            "here-and-versioned",
+            "here-and-not-versioned",
+            "not-here-and-versioned",
+            "not-here-and-not-versioned",
+        ]
+        tree.add(
+            ["here-and-versioned", "not-here-and-versioned"], kinds=["file", "file"]
+        )
+        self.build_tree(["here-and-versioned", "here-and-not-versioned"])
+        tree.lock_read()
+        self.addCleanup(tree.unlock)
+        self.assertEqual(
+            {"not-here-and-not-versioned", "here-and-not-versioned"},
+            self.applyDeprecated(
+                symbol_versioning.deprecated_in((3, 3, 27)),
+                tree.filter_unversioned_files,
+                paths,
+            ),
         )
 
     def test_detect_real_kind(self):
@@ -1126,13 +1186,19 @@ class TestWorkingTree(TestCaseWithWorkingTree):
 
         os.link = fake_link
         try:
-            # Hard-link support is optional, so supplying hardlink=True may
-            # or may not raise an exception.  But if it does, it must be
-            # HardLinkNotSupported
-            with contextlib.suppress(errors.HardLinkNotSupported):
-                source.controldir.sprout(
+            # ``--hardlink`` should now fall back to copying when hard
+            # links aren't supported, so sprout should succeed rather
+            # than raising.  (Some working tree formats may still raise
+            # HardLinkNotSupported if they don't go through build_tree.)
+            try:
+                target = source.controldir.sprout(
                     "target", accelerator_tree=source, hardlink=True
                 )
+            except errors.HardLinkNotSupported:
+                return
+            # The file was copied, not hard-linked, so still present.
+            wt = target.open_workingtree()
+            self.assertTrue(wt.is_versioned("file"))
         finally:
             os.link = real_os_link
 
@@ -1266,6 +1332,8 @@ class TestIllegalPaths(TestCaseWithWorkingTree):
         if osutils.normalizes_filenames():
             # You *can't* create an illegal filename on OSX.
             raise tests.TestNotApplicable("OSX normalizes filenames")
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable("Windows filenames are Unicode")
         self.requireFeature(features.UTF8Filesystem)
         # We require a UTF8 filesystem, because otherwise we would need to get
         # tricky to figure out how to create an illegal filename.

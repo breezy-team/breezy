@@ -296,3 +296,38 @@ class TestSMTPConnection(tests.TestCaseInTempDir):
             smtp_connection.SMTPConnection(config.MemoryStack(b"")).send_email,
             msg,
         )
+
+
+class AuthRequiredSMTPFactory(StubSMTPFactory):
+    """Fake SMTP server that rejects ``sendmail`` with 530."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # ehlo advertises STARTTLS to make _connect happy.
+        self._smtp_features = ["starttls"]
+
+    def login(self, user, password):
+        # not used in the 530 path
+        pass
+
+    def sendmail(self, from_email, to_emails, data):
+        import smtplib
+
+        raise smtplib.SMTPResponseException(530, "Authentication Required")
+
+
+class TestSMTPConnectionSendEmail(tests.TestCase):
+    def test_530_without_username_raises_authentication_required(self):
+        factory = AuthRequiredSMTPFactory()
+        conn = smtp_connection.SMTPConnection(
+            config.MemoryStack(b""), _smtp_factory=factory
+        )
+        msg = email_message.EmailMessage(
+            "from@example.com", "to@example.com", "subject"
+        )
+        exc = self.assertRaises(
+            smtp_connection.SMTPAuthenticationRequired, conn.send_email, msg
+        )
+        self.assertEqual(
+            "SMTP authentication required: 530 Authentication Required", str(exc)
+        )

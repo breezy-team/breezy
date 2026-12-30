@@ -568,7 +568,7 @@ def _cicp_canonical_relpath(base, path):
             break
         for entry in next_entries:
             if lbit == entry.name.lower():
-                current = entry.path
+                current = pathjoin(current, entry.name)
                 break
         else:
             # got to the end, nothing matched, so we just return the
@@ -816,7 +816,8 @@ def walkdirs(top, prefix="", fsdecode=os.fsdecode):
         try:
             for entry in os.scandir(top):
                 name = fsdecode(entry.name)
-                statvalue = entry.stat(follow_symlinks=False)
+                # DirEntry.stat() omits the inode and device on Windows.
+                statvalue = os.lstat(entry.path)
                 kind = file_kind_from_stat_mode(statvalue.st_mode)
                 # ``DirEntry.path`` uses the platform separator. Breezy
                 # treats the relpath portion as POSIX-style throughout, so

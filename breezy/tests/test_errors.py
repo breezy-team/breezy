@@ -18,6 +18,7 @@
 
 import inspect
 import re
+import sys
 
 from bzrformats.inventory import NoSuchId
 from dromedary import errors as transport_errors
@@ -52,6 +53,71 @@ class TestErrors(tests.TestCase):
                     True,
                     ('"message" not allowed in "errors.{}._fmt"'.format(c.__name__)),
                 )
+
+    def test_paths_not_versioned_singular(self):
+        err = errors.PathsNotVersionedError(["foo"])
+        self.assertEqual("Path is not versioned: foo", str(err))
+
+    def test_paths_not_versioned_plural(self):
+        err = errors.PathsNotVersionedError(["foo", "bar"])
+        self.assertEqual("Paths are not versioned: foo bar", str(err))
+
+    def test_lock_contention_translates_eagain(self):
+        """An ``[Errno 11]`` OSError becomes a human-readable hint."""
+        import errno as _errno
+
+        err = errors.LockContention(
+            "/path/to/tree/.bzr/dirstate",
+            OSError(_errno.EAGAIN, "Resource temporarily unavailable"),
+        )
+        self.assertEqual(
+            'Could not acquire lock "/path/to/tree/.bzr/dirstate": '
+            "another brz process is holding this lock.\n"
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(err),
+        )
+
+    def test_lock_contention_preserves_plain_message(self):
+        """Non-OSError messages are left unchanged."""
+        err = errors.LockContention("/path/to/tree/.bzr/dirstate", "something else")
+        self.assertEqual(
+            'Could not acquire lock "/path/to/tree/.bzr/dirstate": something else.\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(err),
+        )
+
+    def test_tags_not_supported_shows_url(self):
+        """``TagsNotSupported`` names the branch URL so users know where
+        to run ``brz upgrade``.
+        """
+
+        class _Branch:
+            user_url = "bzr+ssh://host/%7Euser/project/trunk/"
+
+            def __str__(self):
+                return "FakeBranch"
+
+        err = errors.TagsNotSupported(_Branch())
+        self.assertEqual(
+            "Tags not supported by FakeBranch; you may be able to use "
+            "'brz upgrade bzr+ssh://host/~user/project/trunk/'.",
+            str(err),
+        )
+
+    def test_unsupported_format_hints_both_directions(self):
+        """``UnsupportedFormatError`` hints at both 'brz upgrade' and brz itself.
+
+        The old wording told users to run ``brz upgrade``, which is wrong
+        when the on-disk format is newer than the installed brz.
+        """
+        err = errors.UnsupportedFormatError(format="FancyNewFormat")
+        self.assertEqualDiff(
+            "Unsupported branch format: FancyNewFormat\n"
+            "If this is an older format, run 'brz upgrade'; if it is newer "
+            "(created by a later Breezy or a plugin), upgrade Breezy or "
+            "install the plugin.",
+            str(err),
+        )
 
     def test_duplicate_help_prefix(self):
         error = errors.DuplicateHelpPrefix("foo")
@@ -149,6 +215,25 @@ class TestErrors(tests.TestCase):
             "The revision id {anid} is not present in the tree atree.", str(error)
         )
         self.assertIsInstance(error, errors.NoSuchRevision)
+
+    def test_unexpected_protocol_version_marker_preserves_newlines(self):
+        error = errors.UnexpectedProtocolVersionMarker(
+            "Unable to obtain lock foo\nheld by someone\nlocked 5 seconds ago\n"
+        )
+        self.assertEqualDiff(
+            "Received bad protocol version marker:\n"
+            "Unable to obtain lock foo\n"
+            "held by someone\n"
+            "locked 5 seconds ago\n",
+            str(error),
+        )
+
+    def test_unexpected_protocol_version_marker_bytes(self):
+        error = errors.UnexpectedProtocolVersionMarker(b"line one\nline two\n")
+        self.assertEqualDiff(
+            "Received bad protocol version marker:\nline one\nline two\n",
+            str(error),
+        )
 
     def test_not_stacked(self):
         error = errors.NotStacked("a branch")
@@ -326,6 +411,17 @@ class TestErrors(tests.TestCase):
         err = errors.NotBranchError("path")
         self.assertEqual('Not a branch: "path".', str(err))
 
+    def test_not_branch_decodes_percent_escapes(self):
+        """A ``file://`` URL with percent-encoded non-ASCII decodes
+        to the readable local path in the error message.
+        """
+        if sys.platform == "win32":
+            raise tests.TestNotApplicable(
+                "file:///tmp/... is not a valid Windows file URL"
+            )
+        err = errors.NotBranchError("file:///tmp/%D0%A2%D0%B5%D1%81%D1%82/")
+        self.assertEqual('Not a branch: "/tmp/Тест/".', str(err))
+
     def test_not_branch_bzrdir_with_recursive_not_branch_error(self):
         class FakeBzrDir:
             def open_repository(self):
@@ -335,6 +431,34 @@ class TestErrors(tests.TestCase):
 
         err = errors.NotBranchError("path", controldir=FakeBzrDir())
         self.assertEqual('Not a branch: "path": NotBranchError.', str(err))
+
+    def test_ssh_vendor_not_found(self):
+        self.assertEqual(
+            "No SSH implementation available.  "
+            "Install the paramiko Python library (preferred) or ensure an "
+            "OpenSSH/PuTTY plink client is on PATH.  You can also set the "
+            "BRZ_SSH environment variable to pick a specific vendor; "
+            "see `brz help env-variables`.",
+            str(errors.SSHVendorNotFound()),
+        )
+
+    def test_lock_contention_suggests_break_lock(self):
+        """``LockContention`` points at ``brz break-lock``."""
+        e = errors.LockContention("http://host/branch")
+        self.assertEqualDiff(
+            'Could not acquire lock "http://host/branch".\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(e),
+        )
+
+    def test_lock_contention_with_msg(self):
+        """``LockContention`` includes the msg with a colon, not alone."""
+        e = errors.LockContention("http://host/branch", "held remotely")
+        self.assertEqualDiff(
+            'Could not acquire lock "http://host/branch": held remotely.\n'
+            'Try "brz break-lock" after confirming no other process holds it.',
+            str(e),
+        )
 
     def test_recursive_bind(self):
         error = errors.RecursiveBind("foo_bar_branch")

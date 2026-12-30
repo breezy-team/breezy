@@ -15,6 +15,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
 import sys
+from io import StringIO
 
 from .. import branch as _mod_branch
 from .. import controldir, errors, info, tests, workingtree
@@ -258,12 +259,14 @@ class TestInfo(tests.TestCaseWithTransport):
         format = controldir.format_registry.make_controldir("knit")
         format.set_branch_format(_mod_bzrbranch.BzrBranchFormat6())
         tree = self.make_branch_and_tree("unknown", format=format)
-        self.assertEqual(
-            "unnamed",
-            info.describe_format(
-                tree.controldir, tree.branch.repository, tree.branch, tree
-            ),
+        # No single named format matches every component, so the
+        # description spells out what each component is.
+        description = info.describe_format(
+            tree.controldir, tree.branch.repository, tree.branch, tree
         )
+        self.assertStartsWith(description, "BzrDirMetaFormat1 (")
+        self.assertContainsRe(description, r"repo=Knit")
+        self.assertContainsRe(description, r"branch=Branch format 6")
 
     def test_gather_location_controldir_only(self):
         bzrdir = self.make_controldir(".")
@@ -428,6 +431,49 @@ class TestInfo(tests.TestCaseWithTransport):
             "".join(locs.get_lines()),
         )
 
+    def test_detect_smart_server_protocol_local(self):
+        """Local control directories report no smart server."""
+        controldir = self.make_controldir(".")
+        self.assertIsNone(info._detect_smart_server_protocol(controldir))
+
+    def test_detect_smart_server_protocol_with_medium(self):
+        """When the transport has a smart medium, its protocol version is returned."""
+
+        class _FakeMedium:
+            def protocol_version(self):
+                return "2"
+
+        class _FakeTransport:
+            def get_smart_medium(self):
+                return _FakeMedium()
+
+        class _FakeControl:
+            root_transport = _FakeTransport()
+
+        self.assertEqual("2", info._detect_smart_server_protocol(_FakeControl()))
+
+    def test_detect_smart_server_protocol_no_medium(self):
+        """Transports without ``get_smart_medium`` return None."""
+
+        class _FakeControl:
+            class root_transport:
+                pass
+
+        self.assertIsNone(info._detect_smart_server_protocol(_FakeControl()))
+
+    def test_detect_smart_server_protocol_handles_no_smart_medium(self):
+        """``NoSmartMedium`` from ``get_smart_medium()`` is a clean None."""
+        from breezy.bzr.smart.transport import NoSmartMedium
+
+        class _FakeTransport:
+            def get_smart_medium(self):
+                raise NoSmartMedium(self)
+
+        class _FakeControl:
+            root_transport = _FakeTransport()
+
+        self.assertIsNone(info._detect_smart_server_protocol(_FakeControl()))
+
     def test_gather_related_braches(self):
         branch = self.make_branch(".")
         branch.lock_write()
@@ -481,3 +527,39 @@ class TestInfo(tests.TestCaseWithTransport):
         branch = self.make_branch(".", format="knit")
         self.assertRaises(errors.UpgradeRequired, branch.get_old_bound_location)
         self.assertEqual([], info._gather_related_branches(branch).locs)
+
+    def test_show_branch_stats_tolerates_missing_tip(self):
+        branch = self.make_branch(".")
+        branch.set_last_revision_info(1, b"missing-revid")
+
+        out = StringIO()
+        result = info._show_branch_stats(branch, verbose=True, outfile=out)
+        self.assertEqual({}, result)
+        self.assertEqual(
+            "\nBranch history:\n"
+            "         1 mainline revision\n"
+            "  (branch tip not available in the repository)\n",
+            out.getvalue(),
+        )
+
+
+class TestShowForeignVcsInfo(tests.TestCaseWithTransport):
+    def test_native_repository_shows_nothing(self):
+        repo = self.make_repository("bzr", format="bzr")
+        outfile = StringIO()
+        info._show_foreign_vcs_info(repo, outfile)
+        self.assertEqual("", outfile.getvalue())
+
+    def test_foreign_repository_shows_vcs_and_mapping(self):
+        repo = self.make_repository("git", format="git")
+        outfile = StringIO()
+        info._show_foreign_vcs_info(repo, outfile)
+        self.assertEqual(
+            "   foreign VCS: git\n       mapping: git-v1\n",
+            outfile.getvalue(),
+        )
+
+    def test_no_repository(self):
+        outfile = StringIO()
+        info._show_foreign_vcs_info(None, outfile)
+        self.assertEqual("", outfile.getvalue())

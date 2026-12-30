@@ -32,7 +32,12 @@ from stat import S_IEXEC, S_ISREG
 
 from dromedary.errors import NoSuchFile
 from dromedary.local import file_kind
-from dulwich.index import blob_from_path_and_stat, commit_tree
+from dulwich.index import (
+    ConflictedIndexEntry,
+    IndexEntry,
+    blob_from_path_and_stat,
+    commit_tree,
+)
 from dulwich.objects import Blob
 
 from .. import annotate, errors, osutils, trace, ui
@@ -428,8 +433,8 @@ class TreeTransformBase(TreeTransform):
 
     def _set_executability(self, path, trans_id):
         """Set the executability of versioned files."""
+        new_executability = self._new_executability[trans_id]
         if self._tree._supports_executable():
-            new_executability = self._new_executability[trans_id]
             abspath = self._tree.abspath(path)
             current_mode = os.stat(abspath).st_mode
             if new_executability:
@@ -444,6 +449,39 @@ class TreeTransformBase(TreeTransform):
             else:
                 to_mode = current_mode & ~0o111
             osutils.chmod_if_possible(abspath, to_mode)
+        else:
+            # Filesystem cannot represent the exec bit (e.g. NTFS); update
+            # the git index entry's mode directly so subsequent lookups
+            # still see the intended executability.
+            encoded_path = encode_git_path(path)
+            index, subpath = self._tree._lookup_index(encoded_path)
+            try:
+                entry = index[subpath]
+            except KeyError:
+                return
+            if isinstance(entry, ConflictedIndexEntry):
+                return
+            mode = entry.mode
+            if S_ISREG(mode):
+                if new_executability:
+                    mode |= 0o111
+                else:
+                    mode &= ~0o111
+                if mode != entry.mode:
+                    index[subpath] = IndexEntry(
+                        ctime=entry.ctime,
+                        mtime=entry.mtime,
+                        dev=entry.dev,
+                        ino=entry.ino,
+                        mode=mode,
+                        uid=entry.uid,
+                        gid=entry.gid,
+                        size=entry.size,
+                        sha=entry.sha,
+                        flags=entry.flags,
+                        extended_flags=entry.extended_flags,
+                    )
+                    self._tree._index_dirty = True
 
     def _new_entry(self, name, parent_id, file_id):
         """Helper function to create a new filesystem entry."""
@@ -1590,14 +1628,16 @@ class GitTreeTransform(DiskTreeTransform):
                     st = osutils.lstat(full_path)
                     self._observed_sha1s[trans_id] = (o_sha1, st)
                 if trans_id in self._new_reference_revision:
-                    for (
-                        submodule_path,
-                        _submodule_url,
-                        _submodule_name,
-                    ) in self._tree._submodule_config():
-                        if decode_git_path(submodule_path) == path:
-                            break
-                    else:
+                    submodule_names = {
+                        decode_git_path(submodule_path): submodule_name
+                        for (
+                            submodule_path,
+                            _submodule_url,
+                            submodule_name,
+                        ) in self._tree._submodule_config()
+                    }
+                    submodule_name = submodule_names.get(path)
+                    if submodule_name is None:
                         trace.warning("unable to find submodule for path %s", path)
                         continue
                     submodule_transport = self._tree.controldir.control_transport.clone(

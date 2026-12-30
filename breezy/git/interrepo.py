@@ -833,7 +833,7 @@ class InterGitGitRepository(InterFromGitRepository):
     """InterRepository that copies between Git repositories."""
 
     source: GitRepository
-    target: GitRepository
+    target: LocalGitRepository
 
     def _get_target_either_refs(self):
         ret = {}
@@ -860,7 +860,6 @@ class InterGitGitRepository(InterFromGitRepository):
         ref_changes = {}
 
         def determine_wants(heads, depth=None):
-            old_refs = {k: (v, None) for (k, v) in heads.items()}
             new_refs = update_refs(old_refs)
             ret = []
             for name, (sha1, bzr_revid) in list(new_refs.items()):
@@ -869,13 +868,17 @@ class InterGitGitRepository(InterFromGitRepository):
                         bzr_revid
                     )
                 new_refs[name] = (sha1, bzr_revid)
-                ret.append(sha1)
+                if sha1 != ZERO_SHA:
+                    ret.append(sha1)
             ref_changes.update(new_refs)
             return ret
 
         self.fetch_objects(determine_wants)
         for k, (git_sha, _bzr_revid) in ref_changes.items():
-            self.target._git.refs[k] = git_sha  # type: ignore
+            if git_sha == ZERO_SHA:
+                del self.target._git.refs[k]
+            else:
+                self.target._git.refs[k] = git_sha
         new_refs = self.target.controldir.get_refs_container()
         return {}, old_refs, new_refs
 

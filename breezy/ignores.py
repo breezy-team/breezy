@@ -43,19 +43,25 @@ USER_DEFAULTS = [
 
 def get_user_ignores():
     """Get the list of user ignored files, possibly creating it."""
-    path = bedding.user_ignore_config_path()
     patterns = set(USER_DEFAULTS)
+    try:
+        path = bedding.user_ignore_config_path()
+    except OSError:
+        # e.g. user has no accessible home directory.
+        return patterns
     try:
         f = open(path, "rb")
     except FileNotFoundError:
-        # Create the ignore file, and just return the default
-        # We want to ignore if we can't write to the file
-        # since get_* should be a safe operation
-        with contextlib.suppress(PermissionError, FileNotFoundError):
+        # Create the ignore file, and just return the default.
+        # We want to ignore if we can't write to the file since get_*
+        # should be a safe operation.  Any OSError here (e.g. no home
+        # directory, or an unwritable one) is non-fatal.
+        with contextlib.suppress(OSError):
             _set_user_ignores(USER_DEFAULTS)
         return patterns
 
     try:
+        # TODO: pass the file name for use in warnings, once bzrformats takes it
         return parse_ignore_file(f)
     finally:
         f.close()
@@ -149,6 +155,7 @@ def tree_ignores_add_patterns(tree, name_pattern_list):
         newline = b"\n"
 
     with BytesIO(file_contents) as sio:
+        # TODO: pass the file name for use in warnings, once bzrformats takes it
         ignores = parse_ignore_file(sio)
 
     from .atomicfile import AtomicFile

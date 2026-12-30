@@ -52,7 +52,7 @@ parse_cvs_location = _cmd_rs.parse_cvs_location
 cvs_to_url = _cmd_rs.cvs_to_url
 
 
-def location_to_url(location, purpose=None):
+def location_to_url(location, purpose=None, base=None):
     """Determine a fully qualified URL from a location string.
 
     This will try to interpret location as both a URL and a directory path. It
@@ -60,6 +60,9 @@ def location_to_url(location, purpose=None):
 
     :param location: Unicode or byte string object with a location
     :param purpose: Intended method of access (None, 'read' or 'write')
+    :param base: Base directory used when resolving branch-relative aliases
+        (``:parent``, ``:push``, etc.).  Defaults to the current working
+        directory.
     :raise InvalidURL: If the location is already a URL, but not valid.
     :return: Byte string with resulting URL
     """
@@ -74,7 +77,7 @@ def location_to_url(location, purpose=None):
 
     from .directory_service import directories
 
-    location = directories.dereference(location, purpose)
+    location = directories.dereference(location, purpose, base=base)
 
     # Catch any URLs which are passing Unicode rather than ASCII
     try:
@@ -91,12 +94,15 @@ def location_to_url(location, purpose=None):
     if location.startswith("file:") and not location.startswith("file://"):
         return urlutils.join(urlutils.local_path_to_url("."), location[5:])
 
-    try:
-        url = rcp_location_to_url(location, scheme="ssh")
-    except ValueError:
-        pass
-    else:
-        return url
+    # Leave registered directory-service prefixes (e.g. ``lp:foo``) alone
+    # so ``rcp_location_to_url`` doesn't mis-parse them as ``ssh://lp/foo``.
+    if directories.get_prefix(location) is None:
+        try:
+            url = rcp_location_to_url(location, scheme="ssh")
+        except ValueError:
+            pass
+        else:
+            return url
 
     if not urlutils.is_url(location):
         return urlutils.local_path_to_url(location)

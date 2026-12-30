@@ -64,6 +64,20 @@ class TestTrace(TestCase):
         self.assertContainsRe(err, "^brz: ERROR: NotImplementedError: time travel")
         self.assertContainsRe(err, "Breezy has encountered an internal error.")
 
+    def test_format_dns_failure(self):
+        """``socket.gaierror`` is reported as a user error, not a bug."""
+        import socket
+
+        try:
+            raise socket.gaierror(-2, "Name or service not known")
+        except socket.gaierror:
+            err = _format_exception()
+        self.assertEqual(
+            "brz: ERROR: DNS lookup failed: [Errno -2] Name or service not known\n"
+            "Check your network connection and the host name.\n",
+            err,
+        )
+
     def test_format_interrupt_exception(self):
         try:
             raise KeyboardInterrupt()
@@ -235,6 +249,27 @@ class TestTrace(TestCase):
         else:
             self.fail("expected error not raised")
 
+    def test_mutter_swallows_closed_trace_file(self):
+        """``mutter`` must not re-raise when the trace file is closed."""
+
+        class ClosedFile:
+            closed = False
+
+            def write(self, data):
+                raise OSError(22, "Invalid argument")
+
+        self.overrideAttr(trace, "_trace_file", ClosedFile())
+        mutter("some message")  # must not raise
+
+    def test_mutter_swallows_valueerror_on_closed_io(self):
+        """``mutter`` tolerates the ValueError raised by closed BytesIO."""
+        import io
+
+        f = io.BytesIO()
+        f.close()
+        self.overrideAttr(trace, "_trace_file", f)
+        mutter("another message")  # must not raise
+
     def assertLogContainsLine(self, log, string):
         """Assert log contains a line including log timestamp."""
         # Does not check absolute position in log as there may be kipple.
@@ -399,6 +434,26 @@ class TestTrace(TestCase):
             self.get_log(),
             r"failed to open trace file: /no-such-dir/brz\.log: ",
         )
+
+    def test__open_brz_log_hints_brz_log_on_permission_denied(self):
+        """A permission-denied failure hints at BRZ_LOG."""
+        import tempfile
+
+        self.overrideAttr(sys, "stderr", StringIO())
+        self.overrideAttr(trace, "_brz_log_filename")
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: os.chmod(d, 0o700) or os.rmdir(d))
+        # Make directory unreadable/unwritable so opening a new file inside
+        # raises EACCES.
+        os.chmod(d, 0o500)
+        target = os.path.join(d, "brz.log")
+        self.overrideEnv("BRZ_LOG", target)
+        logf = trace._open_brz_log()
+        self.assertIs(None, logf)
+        err = sys.stderr.getvalue()
+        if "[Errno 13]" not in err:
+            raise TestSkipped("platform does not report EACCES for this test")
+        self.assertContainsString(err, "BRZ_LOG")
 
     def test__open_brz_log_ignores_cache_dir_error(self):
         # If the cache directory cannot be created and _open_brz_log thus

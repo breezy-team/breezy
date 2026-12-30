@@ -158,6 +158,27 @@ class TestUserIgnores(TestCaseInTempDir):
             ignores.get_user_ignores(),
         )
 
+    def test_get_user_ignores_tolerates_missing_home(self):
+        """``get_user_ignores`` returns defaults if $HOME doesn't exist."""
+        missing_home = os.path.join(self.test_dir, "no-such-dir")
+        self.overrideEnv("HOME", missing_home)
+        self.overrideEnv("BRZ_HOME", missing_home)
+        user_ignores = ignores.get_user_ignores()
+        self.assertEqual(set(ignores.USER_DEFAULTS), user_ignores)
+
+    def test_get_user_ignores_tolerates_unwritable_home(self):
+        """OSError creating the config dir is non-fatal."""
+        from .. import bedding as _bedding
+
+        def _boom(path=None):
+            raise PermissionError(13, "simulated EACCES", path)
+
+        self.overrideAttr(_bedding, "ensure_config_dir_exists", _boom)
+        # The ignore file doesn't exist yet, so get_user_ignores will try
+        # to create the config dir, which will raise via the boom stub.
+        user_ignores = ignores.get_user_ignores()
+        self.assertEqual(set(ignores.USER_DEFAULTS), user_ignores)
+
 
 class TestRuntimeIgnores(TestCase):
     def setUp(self):

@@ -169,7 +169,44 @@ def _show_push_branch(
         # Remembers if asked explicitly or no previous location is set
         if remember or (remember is None and br_from.get_push_location() is None):
             # FIXME: Should be done only if we succeed ? -- vila 2012-01-18
-            br_from.set_push_location(br_to.base)
+            # A read-only source branch is a valid thing to push from
+            # (eg. mirroring); ignore the failure to persist the push
+            # location rather than aborting the push itself.
+            try:
+                br_from.set_push_location(br_to.base)
+            except errors.LockFailed as exc:
+                if (
+                    not br_from.controldir.root_transport.is_readonly()
+                    or not isinstance(
+                        exc.why,
+                        (transport_errors.TransportNotPossible, errors.ReadOnlyError),
+                    )
+                ):
+                    raise
+                note(gettext("Could not remember the push location: %s"), exc.why)
+            except (transport_errors.TransportNotPossible, errors.ReadOnlyError) as exc:
+                note(gettext("Could not remember the push location: %s"), exc)
+        # Run the post_push hooks with a synthetic BranchPushResult so
+        # third-party code (notifications, mirrors, etc.) sees new-branch
+        # pushes just like regular pushes.  The result is not attached to
+        # ``push_result``: we want the top-level ``PushResult.report()``
+        # to keep printing "Created new branch." for new targets.
+        post_push_hooks = _mod_branch.Branch.hooks["post_push"]
+        if post_push_hooks:
+            branch_result = _mod_branch.BranchPushResult()
+            branch_result.source_branch = br_from
+            branch_result.target_branch = br_to
+            branch_result.master_branch = br_to
+            branch_result.local_branch = None
+            branch_result.old_revno = 0
+            branch_result.old_revid = _mod_revision.NULL_REVISION
+            new_revno, new_revid = br_to.last_revision_info()
+            branch_result.new_revno = new_revno
+            branch_result.new_revid = new_revid
+            branch_result.tag_updates = {}
+            branch_result.tag_conflicts = []
+            for hook in post_push_hooks:
+                hook(branch_result)
     else:
         if stacked_on is not None:
             warning(

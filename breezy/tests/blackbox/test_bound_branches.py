@@ -157,6 +157,27 @@ class TestBoundBranches(tests.TestCaseWithTransport):
         child_tree.commit(message="child")
         self.check_revno(2, "child")
 
+    def test_unbinding_remembers_master_as_push_location(self):
+        """``brz unbind`` keeps the master URL for future push/pull."""
+        _base, _child = self.create_branches()
+        self.run_bzr("unbind", working_dir="child")
+        child_branch = branch.Branch.open("child")
+        # Parent and push location should now point at the previous master.
+        self.assertIsNotNone(child_branch.get_push_location())
+        self.assertEndsWith(child_branch.get_push_location(), "/base/")
+        self.assertEndsWith(child_branch.get_parent(), "/base/")
+
+    def test_unbinding_does_not_override_existing_push(self):
+        """Existing push locations are preserved on unbind."""
+        _base, _child = self.create_branches()
+        child_branch = branch.Branch.open("child")
+        child_branch.set_push_location("http://custom/")
+        child_branch.set_parent("http://custom/")
+        self.run_bzr("unbind", working_dir="child")
+        child_branch = branch.Branch.open("child")
+        self.assertEqual("http://custom/", child_branch.get_push_location())
+        self.assertEqual("http://custom/", child_branch.get_parent())
+
     def test_commit_remote_bound(self):
         # It is not possible to commit to a branch
         # which is bound to a branch which is bound

@@ -35,6 +35,7 @@ from . import controldir, errors, osutils, urlutils
 from . import hooks as _mod_hooks
 from .bzr import bzrdir
 from .errors import NoRepositoryPresent, NotBranchError, NoWorkingTree
+from .foreign import ForeignRepository
 from .missing import find_unmerged
 
 
@@ -223,6 +224,51 @@ def _show_format_info(
         outfile.write(
             "    repository: {}\n".format(repository._format.get_format_description())
         )
+    _show_foreign_vcs_info(repository, outfile)
+    server_proto = _detect_smart_server_protocol(control)
+    if server_proto is not None:
+        outfile.write(f" server protocol: smart v{server_proto}\n")
+
+
+def _detect_smart_server_protocol(control):
+    """Return the smart server protocol version negotiated for ``control``.
+
+    Returns ``None`` when the control dir is local or does not use the
+    smart server; otherwise returns a string like ``"2"``.
+    """
+    from .bzr.smart.transport import NoSmartMedium, get_smart_medium
+
+    transport = getattr(control, "root_transport", None)
+    if transport is None:
+        return None
+    try:
+        medium = get_smart_medium(transport)
+    except NoSmartMedium:
+        return None
+    try:
+        return medium.protocol_version()
+    except transport_errors.SmartProtocolError:
+        return None
+
+
+def _show_foreign_vcs_info(repository, outfile):
+    """Name the foreign VCS and default mapping, if any."""
+    if not isinstance(repository, ForeignRepository):
+        return
+    vcs = repository.vcs
+    name = vcs.abbreviation or vcs.__class__.__name__
+    outfile.write("   foreign VCS: {}\n".format(name))
+    try:
+        mapping = repository.get_default_mapping()
+    except NotImplementedError:
+        return
+    if mapping is None:
+        return
+    revid_prefix = mapping.revid_prefix
+    if isinstance(revid_prefix, bytes):
+        revid_prefix = revid_prefix.decode("ascii", "replace")
+    if revid_prefix:
+        outfile.write("       mapping: {}\n".format(revid_prefix))
 
 
 def _show_locking_info(repository=None, branch=None, working=None, outfile=None):
@@ -323,22 +369,29 @@ def _show_branch_stats(branch, verbose, outfile):
         return {}
     outfile.write("\n")
     outfile.write("Branch history:\n")
-    outfile.write("  {:8d} revision{}\n".format(revno, plural(revno)))
-    stats = branch.repository.gather_stats(head, committers=verbose)
-    if verbose:
-        committers = stats["committers"]
-        outfile.write("  {:8d} committer{}\n".format(committers, plural(committers)))
-    if revno:
-        timestamp, timezone = stats["firstrev"]
-        age = int((time.time() - timestamp) / 3600 / 24)
-        outfile.write("  {:8d} day{} old\n".format(age, plural(age)))
-        outfile.write(
-            "   first revision: {}\n".format(osutils.format_date(timestamp, timezone))
-        )
-        timestamp, timezone = stats["latestrev"]
-        outfile.write(
-            "  latest revision: {}\n".format(osutils.format_date(timestamp, timezone))
-        )
+    outfile.write("  {:8d} mainline revision{}\n".format(revno, plural(revno)))
+    try:
+        stats = branch.repository.gather_stats(head, committers=verbose)
+    except errors.NoSuchRevision:
+        outfile.write("  (branch tip not available in the repository)\n")
+        stats = {}
+    else:
+        if verbose:
+            committers = stats["committers"]
+            outfile.write(
+                "  {:8d} committer{}\n".format(committers, plural(committers))
+            )
+        if revno:
+            timestamp, timezone = stats["firstrev"]
+            age = int((time.time() - timestamp) / 3600 / 24)
+            outfile.write("  {:8d} day{} old\n".format(age, plural(age)))
+            outfile.write(
+                f"   first revision: {osutils.format_date(timestamp, timezone)}\n"
+            )
+            timestamp, timezone = stats["latestrev"]
+            outfile.write(
+                f"  latest revision: {osutils.format_date(timestamp, timezone)}\n"
+            )
     return stats
 
 
@@ -388,8 +441,16 @@ def show_bzrdir_info(a_controldir, verbose=False, outfile=None):
             repository = branch.repository
             lockable = branch
     else:
-        branch = tree.branch
-        repository = branch.repository
+        try:
+            branch = tree.branch
+            repository = branch.repository
+        except NotBranchError:
+            # Lightweight checkout whose referenced branch is no longer
+            # reachable (e.g. the master has been moved or the path is
+            # wrong on this machine).  Report what we can about the
+            # local tree rather than failing.
+            branch = None
+            repository = None
         lockable = tree
 
     if lockable is not None:
@@ -429,7 +490,7 @@ def show_component_info(
     _show_control_dir_info(control, outfile)
     if branch is not None:
         _show_missing_revisions_branch(branch, outfile)
-    if working is not None:
+    if working is not None and branch is not None:
         _show_missing_revisions_working(working, outfile)
         _show_working_stats(working, outfile)
     elif branch is not None:
@@ -502,7 +563,8 @@ def describe_format(control, repository, branch, tree):
     Several candidates may be found.  If so, the names are returned as a
     single string, separated by ' or '.
 
-    If no matching candidate is found, "unnamed" is returned.
+    If no matching candidate is found, return the control format's class name
+    followed by the formats of the individual components.
     """
     candidates = []
     if branch is not None and tree is not None and branch.user_url != tree.user_url:
@@ -523,7 +585,21 @@ def describe_format(control, repository, branch, tree):
             continue
         candidates.append(key)
     if len(candidates) == 0:
-        return "unnamed"
+        # No single named format matches every component.  Start with the
+        # control format's short name (e.g. ``BzrDirMetaFormat1``) so the
+        # user has something to search for, and spell out what each piece
+        # looks like so they can tell which part is non-standard.
+        parts = [
+            f"{name}={component._format.get_format_description().strip()}"
+            for name, component in [
+                ("repo", repository),
+                ("branch", branch),
+                ("tree", tree),
+            ]
+            if component is not None
+        ]
+        name = control._format.__class__.__name__
+        return f"{name} ({', '.join(parts)})" if parts else name
     candidates.sort()
     new_candidates = [
         c for c in candidates if not controldir.format_registry.get_info(c).hidden

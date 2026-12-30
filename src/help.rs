@@ -785,6 +785,15 @@ inventory::submit! {
 inventory::submit! {
     HelpTopic::new(
         Section::List,
+        "argument-names",
+        "Meaning of placeholders like LOCATION, FILE and TOPIC in command help",
+        help_topic_file!("argument-names")
+    )
+}
+
+inventory::submit! {
+    HelpTopic::new(
+        Section::List,
         "authentication",
         "Information on configuring authentication",
         help_topic_file!("authentication")
@@ -833,6 +842,15 @@ inventory::submit! {
         "log-formats",
         "Details on the logging formats available",
         help_topic_file!("log-formats")
+    )
+}
+
+inventory::submit! {
+    HelpTopic::new(
+        Section::List,
+        "merge-types",
+        "Merge algorithms accepted by --merge-type",
+        help_topic_file!("merge-types")
     )
 }
 

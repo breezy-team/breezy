@@ -53,6 +53,45 @@ class TestBranch(tests.TestCaseWithTransport):
         self.assertFalse(b._transport.has("branch-name"))
         b.controldir.open_workingtree().commit(message="foo", allow_pointless=True)
 
+    def test_branch_with_locked_source_tree(self):
+        """``brz branch`` falls back to the branch when the source tree is locked.
+
+        Simulates a concurrent ``brz pull`` in the source: a read lock on
+        the accelerator tree raises ``LockContention``.  We should drop
+        the acceleration path and succeed.
+        """
+        src = self.example_branch("a")
+        # Patch ``ControlDir.open_tree_or_branch`` so the accelerator tree
+        # it returns refuses to ``lock_read`` -- simulating a lock held
+        # by another process.
+        from breezy import errors as _errors
+        from breezy.controldir import ControlDir as _ControlDir
+
+        real_open_tree_or_branch = _ControlDir.open_tree_or_branch
+
+        class _StubTree:
+            def __init__(self, inner):
+                self._inner = inner
+
+            def lock_read(self):
+                raise _errors.LockContention(self)
+
+            def __getattr__(self, name):
+                return getattr(self._inner, name)
+
+        @classmethod
+        def _fake_open(cls, location, name=None):
+            tree, br = real_open_tree_or_branch.__func__(cls, location, name=name)
+            return (_StubTree(tree) if tree is not None else None), br
+
+        self.overrideAttr(_ControlDir, "open_tree_or_branch", _fake_open)
+        # --hardlink forces the accelerator-tree path.
+        out, err = self.run_bzr("branch --hardlink a b")
+        self.assertEqual("", out)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
+        b = branch.Branch.open("b")
+        self.assertEqual(src.last_revision(), b.last_revision())
+
     def test_branch_no_to_location(self):
         """The to_location is derived from the source branch name."""
         os.mkdir("something")
@@ -71,7 +110,7 @@ class TestBranch(tests.TestCaseWithTransport):
         self.assertEqual("", err)
         out, err = self.run_bzr("branch a file:b,branch=thiswasa")
         self.assertEqual("", out)
-        self.assertEqual("Branched 2 revisions.\n", err)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
         out, err = self.run_bzr("branches b")
         self.assertEqual("  orig\n  thiswasa\n", out)
         self.assertEqual("", err)
@@ -86,7 +125,7 @@ class TestBranch(tests.TestCaseWithTransport):
         tree.controldir.create_branch(name="somecolo")
         out, err = self.run_bzr(f"branch {local_path_to_url('b/a')},branch=somecolo")
         self.assertEqual("", out)
-        self.assertEqual("Branched 0 revisions.\n", err)
+        self.assertEqual("Branched 0 mainline revisions.\n", err)
         self.assertPathExists("a")
 
     def test_from_name(self):
@@ -96,7 +135,7 @@ class TestBranch(tests.TestCaseWithTransport):
         tree.controldir.create_branch(name="somecolo")
         out, err = self.run_bzr(f"branch -b somecolo {local_path_to_url('b/a')}")
         self.assertEqual("", out)
-        self.assertEqual("Branched 0 revisions.\n", err)
+        self.assertEqual("Branched 0 mainline revisions.\n", err)
         self.assertPathExists("a")
 
     def test_branch_broken_pack(self):
@@ -296,7 +335,11 @@ class TestBranch(tests.TestCaseWithTransport):
         _out, err = self.run_bzr(
             "branch --uncommitted --no-tree source target", retcode=3
         )
-        self.assertContainsRe(err, "requires a working tree")
+        self.assertEqual(
+            "Branched 2 mainline revisions.\n"
+            "brz: ERROR: --uncommitted requires a working tree\n",
+            err,
+        )
 
     def test_branch_no_tree(self):
         self.example_branch("source")
@@ -313,7 +356,12 @@ class TestBranch(tests.TestCaseWithTransport):
         # fails without --use-existing-dir
         out, err = self.run_bzr("branch a b", retcode=3)
         self.assertEqual("", out)
-        self.assertEqual('brz: ERROR: Target directory "b" already exists.\n', err)
+        self.assertEqual(
+            'brz: ERROR: Target directory "b" already exists, but does '
+            "not have a .bzr directory.  Supply "
+            "--use-existing-dir to branch into it anyway.\n",
+            err,
+        )
         # force operation
         self.run_bzr("branch a b --use-existing-dir")
         # check conflicts
@@ -323,6 +371,67 @@ class TestBranch(tests.TestCaseWithTransport):
         out, err = self.run_bzr("branch a b --use-existing-dir", retcode=3)
         self.assertEqual("", out)
         self.assertEqual('brz: ERROR: Already a branch: "b".\n', err)
+
+    def test_branch_missing_parent(self):
+        self.example_branch("a")
+        out, err = self.run_bzr("branch a missing/b", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            'brz: ERROR: Parent of "missing/b" does not exist.\n'
+            "You may supply --create-prefix to create all"
+            " leading parent directories.\n",
+            err,
+        )
+        self.assertPathDoesNotExist("missing")
+
+    def test_branch_create_prefix(self):
+        tree = self.example_branch("a")
+        out, err = self.run_bzr("branch --create-prefix a missing/nested/b")
+        self.assertEqual("", out)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
+        new_tree = WorkingTree.open("missing/nested/b")
+        self.assertEqual(tree.last_revision(), new_tree.last_revision())
+        self.assertPathExists("missing/nested/b/hello")
+        self.assertPathExists("missing/nested/b/goodbye")
+
+    def test_branch_create_prefix_existing_parent(self):
+        tree = self.example_branch("a")
+        os.mkdir("existing")
+        out, err = self.run_bzr("branch --create-prefix a existing/b")
+        self.assertEqual("", out)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
+        new_tree = WorkingTree.open("existing/b")
+        self.assertEqual(tree.last_revision(), new_tree.last_revision())
+
+    def test_branch_create_prefix_existing_target(self):
+        self.example_branch("a")
+        os.makedirs("existing/b")
+        out, err = self.run_bzr("branch --create-prefix a existing/b", retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            'brz: ERROR: Target directory "existing/b" already exists, but does '
+            "not have a .bzr directory.  Supply "
+            "--use-existing-dir to branch into it anyway.\n",
+            err,
+        )
+
+    def test_target_exists_checked_before_opening_source(self):
+        """If the target directory already exists and --use-existing-dir
+        is not set, fail before touching the source location.
+        """
+        self.build_tree(["dst/"])
+        # Point the source at a nonexistent file:// URL; the target
+        # check must fire before the source is probed.  If the source
+        # were opened first the error would mention it.
+        bad = local_path_to_url("no-such-source")
+        out, err = self.run_bzr(["branch", bad, "dst"], retcode=3)
+        self.assertEqual("", out)
+        self.assertEqual(
+            'brz: ERROR: Target directory "dst" already exists, but does '
+            "not have a .bzr directory.  Supply "
+            "--use-existing-dir to branch into it anyway.\n",
+            err,
+        )
 
     def test_branch_bind(self):
         self.example_branch("a")
@@ -452,7 +561,7 @@ class TestBranchStacked(tests.TestCaseWithTransport):
         # mainline.
         out, err = self.run_bzr(["branch", "branch", "newbranch"])
         self.assertEqual("", out)
-        self.assertEqual("Branched 2 revisions.\n", err)
+        self.assertEqual("Branched 2 mainline revisions.\n", err)
         # it should have preserved the branch format, and so it should be
         # capable of supporting stacking, but not actually have a stacked_on
         # branch configured
@@ -532,7 +641,7 @@ class TestBranchStacked(tests.TestCaseWithTransport):
             " creating target with format:\n"
             "  Branch format 7\n"
             "Doing on-the-fly conversion from RepositoryFormatKnitPack1() to RepositoryFormatKnitPack5().\n"
-            "This may take some time. Upgrade the repositories to the same format for better performance.\n"
+            "This may take some time.  To avoid it, upgrade the older repository to match the newer one with `brz upgrade` (usually the local one, in the direction of this fetch).\n"
             f"Created new stacked branch referring to {trunk.base}.\n",
             err,
         )
@@ -549,7 +658,7 @@ class TestBranchStacked(tests.TestCaseWithTransport):
             " creating target with format:\n"
             "  Branch format 7\n"
             "Doing on-the-fly conversion from RepositoryFormatKnitPack4() to RepositoryFormatKnitPack5RichRoot().\n"
-            "This may take some time. Upgrade the repositories to the same format for better performance.\n"
+            "This may take some time.  To avoid it, upgrade the older repository to match the newer one with `brz upgrade` (usually the local one, in the direction of this fetch).\n"
             f"Created new stacked branch referring to {trunk.base}.\n",
             err,
         )
@@ -586,7 +695,7 @@ class TestBranchParentLocation(test_switch.TestSwitchParentLocationBase):
                 $ brz checkout {option} repo/trunk checkout
                 $ cd checkout
                 $ brz branch --switch ../repo/trunk ../repo/branched
-                2>Branched 0 revisions.
+                2>Branched 0 mainline revisions.
                 2>Tree is up to date at revision 0.
                 2>Switched to branch:...branched...
                 $ cd ..

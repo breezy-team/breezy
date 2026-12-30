@@ -71,7 +71,9 @@ class MsgEditorTest(TestCaseWithTransport):
         template = msgeditor.make_commit_message_template(working_tree, None)
         self.assertEqualDiff(
             template,
-            """\
+            msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER
+            + """\
+
 added:
   hell\u00d8
 """,
@@ -102,7 +104,9 @@ added:
         template = msgeditor.make_commit_message_template(working_tree, None)
         self.assertEqualDiff(
             template,
-            """\
+            msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER
+            + """\
+
 pending merges:
   Bilbo Baggins 2009-01-29 Feature X finished.
     Bilbo Baggins 2009-01-28 Feature X work.
@@ -118,10 +122,14 @@ pending merges:
         )
         self.assertEqualDiff(
             template,
-            """\
+            (
+                msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER
+                + """\
+
 added:
   hell\u00d8
-""".encode(),
+"""
+            ).encode(),
         )
 
     def test_commit_template_and_diff(self):
@@ -143,6 +151,35 @@ added:
 added:
   hell\u00d8
 """.encode(),
+            template,
+        )
+
+    def test_commit_template_and_diff_with_exclude(self):
+        """Only included paths contribute to the --show-diff block."""
+        tree = self.make_branch_and_tree(".")
+        self.build_tree_contents(
+            [
+                ("keep", b"=== added file 'don't show'\n"),
+                ("don't show", b"drop contents\n"),
+            ]
+        )
+        tree.add(["keep", "don't show"])
+        os.utime("keep", (1144195200, 1144195200))
+        template = make_commit_message_template_encoded(
+            tree, None, diff=True, output_encoding="utf8", exclude=["don't show"]
+        )
+        self.assertEqual(
+            msgeditor.DEFAULT_COMMIT_TEMPLATE_HEADER.encode() + b"\n"
+            b"added:\n"
+            b"  don't show\n"
+            b"  keep\n"
+            b"\n"
+            b"=== added file 'keep'\n"
+            b"--- a/keep\t1970-01-01 00:00:00 +0000\n"
+            b"+++ b/keep\t2006-04-05 00:00:00 +0000\n"
+            b"@@ -0,0 +1,1 @@\n"
+            b"+=== added file 'don't show'\n"
+            b"\n",
             template,
         )
 

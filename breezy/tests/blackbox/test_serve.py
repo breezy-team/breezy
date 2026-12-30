@@ -122,6 +122,28 @@ class TestBzrServe(TestBzrServeBase):
         args = []
         _out, _err = self.run_bzr_serve_then_func(args, retcode=3)
 
+    def test_server_exception_first_hook_wins(self):
+        """The first server_exception hook to return True short-circuits.
+
+        Previously only the last installed hook decided whether the
+        exception was handled, so an earlier hook that caught the
+        exception could be overridden by a later hook returning False.
+        """
+
+        def first_hook(exception):
+            sys.stderr.write(b"first\n")
+            return True
+
+        def later_hook(exception):
+            sys.stderr.write(b"later\n")
+            return False
+
+        SmartTCPServer.hooks.install_named_hook("server_exception", first_hook, "first")
+        SmartTCPServer.hooks.install_named_hook("server_exception", later_hook, "later")
+        args = ["--listen", "localhost", "--port", "0", "--quiet"]
+        _out, err = self.run_bzr_serve_then_func(args, retcode=0)
+        self.assertEqual("first\n", err)
+
     def assertInetServerShutsdownCleanly(self, process):
         """Shutdown the server process looking for errors."""
         # Shutdown the server: the server should shut down when it cannot read
@@ -133,6 +155,13 @@ class TestBzrServe(TestBzrServeBase):
         self.assertEqual(b"", result[0])
         self.assertEqual(b"", result[1])
 
+    def _read_stderr_skipping_accept(self, process):
+        """Read a line of stderr, skipping any 'accepted connection' notes."""
+        while True:
+            line = process.stderr.readline()
+            if not line.startswith(b"accepted connection from "):
+                return line
+
     def assertServerFinishesCleanly(self, process):
         """Shutdown the brz serve instance process looking for errors."""
         # Shutdown the server
@@ -140,7 +169,14 @@ class TestBzrServe(TestBzrServeBase):
             process, retcode=3, send_signal=signal.SIGINT
         )
         self.assertEqual(b"", result[0])
-        self.assertEqual(b"brz: interrupted\n", result[1])
+        # Strip any 'accepted connection from X:Y' lines that were emitted as
+        # clients connected during the test.
+        stderr_lines = [
+            line
+            for line in result[1].splitlines(keepends=True)
+            if not line.startswith(b"accepted connection from ")
+        ]
+        self.assertEqual(b"brz: interrupted\n", b"".join(stderr_lines))
 
     def make_read_requests(self, branch):
         """Do some read only requests."""
@@ -276,7 +312,7 @@ class TestBzrServe(TestBzrServeBase):
         m = t.get_smart_medium()
         m.read_bytes(1)
         # Now, we wait for timeout to trigger
-        err = process.stderr.readline()
+        err = self._read_stderr_skipping_accept(process)
         self.assertEqual(b"disconnecting client after 0.2 seconds\n", err)
         self.assertServerFinishesCleanly(process)
 
@@ -294,7 +330,7 @@ class TestBzrServe(TestBzrServeBase):
         m = t.get_smart_medium()
         m.read_bytes(1)
         # Now, we wait for timeout to trigger
-        err = process.stderr.readline()
+        err = self._read_stderr_skipping_accept(process)
         self.assertEqual(b"disconnecting client after 0.1 seconds\n", err)
         self.assertServerFinishesCleanly(process)
 
@@ -313,7 +349,10 @@ class TestBzrServe(TestBzrServeBase):
         # Wait for the server to notice the signal, and then read the actual
         # body of the response. That way we know that it is waiting for the
         # request to finish
-        self.assertEqual(b"Requested to stop gracefully\n", process.stderr.readline())
+        self.assertEqual(
+            b"Requested to stop gracefully\n",
+            self._read_stderr_skipping_accept(process),
+        )
         self.assertIn(
             process.stderr.readline(), (b"", b"Waiting for 1 client(s) to finish\n")
         )

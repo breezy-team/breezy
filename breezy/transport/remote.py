@@ -751,10 +751,13 @@ class HintingSSHTransport(_mod_dromedary.Transport):
     # other end is a git or bzr repository.
 
     def __init__(self, url):
+        sftp_url = "sftp://" + url[len("ssh://") :] if url.startswith("ssh://") else url
         raise UnsupportedProtocol(
             url,
             f'Use bzr+ssh for Bazaar operations over SSH, e.g. "bzr+{url}". '
-            f'Use git+ssh for Git operations over SSH, e.g. "git+{url}".',
+            f'Use git+ssh for Git operations over SSH, e.g. "git+{url}". '
+            "For raw file transfer over SSH use sftp:// instead, "
+            f'e.g. "{sftp_url}".',
         )
 
 

@@ -84,6 +84,27 @@ class TestMerge(tests.TestCaseWithTransport):
         d.commit("h")
         self.run_bzr("merge . --reprocess --merge-type weave")
 
+    def test_merge_show_base_from_config(self):
+        """``merge.show_base`` config enables base markers by default."""
+        a_tree = self.make_branch_and_tree("a")
+        self.build_tree_contents([("a/f", b"line1\n")])
+        a_tree.add("f")
+        a_tree.commit("init")
+        b_tree = a_tree.controldir.sprout("b").open_workingtree()
+        self.build_tree_contents([("a/f", b"change-a\n")])
+        a_tree.commit("A")
+        self.build_tree_contents([("b/f", b"change-b\n")])
+        b_tree.commit("B")
+        b_tree.branch.get_config_stack().set("merge.show_base", "True")
+        self.run_bzr("merge ../a", working_dir="b", retcode=1)
+        with open("b/f") as f:
+            self.assertContainsString(f.read(), "||||||| BASE-REVISION")
+        # --no-show-base still wins.
+        b_tree.revert(backups=False)
+        self.run_bzr("merge ../a --no-show-base", working_dir="b", retcode=1)
+        with open("b/f") as f:
+            self.assertNotIn("BASE-REVISION", f.read())
+
     def test_merge(self):
         a_tree = self.example_branch("a")
         ancestor = a_tree.branch.revno()
@@ -421,6 +442,21 @@ class TestMerge(tests.TestCaseWithTransport):
         self.assertPathExists("tree_b/file1")
         self.assertPathDoesNotExist("tree_b/file2")
 
+    def test_merge_uncommitted_rejects_remote_url(self):
+        """``merge --uncommitted URL`` fails up front without connecting."""
+        self.make_branch_and_tree("local").commit("init")
+        out, err = self.run_bzr(
+            ["merge", "--uncommitted", "bzr+ssh://example.invalid/foo"],
+            working_dir="local",
+            retcode=3,
+        )
+        self.assertEqual("", out)
+        self.assertEqual(
+            "brz: ERROR: --uncommitted needs a local source tree with a "
+            "working tree, not bzr+ssh://example.invalid/foo\n",
+            err,
+        )
+
     def test_merge_nonexistent_file(self):
         """It should not be possible to merge changes from a file which
         does not exist.
@@ -449,7 +485,7 @@ class TestMerge(tests.TestCaseWithTransport):
     def test_merge_pull(self):
         self.pullable_branch()
         (out, err) = self.run_bzr("merge --pull ../b", working_dir="a")
-        self.assertContainsRe(out, "Now on revision 2\\.")
+        self.assertContainsRe(out, r"Now on revision 2 \(1 new revision\)\.")
         self.assertEqual(" M  file\nAll changes applied successfully.\n", err)
         tree_a = workingtree.WorkingTree.open("a")
         self.assertEqual([self.id2], tree_a.get_parent_ids())

@@ -110,6 +110,14 @@ class TestConflicts(tests.TestCaseWithTransport):
         check_select(clist(), tree_conflicts, ["foo"], ignore_misses=True, recurse=True)
         check_select(tree_conflicts, clist(), ["foo"], ignore_misses=True)
 
+    def test_contents_conflict_describe_mentions_cause(self):
+        """``describe`` on a ContentsConflict tells users why it fired."""
+        c = bzr_conflicts.ContentsConflict("foo")
+        self.assertEqual(
+            "Contents conflict in foo (file kinds disagree, or binary files differ)",
+            c.describe(),
+        )
+
     def test_resolve_conflicts_recursive(self):
         tree = self.make_branch_and_tree(".")
         self.build_tree(["dir/", "dir/hello"])
