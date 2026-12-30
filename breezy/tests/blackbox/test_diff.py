@@ -500,6 +500,34 @@ class TestExternalDiff(DiffBase):
         self.assertEqual("=== modified file 'hello'\n1c1\n< foo\n---\n> Foo\n", out)
         self.assertEqual("", err)
 
+    def test_using_covers_added_and_removed_files(self):
+        """``--using`` diffs additions and removals, not only modifications.
+
+        ``--diff-options`` must be passed to that tool. Falling back to
+        the built-in diff, or to GNU diff, would label the missing side
+        ``old/`` or ``new/``.
+        """
+        self.requireFeature(features.diff_feature)
+        tree = self.make_example_branch()
+        tree.remove("hello", keep_files=False)
+        self.build_tree_contents([("extra", b"extra\n")])
+        tree.add("extra")
+        out, err = self.run_bzr(
+            "diff --color=never --diff-options -u --using diff",
+            retcode=1,
+        )
+        self.assertEqual("", err)
+        self.assertIn("=== added file 'extra'\n", out)
+        self.assertIn("=== removed file 'hello'\n", out)
+        self.assertIn("+extra\n", out)
+        self.assertIn("-foo\n", out)
+        self.assertNotIn("--- old/extra\t", out)
+        self.assertNotIn("+++ new/hello\t", out)
+        self.assertIn("missing" + os.sep + "extra", out)
+        self.assertIn("removed" + os.sep + "hello", out)
+        self.assertNotIn("old-absent", out)
+        self.assertNotIn("new-absent", out)
+
 
 class TestDiffOutput(DiffBase):
     def test_diff_output(self):

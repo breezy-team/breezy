@@ -39,9 +39,9 @@ from breezy import (
     textfile,
     patch,
     views,
+    workingtree,
     )
 
-from breezy.workingtree import WorkingTree
 from breezy.i18n import gettext
 """,
 )
@@ -1063,36 +1063,75 @@ class DiffFromTool(DiffPath):
         relpath_tmp = relpath_tmp.replace("?", "_")
         return osutils.pathjoin(self._root, prefix, relpath_tmp)
 
-    def _write_file(self, relpath, tree, prefix, force_temp=False, allow_write=False):
-        if not force_temp and isinstance(tree, WorkingTree):
+    def _write_file(
+        self,
+        relpath,
+        tree,
+        prefix,
+        absent,
+        force_temp=False,
+        allow_write=False,
+    ):
+        if not absent and not force_temp and isinstance(tree, workingtree.WorkingTree):
             full_path = tree.abspath(relpath)
             if self._is_safepath(full_path):
                 return full_path
 
         full_path = self._safe_filename(prefix, relpath)
-        if not force_temp and self._try_symlink_root(tree, prefix):
+        if not absent and not force_temp and self._try_symlink_root(tree, prefix):
             return full_path
         parent_dir = osutils.dirname(full_path)
         with contextlib.suppress(FileExistsError):
             os.makedirs(parent_dir)
-        with tree.get_file(relpath) as source, open(full_path, "wb") as target:
-            osutils.pumpfile(source, target)
-        try:
-            mtime = tree.get_file_mtime(relpath)
-        except FileTimestampUnavailable:
-            pass
+        if absent:
+            if not os.path.exists(full_path):
+                with open(full_path, "wb"):
+                    pass
         else:
-            os.utime(full_path, (mtime, mtime))
+            with tree.get_file(relpath) as source, open(full_path, "wb") as target:
+                osutils.pumpfile(source, target)
+            try:
+                mtime = tree.get_file_mtime(relpath)
+            except FileTimestampUnavailable:
+                pass
+            else:
+                os.utime(full_path, (mtime, mtime))
         if not allow_write:
             osutils.make_readonly(full_path)
         return full_path
 
     def _prepare_files(
-        self, old_path, new_path, force_temp=False, allow_write_new=False
+        self,
+        old_path,
+        new_path,
+        old_kind="file",
+        new_kind="file",
+        force_temp=False,
+        allow_write_new=False,
     ):
-        old_disk_path = self._write_file(old_path, self.old_tree, "old", force_temp)
+        # When kind is None (kind change, missing file) or when path is None
+        # (add or remove), create temporary files in missing/removed to keep
+        # them out of old/new (which may contain symlinks to the real tree).
+        absent = old_path is None or old_kind is None
+        prefix = "missing" if absent else "old"
+        relpath = new_path if absent else old_path
+        old_disk_path = self._write_file(
+            relpath,
+            self.old_tree,
+            prefix,
+            absent,
+            force_temp,
+        )
+        absent = new_path is None or new_kind is None
+        prefix = "removed" if absent else "new"
+        relpath = old_path if absent else new_path
         new_disk_path = self._write_file(
-            new_path, self.new_tree, "new", force_temp, allow_write=allow_write_new
+            relpath,
+            self.new_tree,
+            prefix,
+            absent,
+            force_temp,
+            allow_write=allow_write_new,
         )
         return old_disk_path, new_disk_path
 
@@ -1117,11 +1156,18 @@ class DiffFromTool(DiffPath):
             new_kind: Kind of new file.
 
         Returns:
-            CANNOT_DIFF if files are not both regular files, CHANGED otherwise.
+            CANNOT_DIFF if files are not both regular files being added, removed
+            or modified.
         """
-        if (old_kind, new_kind) != ("file", "file"):
+        if (old_kind, new_kind) not in (
+            ("file", "file"),
+            ("file", None),
+            (None, "file"),
+        ):
             return DiffPath.CANNOT_DIFF
-        (old_disk_path, new_disk_path) = self._prepare_files(old_path, new_path)
+        old_disk_path, new_disk_path = self._prepare_files(
+            old_path, new_path, old_kind, new_kind
+        )
         self._execute(old_disk_path, new_disk_path)
 
     def edit_file(self, old_path, new_path):
