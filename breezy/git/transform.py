@@ -1194,7 +1194,7 @@ class DiskTreeTransform(TreeTransformBase):
             executable = self._tree.is_executable(orig_path)
             mode = object_mode(kind, executable)
             if kind == "symlink":
-                contents = self._tree.get_symlink_target(orig_path)
+                contents = encode_git_path(self._tree.get_symlink_target(orig_path))
             elif kind == "file":
                 contents = self._tree.get_file_text(orig_path)
             elif kind == "directory":

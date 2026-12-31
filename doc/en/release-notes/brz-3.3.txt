@@ -20,6 +20,9 @@ brz 3.3.27
    existing refs in the target rather than those in the source, and support
    deleting refs. (Jelmer Vernooĳ)
 
+ * git: Fix a crash when comparing a preview tree with symlinks that were
+   renamed or are otherwise unchanged. (Jelmer Vernooĳ)
+
  * git: Fix merging and committing when there are submodules that are
    not checked out, and reverting to a tree with submodules.
    (Jelmer Vernooĳ)
