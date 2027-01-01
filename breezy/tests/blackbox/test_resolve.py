@@ -168,6 +168,7 @@ Now on revision 2 (1 new revision).
 2>Conflict because dir is not versioned, but has versioned children...
 2>Contents conflict in dir/file (file kinds disagree, or binary files differ)
 2>3 conflicts encountered.
+2>3 conflicts remain in the working tree. Run 'brz conflicts' for details.
 """)
         self.run_script("""\
 $ brz resolve --take-other
