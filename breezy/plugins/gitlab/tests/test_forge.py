@@ -419,6 +419,18 @@ class UnexpectedStatusTests(TestCase):
         self.assertEqual(403, e.code)
 
 
+class GetCurrentUserTests(TestCase):
+    def test_forbidden(self):
+        url = "https://gitlab.example.com/api/v4/user"
+        body = b'{"message": "403 Forbidden"}'
+        gl = GitLab(FakeTransport({url: FakeResponse(403, body)}), "token")
+        e = self.assertRaises(UnexpectedHttpStatus, gl.get_current_user)
+        self.assertEqual(
+            "Unexpected HTTP status 403 for " + url + ': {"message": "403 Forbidden"}',
+            str(e),
+        )
+
+
 class HttpsUrlTests(TestCaseInTempDir):
     def test_https_url(self):
         for host, url in [
