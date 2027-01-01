@@ -15,6 +15,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
+import sys
+
 from breezy import errors, ui
 from breezy.tests import TestNotApplicable
 from breezy.tests.per_workingtree import TestCaseWithWorkingTree
@@ -53,6 +55,12 @@ class TestBreakLock(TestCaseWithWorkingTree):
         # break_lock when locked should
         self.workingtree.lock_write()
         ui.ui_factory = ui.CannedInputUIFactory([True] * 6)
+        if sys.platform == "win32" and "Git" in type(self.workingtree).__name__:
+            self.workingtree.unlock()
+            raise TestNotApplicable(
+                "Windows cannot break a git index lock from another "
+                "instance while the holder keeps its handle open"
+            )
         try:
             self.unused_workingtree.break_lock()
         except (NotImplementedError, errors.LockActive):

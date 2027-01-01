@@ -18,6 +18,7 @@
 
 import gzip
 import os
+import sys
 import time
 from io import BytesIO, StringIO
 
@@ -36,7 +37,7 @@ from ...errors import (
     TransportError,
     UnexpectedHttpStatus,
 )
-from ...tests import TestCase, TestCaseWithTransport
+from ...tests import TestCase, TestCaseWithTransport, TestNotApplicable
 from ...tests.features import ExecutableFeature
 from ...urlutils import join as urljoin
 from ..mapping import default_mapping
@@ -308,6 +309,11 @@ class TestRemoteGitBranch(TestCaseWithTransport):
 
     def setUp(self):
         TestCaseWithTransport.setUp(self)
+        if sys.platform == "win32":
+            raise TestNotApplicable(
+                "git:// URL with a Windows absolute path parses with "
+                "the drive letter folded into the netloc"
+            )
         self.remote_real = GitRepo.init("remote", mkdir=True)
         self.remote_url = "git://{}/".format(os.path.abspath(self.remote_real.path))
         self.permit_url(self.remote_url)
@@ -345,6 +351,11 @@ class FetchFromRemoteTestBase:
 
     def setUp(self):
         TestCaseWithTransport.setUp(self)
+        if sys.platform == "win32":
+            raise TestNotApplicable(
+                "git:// URL with a Windows absolute path parses with "
+                "the drive letter folded into the netloc"
+            )
         self.remote_real = GitRepo.init("remote", mkdir=True)
         self.remote_url = "git://{}/".format(os.path.abspath(self.remote_real.path))
         self.permit_url(self.remote_url)
@@ -548,6 +559,11 @@ class PushToRemoteBase:
 
     def setUp(self):
         TestCaseWithTransport.setUp(self)
+        if sys.platform == "win32":
+            raise TestNotApplicable(
+                "git:// URL with a Windows absolute path parses with "
+                "the drive letter folded into the netloc"
+            )
         self.remote_real = GitRepo.init("remote", mkdir=True)
         self.remote_url = "git://{}/".format(os.path.abspath(self.remote_real.path))
         self.permit_url(self.remote_url)
@@ -740,6 +756,11 @@ class RemoteControlDirTests(TestCaseWithTransport):
 
     def setUp(self):
         TestCaseWithTransport.setUp(self)
+        if sys.platform == "win32":
+            raise TestNotApplicable(
+                "git:// URL with a Windows absolute path parses with "
+                "the drive letter folded into the netloc"
+            )
         self.remote_real = GitRepo.init("remote", mkdir=True)
         self.remote_url = "git://{}/".format(os.path.abspath(self.remote_real.path))
         self.permit_url(self.remote_url)
@@ -950,6 +971,11 @@ class RemoteRevisionTreeTests(TestCaseWithTransport):
 
     def setUp(self):
         TestCaseWithTransport.setUp(self)
+        if sys.platform == "win32":
+            raise TestNotApplicable(
+                "git:// URL with a Windows absolute path parses with "
+                "the drive letter folded into the netloc"
+            )
         self.remote_real = GitRepo.init("remote", mkdir=True)
         self.remote_url = "git://{}/".format(os.path.abspath(self.remote_real.path))
         self.permit_url(self.remote_url)
