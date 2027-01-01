@@ -807,6 +807,10 @@ brz 3.3.27
  * git: Fix a crash in commands like ``brz status`` and ``brz commit`` when a
    versioned directory was replaced by a file. (Jelmer Vernooĳ)
 
+ * user guide: the HTTP smart-server page now notes that
+   ``mod_python`` is no longer actively developed and points new
+   deployments at ``mod_wsgi`` or FastCGI. (#570889, Jelmer Vernooĳ)
+
  * ``Contents conflict`` messages now say *why* they fired --
    "file kinds disagree, or binary files differ" -- so users can
    distinguish them from the better-understood text conflict.

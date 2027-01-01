@@ -72,6 +72,13 @@ information.
 mod_python
 ~~~~~~~~~~
 
+.. note::
+
+   ``mod_python`` is no longer actively developed and has been removed
+   from most distributions.  New deployments should use ``mod_wsgi``
+   (see below) or FastCGI.  The instructions are retained for users
+   maintaining existing ``mod_python`` setups.
+
 First, configure mod_python, e.g. by adding lines like these to your
 httpd.conf::
 
