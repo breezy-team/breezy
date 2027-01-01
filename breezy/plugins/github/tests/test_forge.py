@@ -19,8 +19,9 @@
 import json
 from datetime import datetime
 
+from ....config import AuthenticationConfig
 from ....errors import UnexpectedHttpStatus
-from ....tests import TestCase, http_server
+from ....tests import TestCase, TestCaseInTempDir, http_server
 from ....transport import get_transport
 from .. import _ssh_authentication_hint
 from ..forge import GitHub, GitHubMergeProposal, parse_timestring
@@ -157,3 +158,18 @@ class MergeTests(TestCase):
         transport = FakeTransport()
         self.assertRaises(ValueError, self.merge, transport, method="octopus")
         self.assertEqual([], transport.calls)
+
+
+class GitHubLoginTests(TestCaseInTempDir):
+    def test_stores_token(self):
+        self.run_bzr("github-login", stdin="mytoken\n")
+        self.assertEqual(
+            {
+                "scheme": "https",
+                "url": "https://api.github.com",
+                "host": "github.com",
+                "token": "mytoken",
+                "private_token": "mytoken",
+            },
+            dict(AuthenticationConfig()._get_config()["Github"]),
+        )
