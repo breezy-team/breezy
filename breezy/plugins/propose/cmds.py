@@ -119,14 +119,16 @@ def summarize_unmerged(local_branch, remote_branch, target, prerequisite_branch=
     log_format = _mod_log.log_formatter_registry.get_default(local_branch)
     to_file = StringIO()
     lf = log_format(to_file=to_file, show_ids=False, show_timezone="original")
-    if prerequisite_branch:
+    try:
         local_extra = _mod_missing.find_unmerged(
-            remote_branch, prerequisite_branch, restrict="local"
+            local_branch,
+            prerequisite_branch or target,
+            restrict="local",
+            local_revid_range=(None, remote_branch.last_revision()),
         )[0]
-    else:
-        local_extra = _mod_missing.find_unmerged(
-            remote_branch, target, restrict="local"
-        )[0]
+    except errors.UnsupportedOperation:
+        # Local history is missing, and a remote git branch cannot walk it.
+        return ""
 
     if remote_branch.supports_tags():
         rev_tag_dict = remote_branch.tags.get_reverse_tag_dict()
