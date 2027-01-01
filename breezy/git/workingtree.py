@@ -52,7 +52,7 @@ from .. import revision as _mod_revision
 from .. import transport as _mod_transport
 from ..decorators import only_raises
 from ..mutabletree import BadReferenceTarget, MutableTree
-from .dir import BareLocalGitControlDirFormat, LocalGitDir
+from .dir import LocalGitDir
 from .mapping import decode_git_path, encode_git_path, mode_kind
 from .transportgit import TransportGitFile
 from .tree import MutableGitIndexTree
@@ -311,24 +311,13 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
     def _get_submodule_index(self, relpath):
         if not isinstance(relpath, bytes):
             raise TypeError(relpath)
+        path = decode_git_path(relpath)
         try:
-            info = self._submodule_info()[relpath]
-        except KeyError:
-            submodule_transport = self.user_transport.clone(decode_git_path(relpath))
-            try:
-                submodule_dir = self._format._matchingcontroldir.open(
-                    submodule_transport
-                )
-            except errors.NotBranchError as e:
-                raise tree.MissingNestedTree(relpath) from e
-        else:
-            submodule_transport = self.control_transport.clone(
-                posixpath.join("modules", decode_git_path(info[1]))
+            submodule_dir = self._format._matchingcontroldir.open(
+                self.user_transport.clone(path)
             )
-            try:
-                submodule_dir = BareLocalGitControlDirFormat().open(submodule_transport)
-            except errors.NotBranchError as e:
-                raise tree.MissingNestedTree(relpath) from e
+        except errors.NotBranchError as e:
+            raise tree.MissingNestedTree(path) from e
         return Index(submodule_dir.control_transport.local_abspath("index"))
 
     def lock_read(self):

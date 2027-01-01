@@ -539,6 +539,12 @@ brz 3.3.27
  * git: ``brz export --recurse-nested`` now works on a branch with submodules
    that was created with ``brz branch``. (#2193496, Jelmer Vernooĳ)
 
+ * git: Exporting a working tree with ``--recurse-nested`` now finds
+   submodules that have their own control directory. (Jelmer Vernooĳ)
+
+ * git: ``MissingNestedTree`` errors from working trees now have the path as
+   a string rather than bytes. (Jelmer Vernooĳ)
+
  * ``brz send --help`` now describes what ``-r`` / ``--revision``
    actually means for ``send`` (which revisions to include in the
    merge directive), rather than just pointing to ``help revisionspec``.
