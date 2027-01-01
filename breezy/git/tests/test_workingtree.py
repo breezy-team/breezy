@@ -34,6 +34,7 @@ from ...bzr.inventorytree import InventoryTreeChange as TreeChange
 from ...delta import TreeDelta
 from ...tests import TestCase, TestCaseWithTransport, TestNotApplicable
 from ...tests.features import SymlinkFeature, not_running_as_root
+from ...tree import MissingNestedTree
 from ..mapping import default_mapping
 from ..tree import GitTreeFile, tree_delta_from_git_changes
 
@@ -106,6 +107,43 @@ class GitWorkingTreeTests(TestCaseWithTransport):
             entry = self.tree.index[b"asub"]
             self.assertEqual(entry.mode, S_IFGITLINK)
         self.assertEqual([], list(subtree.unknowns()))
+
+    def test_recurse_nested_own_control_dir(self):
+        subtree = self.make_branch_and_tree("asub", format="git")
+        self.build_tree(["asub/file"])
+        subtree.add(["file"])
+        subtree.commit("Add file")
+        self.build_tree_contents(
+            [
+                (
+                    ".gitmodules",
+                    '[submodule "sub"]\n\tpath = asub\n\turl = http://example.com/\n',
+                )
+            ]
+        )
+        self.tree.add([".gitmodules", "asub"])
+        with self.tree.lock_read():
+            self.assertEqual(
+                ["", ".gitmodules", "asub", "asub/file"],
+                [
+                    path
+                    for path, _entry in self.tree.iter_entries_by_dir(
+                        recurse_nested=True
+                    )
+                ],
+            )
+
+    def test_recurse_nested_missing(self):
+        self.make_branch_and_tree("asub", format="git").commit("Empty commit")
+        self.tree.add(["asub"])
+        osutils.rmtree("asub")
+        os.mkdir("asub")
+        with self.tree.lock_read():
+            e = self.assertRaises(
+                MissingNestedTree,
+                lambda: list(self.tree.iter_entries_by_dir(recurse_nested=True)),
+            )
+        self.assertEqual("asub", e.path)
 
     def test_add_submodule_file(self):
         os.mkdir(".git/modules")
