@@ -1137,6 +1137,9 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git: Open a working tree whose ``.git`` directory cannot be read.
+   (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
