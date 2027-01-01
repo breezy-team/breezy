@@ -39,6 +39,7 @@ from ...errors import (
 from ...tests import TestCase, TestCaseWithTransport
 from ...tests.features import ExecutableFeature
 from ...urlutils import join as urljoin
+from .. import RemoteGitProber
 from ..mapping import default_mapping
 from ..remote import (
     GitRemoteRevisionTree,
@@ -985,3 +986,27 @@ class RemoteRevisionTreeTests(TestCaseWithTransport):
 
         self.overrideAttr(t._repository.controldir._client, "archive", raise_unsupp)
         self.assertRaises(GitSmartRemoteNotSupported, t.archive, "tgz", "foo.tar.gz")
+
+
+class RemoteGitProberHttpStatusTests(TestCase):
+    def test_hgweb_400_is_not_a_branch(self):
+        class FakeResponse:
+            status = 400
+            reason = "method not found"
+
+            def getheaders(self):
+                return {}
+
+        class FakeTransport:
+            base = "http://example.invalid/"
+
+            def external_url(self):
+                return self.base
+
+            def request(self, method, url, headers=None):
+                return FakeResponse()
+
+        e = self.assertRaises(
+            NotBranchError, RemoteGitProber().probe_transport, FakeTransport()
+        )
+        self.assertEqual('Not a branch: "http://example.invalid/".', str(e))

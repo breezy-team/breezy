@@ -1826,3 +1826,13 @@ class TestBzrProberHttpStatus(TestCase):
             "http://example.invalid/.bzr/branch-format", 503
         )
         self.assertRaises(errors.UnexpectedHttpStatus, self._probe_raising, err)
+
+    def test_hgweb_400_is_not_a_branch(self):
+        e = self.assertRaises(
+            errors.NotBranchError,
+            self._probe_raising,
+            errors.BadHttpRequest(
+                "http://example.invalid/.bzr/branch-format", "method not found"
+            ),
+        )
+        self.assertEqual('Not a branch: "http://example.invalid/".', str(e))
