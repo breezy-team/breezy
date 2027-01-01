@@ -21,6 +21,7 @@ import os
 from dulwich.repo import Repo as GitRepo
 
 from ...branch import Branch
+from ...tests.features import SymlinkFeature
 from ...transform import ROOT_PARENT, conflict_pass, resolve_conflicts, revert
 from . import GitBranchBuilder, TestCaseWithTransport
 
@@ -38,6 +39,19 @@ class GitTransformTests(TestCaseWithTransport):
         self.assertEqual([], list(conflicts))
         tt.apply()
         self.assertEqual({"name1", "name2"}, set(os.listdir("dir")))
+
+    def test_preview_tree_unchanged_symlink(self):
+        self.requireFeature(SymlinkFeature(self.test_dir))
+        tree = self.make_branch_and_tree(".", format="git")
+        os.mkdir("dir")
+        os.symlink("t\xe4rget", "dir/link")
+        tree.add(["dir", "dir/link"])
+        tree.commit("start")
+        basis = tree.basis_tree()
+        with basis.lock_read(), basis.preview_transform() as tt:
+            tt.adjust_path("newdir", tt.root, tt.trans_id_tree_path("dir"))
+            paths = [c.path for c in tt.get_preview_tree().iter_changes(basis)]
+            self.assertIn(("dir/link", "newdir/link"), paths)
 
     def test_revert_does_not_remove(self):
         tree = self.make_branch_and_tree(".", format="git")
