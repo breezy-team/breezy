@@ -1137,6 +1137,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * gitlab: Pass the body of a 403 response as the detail of
+   ``PermissionDenied`` and the request URL as its path. The detail
+   was empty before. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
